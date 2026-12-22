@@ -1,0 +1,6 @@
+{
+  "name": "StudySync Duo",
+  "description": "A premium, mobile-first study consistency and accountability tracker for Rehan (JEE) and Rabsana (NEET).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

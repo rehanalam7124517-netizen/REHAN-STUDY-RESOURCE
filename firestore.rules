@@ -1,0 +1,296 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOwnerDoc(userId, docId) {
+      let data = incoming();
+      return data.keys().hasAll(['id', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.id == docId
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidString(data.createdAt, 40)
+        && isValidString(data.updatedAt, 40);
+    }
+
+    function isValidUserProfile(userId) {
+      let data = incoming();
+      return data.keys().hasAll(['id', 'uid', 'displayName', 'targetExamYear', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'displayName', 'email', 'photoURL', 'targetExamYear', 'examName', 'createdAt', 'updatedAt'])
+        && data.id == userId
+        && data.uid == request.auth.uid
+        && isValidString(data.displayName, 100)
+        && (!('email' in data) || isValidString(data.email, 200))
+        && (!('photoURL' in data) || isValidString(data.photoURL, 1000))
+        && (!('examName' in data) || isValidString(data.examName, 60))
+        && data.targetExamYear is number
+        && data.targetExamYear >= 2024
+        && data.targetExamYear <= 2040
+        && isValidString(data.createdAt, 40)
+        && isValidString(data.updatedAt, 40);
+    }
+
+    // Strict user-scoped root document (PII isolated to owner only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidUserProfile(userId);
+      allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(userId)
+        && (!('uid' in existing()) || incoming().uid == existing().uid)
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+      allow delete: if false;
+
+      match /subjects/{subjectId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(subjectId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(subjectId)
+          && isValidOwnerDoc(userId, subjectId)
+          && isValidString(incoming().name, 80)
+          && incoming().order is number;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(subjectId)
+          && isValidOwnerDoc(userId, subjectId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && isValidString(incoming().name, 80);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(subjectId);
+      }
+
+      match /chapters/{chapterId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(chapterId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(chapterId)
+          && isValidOwnerDoc(userId, chapterId)
+          && isValidId(incoming().subjectId)
+          && isValidString(incoming().title, 150)
+          && incoming().status in ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED'];
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(chapterId)
+          && isValidOwnerDoc(userId, chapterId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().status in ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED'];
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(chapterId);
+      }
+
+      match /lectures/{lectureId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(lectureId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(lectureId)
+          && isValidOwnerDoc(userId, lectureId)
+          && isValidId(incoming().subjectId)
+          && isValidString(incoming().title, 200)
+          && incoming().status in ['PENDING', 'IN_PROGRESS', 'COMPLETED']
+          && incoming().queueOrder is number
+          && isValidString(incoming().scheduledDate, 10)
+          && isValidString(incoming().originalScheduledDate, 10);
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(lectureId)
+          && isValidOwnerDoc(userId, lectureId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().originalScheduledDate == existing().originalScheduledDate
+          && incoming().status in ['PENDING', 'IN_PROGRESS', 'COMPLETED'];
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(lectureId);
+      }
+
+      match /practiceSets/{practiceSetId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(practiceSetId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(practiceSetId)
+          && isValidOwnerDoc(userId, practiceSetId)
+          && isValidId(incoming().subjectId)
+          && isValidString(incoming().title, 200)
+          && incoming().status in ['PENDING', 'IN_PROGRESS', 'COMPLETED']
+          && incoming().totalQuestions is number
+          && incoming().completedQuestions is number;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(practiceSetId)
+          && isValidOwnerDoc(userId, practiceSetId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().status in ['PENDING', 'IN_PROGRESS', 'COMPLETED'];
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(practiceSetId);
+      }
+
+      match /pdfs/{pdfId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(pdfId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(pdfId)
+          && isValidOwnerDoc(userId, pdfId)
+          && isValidString(incoming().title, 200)
+          && incoming().category in ['PHYSICS_MODULES', 'CHEMISTRY_MODULES', 'MATHS_MODULES', 'DPP', 'NOTES', 'PYQ', 'MOCK_TESTS', 'OTHER']
+          && incoming().sourceType in ['URL', 'STORAGE', 'LOCAL_IDB'];
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(pdfId)
+          && isValidOwnerDoc(userId, pdfId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().category in ['PHYSICS_MODULES', 'CHEMISTRY_MODULES', 'MATHS_MODULES', 'DPP', 'NOTES', 'PYQ', 'MOCK_TESTS', 'OTHER'];
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(pdfId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(bookmarkId)
+          && isValidOwnerDoc(userId, bookmarkId)
+          && incoming().targetType in ['LECTURE', 'PDF']
+          && isValidId(incoming().targetId)
+          && isValidString(incoming().title, 200);
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(bookmarkId)
+          && isValidOwnerDoc(userId, bookmarkId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(bookmarkId);
+      }
+
+      match /notes/{noteId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(noteId)
+          && isValidOwnerDoc(userId, noteId)
+          && isValidString(incoming().title, 200)
+          && isValidString(incoming().content, 10000)
+          && incoming().noteType in ['NORMAL', 'IMPORTANT', 'FORMULA', 'MISTAKE', 'REVISION'];
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(noteId)
+          && isValidOwnerDoc(userId, noteId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().noteType in ['NORMAL', 'IMPORTANT', 'FORMULA', 'MISTAKE', 'REVISION'];
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(noteId);
+      }
+
+      match /dailyTasks/{taskId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(taskId)
+          && isValidOwnerDoc(userId, taskId)
+          && isValidString(incoming().date, 10)
+          && isValidString(incoming().title, 200)
+          && incoming().completed is bool;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(taskId)
+          && isValidOwnerDoc(userId, taskId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().completed is bool;
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(taskId);
+      }
+
+      match /studySessions/{sessionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(sessionId)
+          && isValidOwnerDoc(userId, sessionId)
+          && isValidString(incoming().date, 10)
+          && incoming().durationMinutes is number
+          && incoming().durationMinutes >= 0
+          && incoming().durationMinutes <= 1440
+          && incoming().sessionType in ['LECTURE', 'PRACTICE', 'REVISION', 'MOCK_TEST', 'SELF_STUDY'];
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(sessionId)
+          && isValidOwnerDoc(userId, sessionId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /revisionTasks/{revisionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(revisionId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(revisionId)
+          && isValidOwnerDoc(userId, revisionId)
+          && isValidString(incoming().title, 200)
+          && isValidString(incoming().dueDate, 10)
+          && incoming().priority in ['HIGH', 'MEDIUM', 'LOW']
+          && incoming().completed is bool;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(revisionId)
+          && isValidOwnerDoc(userId, revisionId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().completed is bool;
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(revisionId);
+      }
+
+      match /sundayReleases/{releaseId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(releaseId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(releaseId)
+          && isValidOwnerDoc(userId, releaseId)
+          && isValidString(incoming().releaseDate, 10)
+          && isValidString(incoming().title, 160)
+          && incoming().lectureIds is list && incoming().lectureIds.size() <= 100
+          && incoming().practiceSetIds is list && incoming().practiceSetIds.size() <= 100;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(releaseId)
+          && isValidOwnerDoc(userId, releaseId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(releaseId);
+      }
+
+      match /scheduleHistory/{historyId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(historyId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(historyId)
+          && isValidOwnerDoc(userId, historyId)
+          && incoming().eventType in ['MANUAL_RESCHEDULE', 'SUNDAY_SHIFT', 'BACKLOG_QUEUE_APPEND', 'LIVE_PRIORITY_SET', 'BACKLOG_ZERO_ACHIEVED', 'MODE_SWITCH']
+          && isValidString(incoming().summary, 400);
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(historyId);
+      }
+
+      match /userSettings/{settingsId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(settingsId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(settingsId)
+          && isValidOwnerDoc(userId, settingsId)
+          && incoming().targetExamYear is number
+          && incoming().dailyStudyTargetHours is number
+          && incoming().theme in ['dark', 'light'];
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(settingsId)
+          && isValidOwnerDoc(userId, settingsId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().theme in ['dark', 'light'];
+        allow delete: if false;
+      }
+    }
+
+    // Legacy read-only access gated to authenticated users (preserves safe migration inspection without open writes)
+    match /students/{studentId} {
+      allow read: if isVerifiedUser() && isValidId(studentId);
+      allow write: if false;
+      match /{subcol}/{docId} {
+        allow read: if isVerifiedUser() && isValidId(studentId) && isValidId(docId);
+        allow write: if false;
+      }
+    }
+  }
+}

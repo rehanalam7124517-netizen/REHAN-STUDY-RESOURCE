@@ -1,0 +1,346 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated JEE 2028 student account profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "targetExamYear": { "type": "number" },
+        "examName": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "uid", "displayName", "targetExamYear", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Configurable JEE subject with independent lecture and practice queues.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "shortName": { "type": "string", "maxLength": 20 },
+        "color": { "type": "string", "maxLength": 20 },
+        "order": { "type": "number" },
+        "courseName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "name", "order", "createdAt", "updatedAt"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "Chapter belonging to a subject.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 150 },
+        "order": { "type": "number" },
+        "status": { "type": "string", "enum": ["NOT_STARTED", "IN_PROGRESS", "COMPLETED"] },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "subjectId", "title", "status", "createdAt", "updatedAt"]
+    },
+    "Lecture": {
+      "title": "Lecture",
+      "description": "Lecture queue item with YouTube playback state and schedule protection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "lectureNumber": { "type": "number" },
+        "title": { "type": "string", "maxLength": 200 },
+        "youtubeUrl": { "type": "string", "maxLength": 500 },
+        "scheduledDate": { "type": "string", "maxLength": 10 },
+        "originalScheduledDate": { "type": "string", "maxLength": 10 },
+        "actualStudyDate": { "type": "string", "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "COMPLETED"] },
+        "lastWatchedSeconds": { "type": "number" },
+        "playbackSpeed": { "type": "number" },
+        "queueOrder": { "type": "number" },
+        "isLivePriority": { "type": "boolean" },
+        "practiceSetId": { "type": "string", "maxLength": 128 },
+        "sundayReleaseId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "subjectId", "chapterId", "lectureNumber", "title", "scheduledDate", "originalScheduledDate", "status", "queueOrder", "createdAt", "updatedAt"]
+    },
+    "PracticeSet": {
+      "title": "PracticeSet",
+      "description": "Linked practice set with PDF and separate completion tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "lectureId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "pdfId": { "type": "string", "maxLength": 128 },
+        "pdfUrl": { "type": "string", "maxLength": 1000 },
+        "totalQuestions": { "type": "number" },
+        "completedQuestions": { "type": "number" },
+        "lastOpenedPage": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING", "IN_PROGRESS", "COMPLETED"] },
+        "dueDate": { "type": "string", "maxLength": 10 },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "subjectId", "chapterId", "title", "status", "totalQuestions", "completedQuestions", "createdAt", "updatedAt"]
+    },
+    "PdfDocument": {
+      "title": "PdfDocument",
+      "description": "PDF library metadata (actual binary lives in Firebase Storage or IndexedDB).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["PHYSICS_MODULES", "CHEMISTRY_MODULES", "MATHS_MODULES", "DPP", "NOTES", "PYQ", "MOCK_TESTS", "OTHER"] },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "lectureId": { "type": "string", "maxLength": 128 },
+        "sourceType": { "type": "string", "enum": ["URL", "STORAGE", "LOCAL_IDB"] },
+        "url": { "type": "string", "maxLength": 1000 },
+        "storagePath": { "type": "string", "maxLength": 500 },
+        "fileName": { "type": "string", "maxLength": 255 },
+        "fileSizeBytes": { "type": "number" },
+        "lastReadPage": { "type": "number" },
+        "totalPages": { "type": "number" },
+        "isBookmarked": { "type": "boolean" },
+        "lastOpenedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "title", "category", "sourceType", "createdAt", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Manual timestamp bookmark for a lecture or page bookmark for a PDF.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["LECTURE", "PDF"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "timestampSeconds": { "type": "number" },
+        "pageNumber": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "targetType", "targetId", "title", "createdAt", "updatedAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Chapter-wise or lecture-attached note / formula / mistake card.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "lectureId": { "type": "string", "maxLength": 128 },
+        "noteType": { "type": "string", "enum": ["NORMAL", "IMPORTANT", "FORMULA", "MISTAKE", "REVISION"] },
+        "content": { "type": "string", "maxLength": 10000 },
+        "isPinned": { "type": "boolean" },
+        "markedForRevision": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "title", "subjectId", "noteType", "content", "createdAt", "updatedAt"]
+    },
+    "DailyTask": {
+      "title": "DailyTask",
+      "description": "Daily target task item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 10 },
+        "title": { "type": "string", "maxLength": 200 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "linkedType": { "type": "string", "enum": ["LECTURE", "PRACTICE", "REVISION", "CUSTOM"] },
+        "linkedId": { "type": "string", "maxLength": 128 },
+        "targetMinutes": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "date", "title", "completed", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Logged study time session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 10 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "lectureId": { "type": "string", "maxLength": 128 },
+        "durationMinutes": { "type": "number" },
+        "sessionType": { "type": "string", "enum": ["LECTURE", "PRACTICE", "REVISION", "MOCK_TEST", "SELF_STUDY"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "date", "durationMinutes", "sessionType", "createdAt", "updatedAt"]
+    },
+    "RevisionTask": {
+      "title": "RevisionTask",
+      "description": "Spaced revision task linked to subject/chapter/note.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "noteId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "dueDate": { "type": "string", "maxLength": 10 },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "cycleCount": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "subjectId", "title", "dueDate", "priority", "completed", "createdAt", "updatedAt"]
+    },
+    "SundayRelease": {
+      "title": "SundayRelease",
+      "description": "Batch Sunday lecture & practice release history record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "releaseDate": { "type": "string", "maxLength": 10 },
+        "title": { "type": "string", "maxLength": 160 },
+        "lectureIds": { "type": "array" },
+        "practiceSetIds": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "releaseDate", "title", "lectureIds", "practiceSetIds", "createdAt", "updatedAt"]
+    },
+    "ScheduleHistory": {
+      "title": "ScheduleHistory",
+      "description": "Audit log of automatic and manual schedule adjustments and Backlog Zero events.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "eventType": { "type": "string", "enum": ["MANUAL_RESCHEDULE", "SUNDAY_SHIFT", "BACKLOG_QUEUE_APPEND", "LIVE_PRIORITY_SET", "BACKLOG_ZERO_ACHIEVED", "MODE_SWITCH"] },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "lectureId": { "type": "string", "maxLength": 128 },
+        "previousDate": { "type": "string", "maxLength": 10 },
+        "newDate": { "type": "string", "maxLength": 10 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "eventType", "summary", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Configurable preferences for JEE 2028 StudySync Duo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "targetExamYear": { "type": "number" },
+        "dailyStudyTargetHours": { "type": "number" },
+        "initialBacklogLectures": { "type": "number" },
+        "initialBacklogPracticeSets": { "type": "number" },
+        "defaultPlaybackSpeed": { "type": "number" },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "sundayReminderEnabled": { "type": "boolean" },
+        "lastMode": { "type": "string", "enum": ["BACKLOG", "NORMAL"] },
+        "backlogZeroHistory": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "targetExamYear", "dailyStudyTargetHours", "theme", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Authenticated user profile (strictly owner-readable/writable)"
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": "Subject",
+      "description": "Configurable JEE subjects"
+    },
+    "/users/{userId}/chapters/{chapterId}": {
+      "schema": "Chapter",
+      "description": "Chapters per subject"
+    },
+    "/users/{userId}/lectures/{lectureId}": {
+      "schema": "Lecture",
+      "description": "Lecture queue items and playback progress"
+    },
+    "/users/{userId}/practiceSets/{practiceSetId}": {
+      "schema": "PracticeSet",
+      "description": "Linked practice sets and PDF page tracking"
+    },
+    "/users/{userId}/pdfs/{pdfId}": {
+      "schema": "PdfDocument",
+      "description": "Centralized PDF library metadata"
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": "Bookmark",
+      "description": "Timestamped video and PDF page bookmarks"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": "Note",
+      "description": "Chapter-wise and lecture-attached notes"
+    },
+    "/users/{userId}/dailyTasks/{taskId}": {
+      "schema": "DailyTask",
+      "description": "Daily target checklist items"
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": "StudySession",
+      "description": "Study session time logs"
+    },
+    "/users/{userId}/revisionTasks/{revisionId}": {
+      "schema": "RevisionTask",
+      "description": "Spaced revision schedule items"
+    },
+    "/users/{userId}/sundayReleases/{releaseId}": {
+      "schema": "SundayRelease",
+      "description": "Smart Sunday Recovery release history"
+    },
+    "/users/{userId}/scheduleHistory/{historyId}": {
+      "schema": "ScheduleHistory",
+      "description": "Schedule adjustment and Backlog Zero audit log"
+    },
+    "/users/{userId}/userSettings/{settingsId}": {
+      "schema": "UserSettings",
+      "description": "User preferences and theme/playback settings"
+    }
+  }
+}

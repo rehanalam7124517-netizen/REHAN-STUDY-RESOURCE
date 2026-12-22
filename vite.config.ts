@@ -1,0 +1,84 @@
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+const basePath = process.env.VITE_BASE_PATH || './';
+
+export default defineConfig(() => {
+  return {
+    base: basePath,
+    plugins: [
+      react(),
+      tailwindcss(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
+        manifest: {
+          id: './',
+          name: 'StudySync Duo — JEE 2028',
+          short_name: 'StudySync',
+          description:
+            'Unified JEE 2028 Study Management Platform for lectures, PDFs, practice sets, notes, revision, backlog recovery, and analytics.',
+          theme_color: '#0071E3',
+          background_color: '#F5F5F7',
+          display: 'standalone',
+          orientation: 'portrait',
+          start_url: './',
+          scope: './',
+          categories: ['education', 'productivity'],
+          icons: [
+            {
+              src: './pwa-192x192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: './pwa-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: './pwa-maskable-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        workbox: {
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        },
+        devOptions: {
+          enabled: true,
+          type: 'module',
+        },
+      }),
+    ],
+    resolve: {
+      alias: {
+        '@': path.resolve(import.meta.dirname, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules/firebase')) return 'firebase';
+            if (id.includes('node_modules/recharts')) return 'charts';
+            if (id.includes('node_modules/pdfjs-dist')) return 'pdfjs';
+            return undefined;
+          },
+        },
+      },
+    },
+    server: {
+      hmr: process.env.DISABLE_HMR !== 'true',
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+  };
+});

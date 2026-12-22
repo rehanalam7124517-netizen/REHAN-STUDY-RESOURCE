@@ -1,0 +1,396 @@
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  FileText,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  Video,
+  X,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import {
+  addPracticeSet,
+  deletePracticeSet,
+  updatePracticeSet,
+  uploadPdfFile,
+} from '../../services/jeeStore';
+import type { PracticeStatus } from '../../types/jee';
+
+export const PracticeSetsView: React.FC = () => {
+  const { snapshot, openPdfReader, openLecturePlayer, requestConfirm, toast } = useApp();
+  const [subjectFilter, setSubjectFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | PracticeStatus>('ALL');
+  const [search, setSearch] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+
+  const [title, setTitle] = useState('');
+  const [subjectId, setSubjectId] = useState(snapshot.subjects[0]?.id || 'sub_physics');
+  const [lectureId, setLectureId] = useState('');
+  const [pdfUrl, setPdfUrl] = useState('');
+  const [totalQuestions, setTotalQuestions] = useState(25);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingForId, setUploadingForId] = useState<string | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return snapshot.practiceSets.filter((p) => {
+      if (subjectFilter !== 'ALL' && p.subjectId !== subjectFilter) return false;
+      if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
+      if (q && !p.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [snapshot.practiceSets, subjectFilter, statusFilter, search]);
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    const ch = snapshot.chapters.find((c) => c.subjectId === subjectId);
+    await addPracticeSet({
+      subjectId,
+      chapterId: ch?.id || '',
+      lectureId: lectureId || undefined,
+      title: title.trim(),
+      pdfUrl: pdfUrl.trim(),
+      totalQuestions: Math.max(1, Number(totalQuestions) || 25),
+      completedQuestions: 0,
+      lastOpenedPage: 1,
+      status: 'PENDING',
+    });
+    setTitle('');
+    setPdfUrl('');
+    setLectureId('');
+    setShowAdd(false);
+    toast('Practice set added.', 'success');
+  };
+
+  const handleAttachPdf = async (file: File) => {
+    if (!uploadingForId) return;
+    const ps = snapshot.practiceSets.find((p) => p.id === uploadingForId);
+    if (!ps) return;
+    try {
+      const res = await uploadPdfFile(file, {
+        title: ps.title,
+        category: 'DPP',
+        subjectId: ps.subjectId,
+        chapterId: ps.chapterId,
+        lectureId: ps.lectureId,
+      });
+      await updatePracticeSet({
+        ...ps,
+        pdfId: res.pdf.id,
+        pdfUrl: res.pdf.url || ps.pdfUrl,
+      });
+      toast(res.warning || 'Practice PDF uploaded and attached.', res.warning ? 'info' : 'success');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'PDF upload failed.', 'error');
+    } finally {
+      setUploadingForId(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleAttachPdf(f);
+        }}
+      />
+
+      <div className="ss-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 flex-1">
+          <div className="relative flex-1 min-w-[200px] w-full">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search practice sets..."
+              className="ss-input pl-9 pr-3 h-10 text-xs w-full"
+            />
+          </div>
+          <select
+            value={subjectFilter}
+            onChange={(e) => setSubjectFilter(e.target.value)}
+            className="ss-input px-3 h-10 text-xs"
+          >
+            <option value="ALL">All Subjects</option>
+            {snapshot.subjects.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | PracticeStatus)}
+            className="ss-input px-3 h-10 text-xs"
+          >
+            <option value="ALL">All Status</option>
+            <option value="PENDING">Pending</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="COMPLETED">Completed</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowAdd(true)}
+          className="ss-btn-primary w-full md:w-auto px-5 h-12 md:h-10 text-sm md:text-xs inline-flex items-center justify-center gap-2"
+        >
+          <Plus size={16} /> Add Practice Set
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        {filtered.length === 0 ? (
+          <div className="lg:col-span-2 ss-card p-10 text-center text-sm text-[var(--text-muted)]">
+            No practice sets found. Lecture and practice completion are tracked independently.
+          </div>
+        ) : (
+          filtered.map((ps) => {
+            const sub = snapshot.subjects.find((s) => s.id === ps.subjectId);
+            const pct = ps.totalQuestions
+              ? Math.min(100, Math.round((ps.completedQuestions / ps.totalQuestions) * 100))
+              : 0;
+            const hasPdf = Boolean(ps.pdfId || ps.pdfUrl);
+
+            return (
+              <div key={ps.id} className="ss-card p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <span
+                        className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white"
+                        style={{ backgroundColor: sub?.color || '#2563EB' }}
+                      >
+                        {sub?.shortName || 'SUB'}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                          ps.status === 'COMPLETED'
+                            ? 'bg-emerald-500/15 text-emerald-500'
+                            : ps.status === 'IN_PROGRESS'
+                              ? 'bg-blue-500/15 text-blue-500'
+                              : 'bg-[var(--surface-subtle)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {ps.status}
+                      </span>
+                      {ps.lastOpenedPage > 1 && (
+                        <span className="text-[10px] text-[var(--text-muted)] tabular-nums">
+                          Last p.{ps.lastOpenedPage}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="text-sm font-semibold truncate">{ps.title}</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requestConfirm({
+                        title: 'Delete Practice Set?',
+                        message: `Remove "${ps.title}"?`,
+                        confirmLabel: 'Delete',
+                        danger: true,
+                        onConfirm: async () => {
+                          await deletePracticeSet(ps.id);
+                          toast('Practice set removed.', 'info');
+                        },
+                      })
+                    }
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+
+                {/* Progress bar + question stepper */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs tabular-nums">
+                    <span className="text-[var(--text-muted)]">
+                      Questions: {ps.completedQuestions} / {ps.totalQuestions} ({pct}%)
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = Math.max(0, ps.completedQuestions - 1);
+                          void updatePracticeSet({
+                            ...ps,
+                            completedQuestions: next,
+                            status: next === 0 ? 'PENDING' : next >= ps.totalQuestions ? 'COMPLETED' : 'IN_PROGRESS',
+                          });
+                        }}
+                        className="w-7 h-7 rounded-lg bg-[var(--surface-subtle)] font-bold hover:brightness-95"
+                      >
+                        -
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = Math.min(ps.totalQuestions, ps.completedQuestions + 1);
+                          void updatePracticeSet({
+                            ...ps,
+                            completedQuestions: next,
+                            status: next >= ps.totalQuestions ? 'COMPLETED' : 'IN_PROGRESS',
+                          });
+                        }}
+                        className="w-7 h-7 rounded-lg bg-[var(--surface-subtle)] font-bold hover:brightness-95"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{ width: `${pct}%`, backgroundColor: sub?.color || '#2563EB' }}
+                    />
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {hasPdf ? (
+                    <button
+                      type="button"
+                      onClick={() => openPdfReader(ps.pdfId || ps.id, ps.lastOpenedPage || 1, ps.id)}
+                      className="ss-btn-primary px-3 h-8 text-xs inline-flex items-center gap-1.5"
+                    >
+                      <FileText size={13} /> Open PDF
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUploadingForId(ps.id);
+                        fileInputRef.current?.click();
+                      }}
+                      className="ss-btn-secondary px-3 h-8 text-xs inline-flex items-center gap-1.5"
+                    >
+                      <Upload size={13} /> Attach PDF
+                    </button>
+                  )}
+
+                  {ps.lectureId && (
+                    <button
+                      type="button"
+                      onClick={() => openLecturePlayer(ps.lectureId!)}
+                      className="ss-btn-secondary px-3 h-8 text-xs inline-flex items-center gap-1.5"
+                    >
+                      <Video size={13} /> Lecture
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const completing = ps.status !== 'COMPLETED';
+                      void updatePracticeSet({
+                        ...ps,
+                        status: completing ? 'COMPLETED' : 'PENDING',
+                        completedQuestions: completing ? ps.totalQuestions : 0,
+                      });
+                    }}
+                    className={`ml-auto px-3 h-8 rounded-xl text-xs font-semibold inline-flex items-center gap-1 ${
+                      ps.status === 'COMPLETED'
+                        ? 'bg-emerald-500/15 text-emerald-500'
+                        : 'bg-[var(--surface-subtle)] text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <CheckCircle2 size={14} /> {ps.status === 'COMPLETED' ? 'Done' : 'Complete'}
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {showAdd && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={(e) => void handleAdd(e)} className="ss-card max-w-md w-full p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold">Add Practice Set</h3>
+              <button type="button" onClick={() => setShowAdd(false)} className="p-1 text-[var(--text-muted)]">
+                <X size={18} />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              placeholder="Title (e.g., Kinematics DPP 01)"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="ss-input px-3 h-10 text-sm w-full"
+            />
+            <select
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
+              className="ss-input px-3 h-10 text-xs w-full"
+            >
+              {snapshot.subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={lectureId}
+              onChange={(e) => setLectureId(e.target.value)}
+              className="ss-input px-3 h-10 text-xs w-full"
+            >
+              <option value="">Link to Lecture (optional)</option>
+              {snapshot.lectures
+                .filter((l) => l.subjectId === subjectId)
+                .map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.title}
+                  </option>
+                ))}
+            </select>
+            <input
+              type="url"
+              placeholder="External PDF URL (optional)"
+              value={pdfUrl}
+              onChange={(e) => setPdfUrl(e.target.value)}
+              className="ss-input px-3 h-10 text-xs w-full"
+            />
+            <div>
+              <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+                Total Questions
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={300}
+                value={totalQuestions}
+                onChange={(e) => setTotalQuestions(Number(e.target.value))}
+                className="ss-input px-3 h-10 text-xs w-full tabular-nums"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowAdd(false)} className="ss-btn-secondary px-4 h-10 text-xs">
+                Cancel
+              </button>
+              <button type="submit" className="ss-btn-primary px-5 h-10 text-xs">
+                Save Set
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

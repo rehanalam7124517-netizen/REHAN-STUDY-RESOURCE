@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A84FF" />
+      <stop offset="52%" stop-color="#0071E3" />
+      <stop offset="100%" stop-color="#004FC4" />
+    </linearGradient>
+    <linearGradient id="gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="card" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
+      <stop offset="100%" stop-color="#EBF3FF" stop-opacity="0.95" />
+    </linearGradient>
+  </defs>
+  <!-- Full bleed Apple-style gradient background (safe for maskable & squircle) -->
+  <rect width="512" height="512" fill="url(#bg)" />
+  <rect width="512" height="256" fill="url(#gloss)" />
+
+  <!-- Subtle concentric glass ring -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2" />
+
+  <!-- Layered frosted study cards symbol -->
+  <rect x="148" y="142" width="184" height="220" rx="34" fill="#FFFFFF" fill-opacity="0.22" transform="rotate(-7 240 252)" />
+  <rect x="166" y="150" width="184" height="220" rx="34" fill="url(#card)" />
+
+  <!-- Clean geometric lines representing lectures & progress -->
+  <rect x="200" y="198" width="116" height="18" rx="9" fill="#0071E3" fill-opacity="0.18" />
+  <rect x="200" y="198" width="84" height="18" rx="9" fill="#0071E3" />
+  <rect x="200" y="236" width="116" height="14" rx="7" fill="#0F172A" fill-opacity="0.12" />
+  <rect x="200" y="264" width="88" height="14" rx="7" fill="#0F172A" fill-opacity="0.12" />
+
+  <!-- Checkmark badge (Backlog Zero) -->
+  <circle cx="290" cy="322" r="28" fill="#34C759" />
+  <path d="M278 322.5 L286.5 331 L303 314.5" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Subtle play accent -->
+  <circle cx="218" cy="322" r="20" fill="#0071E3" fill-opacity="0.12" />
+  <path d="M214 313 L228 322 L214 331 Z" fill="#0071E3" />
+</svg>
