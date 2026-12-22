@@ -4,7 +4,11 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-if (import.meta.env.PROD) {
+const isNativeCapacitor =
+  typeof window !== 'undefined' &&
+  Boolean((window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+
+if (import.meta.env.PROD && !isNativeCapacitor) {
   registerSW({ immediate: true });
 } else if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.getRegistrations().then((regs) => {

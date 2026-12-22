@@ -65,6 +65,11 @@ export default defineConfig(() => {
       },
     },
     build: {
+      modulePreload: {
+        resolveDependencies(_filename, deps) {
+          return deps.filter((dep) => !dep.includes('charts-') && !dep.includes('pdfjs-'));
+        },
+      },
       rollupOptions: {
         output: {
           manualChunks(id: string) {

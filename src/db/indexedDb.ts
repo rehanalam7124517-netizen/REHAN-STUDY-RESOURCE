@@ -98,6 +98,9 @@ export function getJeeDb(): Promise<IDBPDatabase<StudySyncJeeDB>> {
           db.createObjectStore('meta', { keyPath: 'key' });
         }
       },
+    }).catch((err) => {
+      dbPromise = null;
+      throw err;
     });
   }
   return dbPromise;

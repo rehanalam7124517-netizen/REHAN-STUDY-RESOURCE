@@ -116,6 +116,7 @@ export const PdfReaderModal: React.FC = () => {
     const canvas = canvasRef.current;
     if (!docProxy || !canvas || pageNum < 1) return;
     let cancelled = false;
+    let renderTask: pdfjsLib.RenderTask | null = null;
 
     const renderPage = async () => {
       try {
@@ -131,15 +132,20 @@ export const PdfReaderModal: React.FC = () => {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
-        await page.render({ canvasContext: ctx, viewport, transform, canvas }).promise;
+        renderTask = page.render({ canvasContext: ctx, viewport, transform, canvas });
+        await renderTask.promise;
       } catch (err) {
-        console.warn('PDF page render error:', err);
+        const name = (err as { name?: string })?.name;
+        if (name !== 'RenderingCancelledException' && !cancelled) {
+          console.warn('PDF page render error:', err);
+        }
       }
     };
 
     void renderPage();
     return () => {
       cancelled = true;
+      renderTask?.cancel();
     };
   }, [pageNum, zoom, numPages]);
 

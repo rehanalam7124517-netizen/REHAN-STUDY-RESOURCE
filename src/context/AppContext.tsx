@@ -179,7 +179,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const onHash = () => setActiveSection(parseSectionFromHash());
     window.addEventListener('hashchange', onHash);
     if (!window.location.hash) {
-      window.location.hash = '#/dashboard';
+      window.history.replaceState(null, '', '#/dashboard');
     }
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -271,10 +271,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await signInWithPopup(auth, googleProvider);
       toast('Signed in with Google. Cloud sync active.', 'success');
     } catch (err) {
+      const code = (err as { code?: string })?.code || '';
       const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
-      if (!msg.includes('popup-closed-by-user')) {
-        toast(`Sign-in failed: ${msg}`, 'error');
+      if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
+        return;
       }
+      if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        toast(
+          `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`,
+          'error'
+        );
+        return;
+      }
+      if (
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        msg.includes('operation-not-supported-in-this-environment')
+      ) {
+        toast(
+          'Google popup sign-in is not supported in this WebView. Your study data continues saving offline.',
+          'info'
+        );
+        return;
+      }
+      toast(`Sign-in failed: ${msg}`, 'error');
     }
   }, [toast]);
 

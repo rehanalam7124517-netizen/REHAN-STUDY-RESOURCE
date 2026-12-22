@@ -134,6 +134,10 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
       toast('Enter a valid YouTube URL, switch to Direct Video URL, or leave blank.', 'error');
       return;
     }
+    if (videoMode === 'DIRECT_URL' && videoUrl.trim() && !/^https?:\/\//i.test(videoUrl.trim())) {
+      toast('Direct video URL must start with http:// or https://.', 'error');
+      return;
+    }
     setStep(3);
   };
 
@@ -175,7 +179,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
         subjectId,
         chapterId,
         title: title.trim(),
-        youtubeUrl: sourceType === 'LOCAL_VIDEO' ? videoUrl.trim() : videoUrl.trim(),
+        youtubeUrl: videoUrl.trim(),
         scheduledDate,
         durationMinutes: Math.max(5, Number(durationMinutes) || 90),
         notes: notes.trim() || undefined,

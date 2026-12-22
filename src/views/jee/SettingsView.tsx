@@ -177,10 +177,10 @@ export const SettingsView: React.FC = () => {
           <div className="p-5 space-y-3 bg-[var(--surface-subtle)]/40">
             <div className="flex items-center gap-2 text-xs font-semibold">
               <Smartphone size={15} className="text-[#0071E3] dark:text-[#0A84FF]" />
-              <span>Generate Signed Android APK (TWA / PWABuilder)</span>
+              <span>Android APK (GitHub Actions / PWABuilder)</span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              This app ships with a complete Web App Manifest, 192px/512px/maskable Apple-style PNG icons, and offline service worker. To build a signed <code className="font-mono">.apk</code> file directly for Android, paste your published app URL into <strong>PWABuilder</strong> (Google Trusted Web Activity).
+              Every push builds a standalone <code className="font-mono">StudySync-Duo.apk</code> automatically via GitHub Actions — download it straight from your repo&apos;s <strong>Releases</strong> or <strong>Actions → Build Android APK</strong> tab. You can also copy the live URL for PWABuilder below.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button

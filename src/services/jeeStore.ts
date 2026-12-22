@@ -130,8 +130,8 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
   }
   if (!finalSettings) {
     const savedTheme =
-      (typeof window !== 'undefined' && (localStorage.getItem('studysync_theme') as 'dark' | 'light')) || 'dark';
-    finalSettings = buildDefaultSettings(getOwnerId(), savedTheme === 'light' ? 'light' : 'dark');
+      (typeof window !== 'undefined' && (localStorage.getItem('studysync_theme') as 'dark' | 'light')) || 'light';
+    finalSettings = buildDefaultSettings(getOwnerId(), savedTheme === 'dark' ? 'dark' : 'light');
     await idbPut('userSettings', finalSettings);
   }
 
@@ -972,16 +972,28 @@ export async function importWorkspaceJson(jsonText: string): Promise<void> {
     throw new Error('Invalid backup file format.');
   }
   const ownerId = getOwnerId();
+  const nowIso = new Date().toISOString();
   for (const col of ALL_ENTITY_COLLECTIONS) {
     if (col === 'userSettings') {
       if (data.userSettings) {
-        await saveEntity('userSettings', { ...data.userSettings, id: 'default', ownerId });
+        await saveEntity('userSettings', {
+          ...data.userSettings,
+          id: 'default',
+          ownerId,
+          createdAt: data.userSettings.createdAt || nowIso,
+          updatedAt: data.userSettings.updatedAt || nowIso,
+        });
       }
       continue;
     }
     const rows = data[col];
     if (Array.isArray(rows) && rows.length > 0) {
-      const normalized = rows.map((row) => ({ ...row, ownerId })) as { id: string }[];
+      const normalized = rows.map((row) => ({
+        ...row,
+        ownerId,
+        createdAt: (row as { createdAt?: string }).createdAt || nowIso,
+        updatedAt: (row as { updatedAt?: string }).updatedAt || nowIso,
+      })) as { id: string }[];
       await saveEntitiesBatch(col, normalized);
     }
   }

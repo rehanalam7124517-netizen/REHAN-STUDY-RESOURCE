@@ -93,17 +93,18 @@ export function handleFirestoreError(
 let connectionTested = false;
 export async function testConnection(): Promise<'online' | 'offline' | 'unconfigured'> {
   if (!firestoreInstance) return 'unconfigured';
-  if (connectionTested) return navigator.onLine ? 'online' : 'offline';
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return 'offline';
+  if (!auth?.currentUser) return 'online';
+  if (connectionTested) return 'online';
   connectionTested = true;
   try {
-    await getDocFromServer(doc(firestoreInstance, 'test', 'connection'));
+    await getDocFromServer(doc(firestoreInstance, 'users', auth.currentUser.uid));
     return 'online';
   } catch (error) {
     if (error instanceof Error && error.message.toLowerCase().includes('the client is offline')) {
       console.error('Firebase connection offline — check configuration or network.');
       return 'offline';
     }
-    // Permission denied on test/connection still proves server connectivity
     return navigator.onLine ? 'online' : 'offline';
   }
 }

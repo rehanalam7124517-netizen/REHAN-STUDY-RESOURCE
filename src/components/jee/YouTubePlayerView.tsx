@@ -86,6 +86,11 @@ function loadYouTubeIframeApi(): Promise<void> {
       const tag = document.createElement('script');
       tag.id = 'yt-iframe-api';
       tag.src = 'https://www.youtube.com/iframe_api';
+      tag.onerror = () => {
+        ytApiPromise = null;
+        tag.remove();
+        resolve();
+      };
       document.head.appendChild(tag);
     }
     const prev = window.onYouTubeIframeAPIReady;
@@ -99,7 +104,13 @@ function loadYouTubeIframeApi(): Promise<void> {
         resolve();
       }
     }, 300);
-    window.setTimeout(() => window.clearInterval(timer), 12000);
+    window.setTimeout(() => {
+      window.clearInterval(timer);
+      if (!window.YT?.Player) {
+        ytApiPromise = null;
+      }
+      resolve();
+    }, 12000);
   });
   return ytApiPromise;
 }
@@ -166,9 +177,23 @@ export const YouTubePlayerView: React.FC = () => {
   );
   const [playerError, setPlayerError] = useState(false);
   const [localVideoUrl, setLocalVideoUrl] = useState<string | null>(null);
+  const manualBlobUrlRef = useRef<string | null>(null);
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
+  const durationRef = useRef(durationSec);
+  durationRef.current = durationSec;
   const [downloadingOffline, setDownloadingOffline] = useState(false);
   const [bmTitle, setBmTitle] = useState('');
   const [bmNotes, setBmNotes] = useState('');
+
+  useEffect(() => {
+    return () => {
+      if (manualBlobUrlRef.current) {
+        URL.revokeObjectURL(manualBlobUrlRef.current);
+        manualBlobUrlRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!lecture) return;
@@ -288,12 +313,13 @@ export const YouTubePlayerView: React.FC = () => {
           fs: 0,
           playsinline: 1,
           start: startAt,
+          ...(window.location.origin.startsWith('http') ? { origin: window.location.origin } : {}),
         },
         events: {
           onReady: (e) => {
             if (cancelled) return;
             try {
-              e.target.setPlaybackRate(speed);
+              e.target.setPlaybackRate(speedRef.current);
               const dur = e.target.getDuration();
               if (Number.isFinite(dur) && dur > 0) setDurationSec(dur);
               if (startAt > 0) e.target.seekTo(startAt, true);
@@ -329,7 +355,7 @@ export const YouTubePlayerView: React.FC = () => {
                 setCurrentSec(dur);
                 void markAutoCompleted(dur);
               } catch {
-                void markAutoCompleted(durationSec);
+                void markAutoCompleted(durationRef.current);
               }
             }
           },
@@ -450,10 +476,14 @@ export const YouTubePlayerView: React.FC = () => {
   const toggleFullscreen = () => {
     const el = playerShellRef.current;
     if (!el) return;
-    if (!document.fullscreenElement) {
-      void el.requestFullscreen?.();
-    } else {
-      void document.exitFullscreen?.();
+    try {
+      if (!document.fullscreenElement) {
+        void el.requestFullscreen?.()?.catch?.(() => {});
+      } else {
+        void document.exitFullscreen?.()?.catch?.(() => {});
+      }
+    } catch {
+      // Fullscreen unavailable in this WebView
     }
   };
 
@@ -499,7 +529,10 @@ export const YouTubePlayerView: React.FC = () => {
       videoFileName: file.name,
       videoSizeBytes: file.size,
     });
-    setLocalVideoUrl(URL.createObjectURL(file));
+    if (manualBlobUrlRef.current) URL.revokeObjectURL(manualBlobUrlRef.current);
+    const nextUrl = URL.createObjectURL(file);
+    manualBlobUrlRef.current = nextUrl;
+    setLocalVideoUrl(nextUrl);
     toast(`Saved "${file.name}" for offline playback!`, 'success');
     if (localFileInputRef.current) localFileInputRef.current.value = '';
   };
@@ -532,7 +565,10 @@ export const YouTubePlayerView: React.FC = () => {
         videoFileName: name,
         videoSizeBytes: blob.size,
       });
-      setLocalVideoUrl(URL.createObjectURL(blob));
+      if (manualBlobUrlRef.current) URL.revokeObjectURL(manualBlobUrlRef.current);
+      const nextUrl = URL.createObjectURL(blob);
+      manualBlobUrlRef.current = nextUrl;
+      setLocalVideoUrl(nextUrl);
       toast(`Downloaded ${(blob.size / (1024 * 1024)).toFixed(1)} MB for offline viewing!`, 'success');
     } catch (err) {
       toast(

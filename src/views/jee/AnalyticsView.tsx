@@ -76,31 +76,34 @@ export const AnalyticsView: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Quick Study Log */}
-      <form onSubmit={(e) => void handleLogSession(e)} className="ss-card p-4 flex flex-wrap items-end gap-3">
-        <div>
-          <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+      <form onSubmit={(e) => void handleLogSession(e)} className="ss-card p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
             Log Today&apos;s Study Session
-          </label>
+          </div>
+          <div className="text-[11px] font-semibold tabular-nums text-[var(--text-muted)]">
+            {modeSummary.completedLectures}/{modeSummary.totalLectures} lec ·{' '}
+            {modeSummary.completedPracticeSets}/{modeSummary.totalPracticeSets} DPP
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
           <select
             value={sessionSubject}
             onChange={(e) => setSessionSubject(e.target.value)}
-            className="ss-input px-3 h-10 text-xs"
+            className="ss-input w-full px-3 h-9 text-xs"
+            aria-label="Subject"
           >
             {snapshot.subjects.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {s.shortName}
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-            Type
-          </label>
           <select
             value={sessionType}
             onChange={(e) => setSessionType(e.target.value as StudySessionType)}
-            className="ss-input px-3 h-10 text-xs"
+            className="ss-input w-full px-3 h-9 text-xs"
+            aria-label="Session type"
           >
             <option value="LECTURE">Lecture</option>
             <option value="PRACTICE">Practice</option>
@@ -108,31 +111,20 @@ export const AnalyticsView: React.FC = () => {
             <option value="MOCK_TEST">Mock Test</option>
             <option value="SELF_STUDY">Self Study</option>
           </select>
-        </div>
-        <div>
-          <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-            Minutes
-          </label>
           <input
             type="number"
             min={5}
             max={720}
             value={sessionMinutes}
             onChange={(e) => setSessionMinutes(Number(e.target.value))}
-            className="ss-input px-3 h-10 text-xs w-24 tabular-nums"
+            className="ss-input w-full px-3 h-9 text-xs tabular-nums"
+            aria-label="Minutes"
+            placeholder="Min"
           />
         </div>
-        <button type="submit" className="ss-btn-primary px-4 h-10 text-xs inline-flex items-center gap-1.5">
+        <button type="submit" className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5">
           <Plus size={15} /> Log Session
         </button>
-
-        <div className="ml-auto text-right">
-          <div className="text-[11px] text-[var(--text-muted)]">Overall Completion</div>
-          <div className="text-sm font-bold tabular-nums">
-            {modeSummary.completedLectures}/{modeSummary.totalLectures} lec ·{' '}
-            {modeSummary.completedPracticeSets}/{modeSummary.totalPracticeSets} DPP
-          </div>
-        </div>
       </form>
 
       {/* Charts Grid */}
