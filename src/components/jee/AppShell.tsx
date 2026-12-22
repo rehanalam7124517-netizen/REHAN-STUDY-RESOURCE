@@ -14,8 +14,8 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
-  Menu,
   Moon,
+  MoreVertical,
   RefreshCw,
   RotateCw,
   Settings,
@@ -45,7 +45,7 @@ export const NAV_ITEMS: {
   { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
 ];
 
-const PRIMARY_TABS: NavSection[] = ['dashboard', 'schedule', 'lectures', 'practice'];
+const PRIMARY_TABS: NavSection[] = ['dashboard', 'schedule', 'lectures', 'practice', 'pdfs'];
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
@@ -109,11 +109,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Balanced Slim Apple iOS Translucent Top Bar */}
       <header className="sticky top-0 z-20 px-4 sm:px-6 border-b border-[var(--border-hairline)]/80 ss-glass safe-top">
         <div className="w-full h-12 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-label="More options"
+              className={`w-8 h-8 -ml-1 rounded-full flex items-center justify-center transition active:scale-90 shrink-0 ${
+                isMoreActive
+                  ? 'bg-[#0071E3]/14 text-[#0071E3] dark:text-[#0A84FF]'
+                  : 'bg-[var(--surface-subtle)]/80 text-[var(--text-primary)] hover:bg-black/[0.06] dark:hover:bg-white/[0.10]'
+              }`}
+            >
+              <MoreVertical size={16} strokeWidth={2} />
+            </button>
             <img
               src="./apple-touch-icon.png"
               alt="StudySync"
-              className="w-7 h-7 rounded-[7px] border border-[var(--border-hairline)] shrink-0"
+              className="w-6 h-6 rounded-[6px] border border-[var(--border-hairline)] shrink-0"
             />
             <div className="flex items-baseline gap-1.5 min-w-0">
               <h1 className="text-[15.5px] font-semibold tracking-[-0.02em] truncate">
@@ -197,20 +209,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 </button>
               );
             })}
-
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              aria-label="More navigation"
-              className={`relative h-full rounded-full flex flex-col items-center justify-center gap-[2px] text-[9.5px] tracking-[-0.01em] transition-all duration-150 active:scale-92 ${
-                isMoreActive
-                  ? 'bg-black/[0.08] dark:bg-white/[0.16] text-[#0071E3] dark:text-[#0A84FF] font-semibold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium'
-              }`}
-            >
-              <Menu size={18} strokeWidth={isMoreActive ? 2.15 : 1.75} />
-              <span className="leading-none">More</span>
-            </button>
           </div>
         </nav>
       </div>

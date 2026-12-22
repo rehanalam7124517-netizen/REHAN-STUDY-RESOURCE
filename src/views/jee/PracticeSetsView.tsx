@@ -104,25 +104,25 @@ export const PracticeSetsView: React.FC = () => {
         }}
       />
 
-      <div className="ss-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1">
-          <div className="relative flex-1 min-w-[200px] w-full">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search practice sets..."
-              className="ss-input pl-9 pr-3 h-10 text-xs w-full"
-            />
-          </div>
+      <div className="ss-card p-4 flex flex-col gap-2.5">
+        <div className="relative w-full">
+          <Search
+            size={14}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search practice sets..."
+            className="ss-input pl-9 pr-4 h-9 text-xs w-full"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2 w-full">
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="ss-input px-3 h-10 text-xs"
+            className="ss-input px-3.5 h-9 text-xs w-full"
           >
             <option value="ALL">All Subjects</option>
             {snapshot.subjects.map((s) => (
@@ -134,7 +134,7 @@ export const PracticeSetsView: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | PracticeStatus)}
-            className="ss-input px-3 h-10 text-xs"
+            className="ss-input px-3.5 h-9 text-xs w-full"
           >
             <option value="ALL">All Status</option>
             <option value="PENDING">Pending</option>
@@ -146,9 +146,9 @@ export const PracticeSetsView: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowAdd(true)}
-          className="ss-btn-primary w-full md:w-auto px-5 h-12 md:h-10 text-sm md:text-xs inline-flex items-center justify-center gap-2"
+          className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
         >
-          <Plus size={16} /> Add Practice Set
+          <Plus size={15} /> Add Practice Set
         </button>
       </div>
 
@@ -333,39 +333,41 @@ export const PracticeSetsView: React.FC = () => {
               placeholder="Title (e.g., Kinematics DPP 01)"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="ss-input px-3 h-10 text-sm w-full"
+              className="ss-input px-4 h-9 text-xs w-full"
             />
-            <select
-              value={subjectId}
-              onChange={(e) => setSubjectId(e.target.value)}
-              className="ss-input px-3 h-10 text-xs w-full"
-            >
-              {snapshot.subjects.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={lectureId}
-              onChange={(e) => setLectureId(e.target.value)}
-              className="ss-input px-3 h-10 text-xs w-full"
-            >
-              <option value="">Link to Lecture (optional)</option>
-              {snapshot.lectures
-                .filter((l) => l.subjectId === subjectId)
-                .map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.title}
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={subjectId}
+                onChange={(e) => setSubjectId(e.target.value)}
+                className="ss-input px-3.5 h-9 text-xs w-full"
+              >
+                {snapshot.subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
                   </option>
                 ))}
-            </select>
+              </select>
+              <select
+                value={lectureId}
+                onChange={(e) => setLectureId(e.target.value)}
+                className="ss-input px-3.5 h-9 text-xs w-full"
+              >
+                <option value="">Link Lecture (opt)</option>
+                {snapshot.lectures
+                  .filter((l) => l.subjectId === subjectId)
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.title}
+                    </option>
+                  ))}
+              </select>
+            </div>
             <input
               type="url"
               placeholder="External PDF URL (optional)"
               value={pdfUrl}
               onChange={(e) => setPdfUrl(e.target.value)}
-              className="ss-input px-3 h-10 text-xs w-full"
+              className="ss-input px-4 h-9 text-xs w-full"
             />
             <div>
               <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
@@ -377,14 +379,14 @@ export const PracticeSetsView: React.FC = () => {
                 max={300}
                 value={totalQuestions}
                 onChange={(e) => setTotalQuestions(Number(e.target.value))}
-                className="ss-input px-3 h-10 text-xs w-full tabular-nums"
+                className="ss-input px-4 h-9 text-xs w-full tabular-nums"
               />
             </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setShowAdd(false)} className="ss-btn-secondary px-4 h-10 text-xs">
+            <div className="grid grid-cols-2 gap-2 w-full">
+              <button type="button" onClick={() => setShowAdd(false)} className="ss-btn-secondary w-full h-9 text-xs">
                 Cancel
               </button>
-              <button type="submit" className="ss-btn-primary px-5 h-10 text-xs">
+              <button type="submit" className="ss-btn-primary w-full h-9 text-xs">
                 Save Set
               </button>
             </div>

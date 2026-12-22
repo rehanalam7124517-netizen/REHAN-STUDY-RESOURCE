@@ -60,21 +60,21 @@ export const RevisionView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <form onSubmit={(e) => void handleAdd(e)} className="ss-card p-4 space-y-3">
-        <div className="text-sm font-bold">Schedule Revision Topic</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          <input
-            type="text"
-            required
-            placeholder="Topic or formula set..."
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="ss-input px-3 h-10 text-xs lg:col-span-2"
-          />
+      <form onSubmit={(e) => void handleAdd(e)} className="ss-card p-4 space-y-2.5">
+        <div className="text-sm font-semibold">Schedule Revision Topic</div>
+        <input
+          type="text"
+          required
+          placeholder="Topic or formula set..."
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="ss-input px-4 h-9 text-xs w-full"
+        />
+        <div className="grid grid-cols-3 gap-2 w-full">
           <select
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
-            className="ss-input px-3 h-10 text-xs"
+            className="ss-input px-3 h-9 text-xs w-full"
           >
             {snapshot.subjects.map((s) => (
               <option key={s.id} value={s.id}>
@@ -86,32 +86,30 @@ export const RevisionView: React.FC = () => {
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
-            className="ss-input px-3 h-10 text-xs"
+            className="ss-input px-3 h-9 text-xs w-full"
           />
-          <div className="flex gap-2">
-            <select
-              value={priority}
-              onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-              className="ss-input px-2.5 h-10 text-xs flex-1"
-            >
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Med</option>
-              <option value="LOW">Low</option>
-            </select>
-            <button type="submit" className="ss-btn-primary px-4 h-10 text-xs inline-flex items-center gap-1 shrink-0">
-              <Plus size={15} /> Add
-            </button>
-          </div>
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as PriorityLevel)}
+            className="ss-input px-3 h-9 text-xs w-full"
+          >
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Med</option>
+            <option value="LOW">Low</option>
+          </select>
         </div>
+        <button type="submit" className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5">
+          <Plus size={14} /> Add Revision
+        </button>
       </form>
 
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
         {(['DUE', 'UPCOMING', 'COMPLETED'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setFilter(tab)}
-            className={`w-full h-10 rounded-[12px] text-xs font-semibold transition ${
+            className={`w-full h-8 rounded-full text-xs font-semibold transition ${
               filter === tab
                 ? 'bg-[var(--surface-card)] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
                 : 'text-[var(--text-muted)]'

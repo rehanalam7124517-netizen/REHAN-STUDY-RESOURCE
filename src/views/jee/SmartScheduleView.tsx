@@ -154,8 +154,8 @@ export const SmartScheduleView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Section Tabs (Phone Segmented Control) */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
+      {/* Section Tabs (Slim Circular-Pill Segmented Control) */}
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
         {[
           { id: 'queues', label: 'Queues', icon: CalendarClock },
           { id: 'sunday', label: 'Sunday', icon: CalendarPlus },
@@ -168,13 +168,13 @@ export const SmartScheduleView: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as typeof tab)}
-              className={`w-full h-10 rounded-[12px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
+              className={`w-full h-8 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
                 active
                   ? 'bg-[var(--surface-card)] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
                   : 'text-[var(--text-muted)]'
               }`}
             >
-              <Icon size={14} /> <span>{item.label}</span>
+              <Icon size={13} /> <span>{item.label}</span>
             </button>
           );
         })}
@@ -183,15 +183,15 @@ export const SmartScheduleView: React.FC = () => {
       {tab === 'queues' && (
         <div className="space-y-4">
           {/* Subject selector */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {subjectMetrics.map((m) => (
               <button
                 key={m.subject.id}
                 type="button"
                 onClick={() => setSelectedSubject(m.subject.id)}
-                className={`px-3.5 h-10 rounded-xl text-xs font-semibold border transition inline-flex items-center gap-2 ${
+                className={`px-3.5 h-8 rounded-full text-xs font-semibold border transition inline-flex items-center gap-1.5 shrink-0 ${
                   selectedSubject === m.subject.id
-                    ? 'bg-[var(--surface-card)] border-blue-500 text-blue-500 shadow-sm'
+                    ? 'bg-[var(--surface-card)] border-[#0071E3] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
                     : 'bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--text-secondary)]'
                 }`}
               >
@@ -489,20 +489,20 @@ export const SmartScheduleView: React.FC = () => {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="grid grid-cols-2 gap-2 w-full">
               <button
                 type="button"
                 onClick={handleAddDraftRow}
-                className="ss-btn-secondary px-4 h-10 text-xs inline-flex items-center gap-1.5"
+                className="ss-btn-secondary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
               >
-                <Plus size={15} /> Add Another Lecture
+                <Plus size={14} /> Add Lecture
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="ss-btn-primary px-5 h-10 text-xs"
+                className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center"
               >
-                {submitting ? 'Adding to Queues...' : 'Submit Sunday Release'}
+                {submitting ? 'Adding...' : 'Submit Release'}
               </button>
             </div>
           </form>

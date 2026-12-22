@@ -154,20 +154,20 @@ export const DashboardView: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full relative">
+        <div className="grid grid-cols-2 gap-2 w-full relative">
           <button
             type="button"
             onClick={() => openAddLectureWizard()}
-            className="ss-btn-primary w-full px-5 h-12 text-sm inline-flex items-center justify-center gap-2"
+            className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
           >
-            <Plus size={18} /> Add New Lecture
+            <Plus size={15} /> Add New Lecture
           </button>
           <button
             type="button"
             onClick={() => navigate('schedule')}
-            className="ss-btn-secondary w-full px-5 h-12 text-sm inline-flex items-center justify-center gap-2"
+            className="ss-btn-secondary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
           >
-            <CalendarClock size={16} /> View Schedule
+            <CalendarClock size={14} /> View Schedule
           </button>
         </div>
       </div>
@@ -187,9 +187,9 @@ export const DashboardView: React.FC = () => {
           <button
             type="button"
             onClick={() => openAddLectureWizard()}
-            className="ss-btn-primary w-full h-12 text-sm inline-flex items-center justify-center gap-2"
+            className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
           >
-            <Plus size={18} /> Add Your First Lecture
+            <Plus size={15} /> Add Your First Lecture
           </button>
         </div>
       )}

@@ -1,11 +1,9 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Loader2 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { ErrorBoundary } from './components/jee/ErrorBoundary';
 import { AppShell } from './components/jee/AppShell';
 import { ConfirmDialog, ToastContainer } from './components/jee/ConfirmDialog';
-import { YouTubePlayerView } from './components/jee/YouTubePlayerView';
-import { PdfReaderModal } from './components/jee/PdfReaderModal';
 import { AddLectureWizard } from './components/jee/AddLectureWizard';
 import { DashboardView } from './views/jee/DashboardView';
 import { SmartScheduleView } from './views/jee/SmartScheduleView';
@@ -15,8 +13,23 @@ import { PdfLibraryView } from './views/jee/PdfLibraryView';
 import { JeeNotesView } from './views/jee/JeeNotesView';
 import { BookmarksView } from './views/jee/BookmarksView';
 import { RevisionView } from './views/jee/RevisionView';
-import { AnalyticsView } from './views/jee/AnalyticsView';
 import { SettingsView } from './views/jee/SettingsView';
+
+const YouTubePlayerView = lazy(() =>
+  import('./components/jee/YouTubePlayerView').then((m) => ({ default: m.YouTubePlayerView }))
+);
+const PdfReaderModal = lazy(() =>
+  import('./components/jee/PdfReaderModal').then((m) => ({ default: m.PdfReaderModal }))
+);
+const AnalyticsView = lazy(() =>
+  import('./views/jee/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+
+const LazyFallback: React.FC = () => (
+  <div className="flex items-center justify-center py-16 text-[var(--text-muted)]">
+    <Loader2 size={22} className="animate-spin text-[#0071E3]" />
+  </div>
+);
 
 const WorkspaceRouter: React.FC = () => {
   const {
@@ -40,7 +53,13 @@ const WorkspaceRouter: React.FC = () => {
   }
 
   const renderView = () => {
-    if (activeLectureId) return <YouTubePlayerView />;
+    if (activeLectureId) {
+      return (
+        <Suspense fallback={<LazyFallback />}>
+          <YouTubePlayerView />
+        </Suspense>
+      );
+    }
     switch (activeSection) {
       case 'dashboard':
         return <DashboardView />;
@@ -59,7 +78,11 @@ const WorkspaceRouter: React.FC = () => {
       case 'revision':
         return <RevisionView />;
       case 'analytics':
-        return <AnalyticsView />;
+        return (
+          <Suspense fallback={<LazyFallback />}>
+            <AnalyticsView />
+          </Suspense>
+        );
       case 'settings':
         return <SettingsView />;
       default:
@@ -76,7 +99,11 @@ const WorkspaceRouter: React.FC = () => {
           onClose={closeAddLectureWizard}
         />
       )}
-      {activePdfId && <PdfReaderModal />}
+      {activePdfId && (
+        <Suspense fallback={<LazyFallback />}>
+          <PdfReaderModal />
+        </Suspense>
+      )}
       <ConfirmDialog />
       <ToastContainer />
     </AppShell>

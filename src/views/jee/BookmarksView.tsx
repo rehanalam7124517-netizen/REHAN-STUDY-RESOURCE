@@ -22,24 +22,24 @@ export const BookmarksView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="ss-card p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[200px] w-full">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+      <div className="ss-card p-4 flex flex-col gap-2.5">
+        <div className="relative w-full">
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search saved bookmarks..."
-            className="ss-input pl-9 pr-3 h-10 text-xs w-full"
+            className="ss-input pl-9 pr-4 h-9 text-xs w-full"
           />
         </div>
-        <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] w-full sm:w-auto">
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] w-full">
           {(['ALL', 'LECTURE', 'PDF'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setFilter(t)}
-              className={`w-full px-3 h-9 rounded-[11px] text-xs font-semibold transition ${
+              className={`w-full h-8 rounded-full text-xs font-semibold transition ${
                 filter === t
                   ? 'bg-[var(--surface-card)] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
                   : 'text-[var(--text-muted)]'

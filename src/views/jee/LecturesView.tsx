@@ -35,26 +35,26 @@ export const LecturesView: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="ss-card p-4 flex flex-col gap-3">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full">
-          <div className="relative sm:col-span-1">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search lectures or chapters..."
-              className="ss-input pl-9 pr-3 h-11 text-sm w-full"
-            />
-          </div>
+      <div className="ss-card p-4 flex flex-col gap-2.5">
+        <div className="relative w-full">
+          <Search
+            size={14}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search lectures or chapters..."
+            className="ss-input pl-9 pr-4 h-9 text-xs w-full"
+          />
+        </div>
 
+        <div className="grid grid-cols-2 gap-2 w-full">
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="ss-input px-3 h-11 text-sm w-full"
+            className="ss-input px-3.5 h-9 text-xs w-full"
             aria-label="Filter subject"
           >
             <option value="ALL">All Subjects</option>
@@ -68,7 +68,7 @@ export const LecturesView: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | LectureStatus)}
-            className="ss-input px-3 h-11 text-sm w-full"
+            className="ss-input px-3.5 h-9 text-xs w-full"
             aria-label="Filter status"
           >
             <option value="ALL">All Status</option>
@@ -81,9 +81,9 @@ export const LecturesView: React.FC = () => {
         <button
           type="button"
           onClick={() => openAddLectureWizard(subjectFilter !== 'ALL' ? subjectFilter : undefined)}
-          className="ss-btn-primary w-full px-5 h-12 text-sm inline-flex items-center justify-center gap-2"
+          className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
         >
-          <Plus size={18} /> Add New Lecture
+          <Plus size={15} /> Add New Lecture
         </button>
       </div>
 

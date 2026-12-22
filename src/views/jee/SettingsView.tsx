@@ -182,22 +182,22 @@ export const SettingsView: React.FC = () => {
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               This app ships with a complete Web App Manifest, 192px/512px/maskable Apple-style PNG icons, and offline service worker. To build a signed <code className="font-mono">.apk</code> file directly for Android, paste your published app URL into <strong>PWABuilder</strong> (Google Trusted Web Activity).
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => void handleCopyUrl()}
-                className="ss-btn-secondary w-full px-4 h-11 text-sm inline-flex items-center justify-center gap-2"
+                className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
               >
-                {copiedUrl ? <Check size={15} className="text-[#34C759]" /> : <Copy size={15} />}
-                {copiedUrl ? 'Copied URL' : 'Copy App URL'}
+                {copiedUrl ? <Check size={14} className="text-[#34C759]" /> : <Copy size={14} />}
+                {copiedUrl ? 'Copied' : 'Copy URL'}
               </button>
               <a
                 href="https://www.pwabuilder.com/"
                 target="_blank"
                 rel="noreferrer"
-                className="ss-btn-secondary w-full px-4 h-11 text-sm inline-flex items-center justify-center gap-2"
+                className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
               >
-                Open PWABuilder <ExternalLink size={14} />
+                PWABuilder <ExternalLink size={13} />
               </a>
             </div>
           </div>
@@ -225,31 +225,31 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+            <div className="grid grid-cols-2 gap-2 w-full">
               {user ? (
                 <>
                   <button
                     type="button"
                     onClick={() => void syncNow()}
-                    className="ss-btn-secondary w-full px-4 h-11 text-sm inline-flex items-center justify-center gap-2"
+                    className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
                   >
-                    <RefreshCw size={15} /> Sync Now
+                    <RefreshCw size={14} /> Sync Now
                   </button>
                   <button
                     type="button"
                     onClick={() => void signOutUser()}
-                    className="ss-btn-secondary w-full px-4 h-11 text-sm inline-flex items-center justify-center gap-2"
+                    className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
                   >
-                    <LogOut size={15} /> Sign Out
+                    <LogOut size={14} /> Sign Out
                   </button>
                 </>
               ) : (
                 <button
                   type="button"
                   onClick={() => void signInWithGoogle()}
-                  className="sm:col-span-2 ss-btn-primary w-full px-4 h-12 text-sm inline-flex items-center justify-center gap-2"
+                  className="col-span-2 ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
                 >
-                  <LogIn size={16} /> Sign in with Google
+                  <LogIn size={15} /> Sign in with Google
                 </button>
               )}
             </div>
@@ -288,7 +288,7 @@ export const SettingsView: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="ss-btn-secondary w-full px-4 h-11 text-sm inline-flex items-center justify-center gap-2"
+              className="ss-btn-secondary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
             >
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
               {theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -303,7 +303,7 @@ export const SettingsView: React.FC = () => {
           Study Preferences
         </div>
         <form onSubmit={(e) => void handleSavePrefs(e)} className="ss-card p-5 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
                 Target Examination Year
@@ -314,7 +314,7 @@ export const SettingsView: React.FC = () => {
                 max={2035}
                 value={targetYear}
                 onChange={(e) => setTargetYear(Number(e.target.value))}
-                className="ss-input px-3.5 h-10 text-sm w-full tabular-nums"
+                className="ss-input px-3.5 h-9 text-xs w-full tabular-nums"
               />
             </div>
             <div>
@@ -327,7 +327,7 @@ export const SettingsView: React.FC = () => {
                 max={18}
                 value={dailyHours}
                 onChange={(e) => setDailyHours(Number(e.target.value))}
-                className="ss-input px-3.5 h-10 text-sm w-full tabular-nums"
+                className="ss-input px-3.5 h-9 text-xs w-full tabular-nums"
               />
             </div>
             <div>
@@ -340,7 +340,7 @@ export const SettingsView: React.FC = () => {
                 max={200}
                 value={initLec}
                 onChange={(e) => setInitLec(Number(e.target.value))}
-                className="ss-input px-3.5 h-10 text-sm w-full tabular-nums"
+                className="ss-input px-3.5 h-9 text-xs w-full tabular-nums"
               />
             </div>
             <div>
@@ -353,17 +353,17 @@ export const SettingsView: React.FC = () => {
                 max={200}
                 value={initPs}
                 onChange={(e) => setInitPs(Number(e.target.value))}
-                className="ss-input px-3.5 h-10 text-sm w-full tabular-nums"
+                className="ss-input px-3.5 h-9 text-xs w-full tabular-nums"
               />
             </div>
-            <div>
+            <div className="col-span-2">
               <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
                 Default Playback Speed
               </label>
               <select
                 value={defaultSpeed}
                 onChange={(e) => setDefaultSpeed(Number(e.target.value))}
-                className="ss-input px-3.5 h-10 text-sm w-full"
+                className="ss-input px-3.5 h-9 text-xs w-full"
               >
                 {[0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => (
                   <option key={s} value={s}>
@@ -392,15 +392,15 @@ export const SettingsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+          <div className="grid grid-cols-2 gap-2 pt-2">
             <button
               type="button"
               onClick={() => void handleInitializeConfiguredQueue()}
-              className="ss-btn-secondary w-full px-4 h-12 text-sm"
+              className="ss-btn-secondary w-full px-3 h-9 text-xs"
             >
               Sync {initLec}+{initPs} Queue
             </button>
-            <button type="submit" className="ss-btn-primary w-full px-6 h-12 text-sm">
+            <button type="submit" className="ss-btn-primary w-full px-4 h-9 text-xs">
               Save Preferences
             </button>
           </div>
@@ -413,27 +413,27 @@ export const SettingsView: React.FC = () => {
           Data Safety &amp; Backup
         </div>
         <div className="ss-group">
-          <div className="p-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="p-5 grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => void handleExport()}
-              className="ss-btn-secondary w-full px-4 h-11 text-sm inline-flex items-center justify-center gap-2"
+              className="ss-btn-secondary w-full px-2 h-9 text-xs inline-flex items-center justify-center gap-1"
             >
-              <Download size={15} /> Export JSON
+              <Download size={13} /> Export
             </button>
             <button
               type="button"
               onClick={() => importRef.current?.click()}
-              className="ss-btn-secondary w-full px-4 h-11 text-sm inline-flex items-center justify-center gap-2"
+              className="ss-btn-secondary w-full px-2 h-9 text-xs inline-flex items-center justify-center gap-1"
             >
-              <Upload size={15} /> Restore Backup
+              <Upload size={13} /> Restore
             </button>
             <button
               type="button"
               onClick={() => void handleMigrateLegacy()}
-              className="ss-btn-secondary w-full px-4 h-11 text-sm inline-flex items-center justify-center gap-2"
+              className="ss-btn-secondary w-full px-2 h-9 text-xs inline-flex items-center justify-center gap-1"
             >
-              <DatabaseBackup size={15} /> Import v1 Data
+              <DatabaseBackup size={13} /> Import v1
             </button>
           </div>
 
@@ -456,7 +456,7 @@ export const SettingsView: React.FC = () => {
                   },
                 })
               }
-              className="w-full px-4 h-12 rounded-full bg-[#FF3B30]/12 text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition"
+              className="w-full px-4 h-9 rounded-full bg-[#FF3B30]/12 text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
             >
               <Trash2 size={15} /> Reset Local Data
             </button>

@@ -288,7 +288,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Kinematics Lecture 01 — Vectors"
-                  className="ss-input w-full h-12 px-4 text-sm"
+                  className="ss-input w-full h-9 px-4 text-xs"
                 />
               </div>
 
@@ -301,7 +301,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                   value={chapterInput}
                   onChange={(e) => setChapterInput(e.target.value)}
                   placeholder="e.g., Kinematics (creates chapter automatically)"
-                  className="ss-input w-full h-12 px-4 text-sm"
+                  className="ss-input w-full h-9 px-4 text-xs"
                 />
               </div>
 
@@ -316,7 +316,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                     max={360}
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                    className="ss-input w-full h-12 px-4 text-sm tabular-nums"
+                    className="ss-input w-full h-9 px-4 text-xs tabular-nums"
                   />
                 </div>
                 <div>
@@ -327,7 +327,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                     type="date"
                     value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
-                    className="ss-input w-full h-12 px-3 text-sm"
+                    className="ss-input w-full h-9 px-3.5 text-xs"
                   />
                 </div>
               </div>
@@ -362,7 +362,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                   value={practicePdfUrl}
                   onChange={(e) => setPracticePdfUrl(e.target.value)}
                   placeholder="Practice PDF URL (optional)"
-                  className="ss-input w-full h-11 px-3.5 text-xs"
+                  className="ss-input w-full h-9 px-4 text-xs"
                 />
               )}
             </div>
@@ -372,7 +372,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
         {step === 2 && (
           <div className="space-y-4">
             {/* Source Type Segmented Control */}
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
               {[
                 { id: 'YOUTUBE', label: 'YouTube', icon: Youtube },
                 { id: 'DIRECT_URL', label: 'Video URL', icon: Link2 },
@@ -388,7 +388,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                       setVideoMode(item.id as typeof videoMode);
                       setDownloadNote(null);
                     }}
-                    className={`w-full h-11 rounded-[12px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
+                    className={`w-full h-9 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
                       active
                         ? 'bg-[var(--surface-card)] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
                         : 'text-[var(--text-muted)]'
@@ -411,7 +411,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                     value={videoUrl}
                     onChange={(e) => setVideoUrl(e.target.value)}
                     placeholder="https://www.youtube.com/watch?v=... or youtu.be/..."
-                    className="ss-input w-full h-12 px-4 text-sm"
+                    className="ss-input w-full h-9 px-4 text-xs"
                   />
                 </div>
 
@@ -445,7 +445,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                     value={videoUrl}
                     onChange={(e) => setVideoUrl(e.target.value)}
                     placeholder="https://example.com/lecture.mp4"
-                    className="ss-input w-full h-12 px-4 text-sm"
+                    className="ss-input w-full h-9 px-4 text-xs"
                   />
                 </div>
 
@@ -453,7 +453,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                   type="button"
                   disabled={downloading || !videoUrl.trim()}
                   onClick={() => void handleDownloadDirectUrl()}
-                  className="ss-btn-secondary w-full h-12 text-sm inline-flex items-center justify-center gap-2"
+                  className="ss-btn-secondary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
                 >
                   {downloading ? (
                     <>
@@ -488,7 +488,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="ss-btn-primary w-full h-12 text-sm inline-flex items-center justify-center gap-2"
+                  className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
                 >
                   <HardDrive size={16} /> {localFile ? 'Change Video File' : 'Pick Video File'}
                 </button>
@@ -569,27 +569,27 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
           <button
             type="button"
             onClick={handleStep1Next}
-            className="ss-btn-primary w-full h-12 text-sm inline-flex items-center justify-center gap-2"
+            className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
           >
-            Next: Add Video Link <ArrowRight size={16} />
+            Next: Add Video Link <ArrowRight size={15} />
           </button>
         )}
         {step === 2 && (
           <button
             type="button"
             onClick={handleStep2Next}
-            className="ss-btn-primary w-full h-12 text-sm inline-flex items-center justify-center gap-2"
+            className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
           >
-            Next: Choose Subject &amp; Strategy <ArrowRight size={16} />
+            Next: Choose Subject &amp; Strategy <ArrowRight size={15} />
           </button>
         )}
         {step === 3 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               disabled={saving}
               onClick={() => void handleSave(false)}
-              className="ss-btn-secondary w-full h-12 text-sm"
+              className="ss-btn-secondary w-full h-9 text-xs"
             >
               {saving ? 'Saving...' : 'Save to Queue'}
             </button>
@@ -597,7 +597,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
               type="button"
               disabled={saving}
               onClick={() => void handleSave(true)}
-              className="ss-btn-primary w-full h-12 text-sm inline-flex items-center justify-center gap-2"
+              className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
             >
               {saving ? 'Saving...' : 'Save & Play Now'}
             </button>

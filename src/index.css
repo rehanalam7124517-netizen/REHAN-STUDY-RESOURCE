@@ -138,13 +138,17 @@
   border-top: 1px solid var(--border-hairline);
 }
 
-/* Tactile Apple input field */
+/* Tactile Apple slim circular-pill input & select field */
 .ss-input {
   background-color: var(--surface-subtle);
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 9999px;
   color: var(--text-primary);
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+textarea.ss-input {
+  border-radius: 18px;
 }
 
 .ss-input:focus {

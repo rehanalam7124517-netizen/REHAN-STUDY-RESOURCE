@@ -119,22 +119,22 @@ export const JeeNotesView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="ss-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1">
-          <div className="relative flex-1 min-w-[200px] w-full">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search notes or formulas..."
-              className="ss-input pl-9 pr-3 h-10 text-xs w-full"
-            />
-          </div>
+      <div className="ss-card p-4 flex flex-col gap-2.5">
+        <div className="relative w-full">
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search notes or formulas..."
+            className="ss-input pl-9 pr-4 h-9 text-xs w-full"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2 w-full">
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="ss-input px-3 h-10 text-xs"
+            className="ss-input px-3.5 h-9 text-xs w-full"
           >
             <option value="ALL">All Subjects</option>
             {snapshot.subjects.map((s) => (
@@ -146,7 +146,7 @@ export const JeeNotesView: React.FC = () => {
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'ALL' | JeeNoteType)}
-            className="ss-input px-3 h-10 text-xs"
+            className="ss-input px-3.5 h-9 text-xs w-full"
           >
             <option value="ALL">All Types</option>
             {NOTE_TYPES.map((t) => (
@@ -160,9 +160,9 @@ export const JeeNotesView: React.FC = () => {
         <button
           type="button"
           onClick={openNew}
-          className="ss-btn-primary w-full md:w-auto px-5 h-12 md:h-10 text-sm md:text-xs inline-flex items-center justify-center gap-2"
+          className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
         >
-          <Plus size={16} /> New Note / Formula
+          <Plus size={15} /> New Note / Formula
         </button>
       </div>
 

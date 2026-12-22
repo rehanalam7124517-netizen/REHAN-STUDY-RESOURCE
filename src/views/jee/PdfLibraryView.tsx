@@ -101,22 +101,22 @@ export const PdfLibraryView: React.FC = () => {
       />
 
       {/* Toolbar */}
-      <div className="ss-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1">
-          <div className="relative flex-1 min-w-[200px] w-full">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+      <div className="ss-card p-4 flex flex-col gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
+          <div className="relative w-full">
+            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search modules, DPPs, PYQs..."
-              className="ss-input pl-9 pr-3 h-10 text-xs w-full"
+              className="ss-input pl-9 pr-4 h-9 text-xs w-full"
             />
           </div>
           <select
             value={uploadCategory}
             onChange={(e) => setUploadCategory(e.target.value as PdfCategory)}
-            className="ss-input px-3 h-10 text-xs"
+            className="ss-input px-3.5 h-9 text-xs w-full"
             aria-label="Category for new upload"
           >
             {CATEGORIES.map((c) => (
@@ -127,32 +127,32 @@ export const PdfLibraryView: React.FC = () => {
           </select>
         </div>
 
-        <div className="grid grid-cols-2 lg:flex items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 gap-2 w-full">
           <button
             type="button"
             onClick={() => setShowUrlModal(true)}
-            className="ss-btn-secondary w-full lg:w-auto px-4 h-12 lg:h-10 text-sm lg:text-xs inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-secondary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
           >
-            <Link2 size={15} /> Add Link
+            <Link2 size={14} /> Add Link
           </button>
           <button
             type="button"
             disabled={uploading}
             onClick={() => fileRef.current?.click()}
-            className="ss-btn-primary w-full lg:w-auto px-4 h-12 lg:h-10 text-sm lg:text-xs inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
           >
-            <Upload size={15} /> {uploading ? 'Uploading...' : 'Upload PDF'}
+            <Upload size={14} /> {uploading ? 'Uploading...' : 'Upload PDF'}
           </button>
         </div>
       </div>
 
       {/* Category Filter Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => setCategoryFilter('ALL')}
-          className={`px-3 h-8 rounded-lg text-xs font-semibold shrink-0 ${
-            categoryFilter === 'ALL' ? 'bg-blue-600 text-white' : 'ss-btn-secondary'
+          className={`px-3.5 h-8 rounded-full text-xs font-semibold shrink-0 transition ${
+            categoryFilter === 'ALL' ? 'bg-[#0071E3] text-white' : 'ss-btn-secondary'
           }`}
         >
           All ({snapshot.pdfs.length})
@@ -164,8 +164,8 @@ export const PdfLibraryView: React.FC = () => {
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3 h-8 rounded-lg text-xs font-semibold shrink-0 ${
-                categoryFilter === cat ? 'bg-blue-600 text-white' : 'ss-btn-secondary'
+              className={`px-3.5 h-8 rounded-full text-xs font-semibold shrink-0 transition ${
+                categoryFilter === cat ? 'bg-[#0071E3] text-white' : 'ss-btn-secondary'
               }`}
             >
               {PDF_CATEGORY_LABELS[cat]} ({count})
@@ -267,7 +267,7 @@ export const PdfLibraryView: React.FC = () => {
               placeholder="Document title"
               value={urlTitle}
               onChange={(e) => setUrlTitle(e.target.value)}
-              className="ss-input px-3 h-10 text-sm w-full"
+              className="ss-input px-4 h-9 text-xs w-full"
             />
             <input
               type="url"
@@ -275,36 +275,38 @@ export const PdfLibraryView: React.FC = () => {
               placeholder="https://example.com/module.pdf"
               value={urlLink}
               onChange={(e) => setUrlLink(e.target.value)}
-              className="ss-input px-3 h-10 text-xs w-full"
+              className="ss-input px-4 h-9 text-xs w-full"
             />
-            <select
-              value={urlCategory}
-              onChange={(e) => setUrlCategory(e.target.value as PdfCategory)}
-              className="ss-input px-3 h-10 text-xs w-full"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {PDF_CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-            <select
-              value={urlSubject}
-              onChange={(e) => setUrlSubject(e.target.value)}
-              className="ss-input px-3 h-10 text-xs w-full"
-            >
-              <option value="">Link to Subject (optional)</option>
-              {snapshot.subjects.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setShowUrlModal(false)} className="ss-btn-secondary px-4 h-10 text-xs">
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={urlCategory}
+                onChange={(e) => setUrlCategory(e.target.value as PdfCategory)}
+                className="ss-input px-3.5 h-9 text-xs w-full"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {PDF_CATEGORY_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={urlSubject}
+                onChange={(e) => setUrlSubject(e.target.value)}
+                className="ss-input px-3.5 h-9 text-xs w-full"
+              >
+                <option value="">Subject (optional)</option>
+                {snapshot.subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-2 w-full">
+              <button type="button" onClick={() => setShowUrlModal(false)} className="ss-btn-secondary w-full h-9 text-xs">
                 Cancel
               </button>
-              <button type="submit" className="ss-btn-primary px-5 h-10 text-xs">
+              <button type="submit" className="ss-btn-primary w-full h-9 text-xs">
                 Save PDF
               </button>
             </div>
@@ -326,35 +328,37 @@ export const PdfLibraryView: React.FC = () => {
               type="text"
               value={editingPdf.title}
               onChange={(e) => setEditingPdf({ ...editingPdf, title: e.target.value })}
-              className="ss-input px-3 h-10 text-sm w-full"
+              className="ss-input px-4 h-9 text-xs w-full"
             />
-            <select
-              value={editingPdf.category}
-              onChange={(e) => setEditingPdf({ ...editingPdf, category: e.target.value as PdfCategory })}
-              className="ss-input px-3 h-10 text-xs w-full"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {PDF_CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-            <select
-              value={editingPdf.subjectId || ''}
-              onChange={(e) => setEditingPdf({ ...editingPdf, subjectId: e.target.value || undefined })}
-              className="ss-input px-3 h-10 text-xs w-full"
-            >
-              <option value="">No linked subject</option>
-              {snapshot.subjects.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={editingPdf.category}
+                onChange={(e) => setEditingPdf({ ...editingPdf, category: e.target.value as PdfCategory })}
+                className="ss-input px-3.5 h-9 text-xs w-full"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {PDF_CATEGORY_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={editingPdf.subjectId || ''}
+                onChange={(e) => setEditingPdf({ ...editingPdf, subjectId: e.target.value || undefined })}
+                className="ss-input px-3.5 h-9 text-xs w-full"
+              >
+                <option value="">No subject</option>
+                {snapshot.subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
             <select
               value={editingPdf.lectureId || ''}
               onChange={(e) => setEditingPdf({ ...editingPdf, lectureId: e.target.value || undefined })}
-              className="ss-input px-3 h-10 text-xs w-full"
+              className="ss-input px-3.5 h-9 text-xs w-full"
             >
               <option value="">No linked lecture</option>
               {snapshot.lectures.map((l) => (
@@ -363,8 +367,8 @@ export const PdfLibraryView: React.FC = () => {
                 </option>
               ))}
             </select>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditingPdf(null)} className="ss-btn-secondary px-4 h-10 text-xs">
+            <div className="grid grid-cols-2 gap-2 w-full">
+              <button type="button" onClick={() => setEditingPdf(null)} className="ss-btn-secondary w-full h-9 text-xs">
                 Cancel
               </button>
               <button
@@ -374,7 +378,7 @@ export const PdfLibraryView: React.FC = () => {
                   setEditingPdf(null);
                   toast('PDF details updated.', 'success');
                 }}
-                className="ss-btn-primary px-5 h-10 text-xs"
+                className="ss-btn-primary w-full h-9 text-xs"
               >
                 Save Changes
               </button>
