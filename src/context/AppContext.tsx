@@ -209,15 +209,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [refreshData]);
 
-  // Auth readiness gate
+  // Auth readiness gate (with safety timeout so UI never stalls loading)
   useEffect(() => {
+    const safetyTimer = window.setTimeout(() => {
+      setAuthReady(true);
+      setLoadingData(false);
+    }, 2500);
+
     if (!auth) {
       setAuthReady(true);
+      window.clearTimeout(safetyTimer);
       return;
     }
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
+      window.clearTimeout(safetyTimer);
       if (nextUser) {
         try {
           await adoptLocalDataForUid(nextUser.uid);
@@ -241,7 +248,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     });
-    return () => unsub();
+    return () => {
+      window.clearTimeout(safetyTimer);
+      unsub();
+    };
   }, [refreshData]);
 
   const toggleTheme = useCallback(() => {

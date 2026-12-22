@@ -120,7 +120,7 @@ export const DashboardView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Apple-style Hero Status Card */}
-      <div className="ss-card p-6 md:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative overflow-hidden">
+      <div className="ss-card p-5 sm:p-6 md:p-7 flex flex-col gap-5 relative overflow-hidden">
         <div
           className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-15 blur-3xl"
           style={{ backgroundColor: isBacklog ? '#FF9500' : '#34C759' }}
@@ -140,21 +140,21 @@ export const DashboardView: React.FC = () => {
               {modeSummary.clearSubjectsCount} of {modeSummary.totalSubjectsCount} subjects clear
             </span>
           </div>
-          <h2 className="text-2xl md:text-[28px] font-bold tracking-[-0.03em] leading-tight">
+          <h2 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] leading-[1.16]">
             {isBacklog
               ? `${modeSummary.pendingLectures} lectures & ${modeSummary.pendingPracticeSets} practice sets left`
               : hasAnyItems
                 ? 'Backlog Zero achieved. Stay consistent.'
                 : 'Your JEE 2028 workspace is ready.'}
           </h2>
-          <p className="text-[13.5px] text-[var(--text-muted)] max-w-2xl leading-relaxed">
+          <p className="text-[13.5px] text-[var(--text-muted)] leading-[1.55]">
             {isBacklog
               ? `Estimated workload: ${modeSummary.estimatedBacklogHours} hrs. New lectures append to each subject queue without interrupting older backlog.`
               : 'Attend live lectures, finish daily DPPs, revise formulas, and track weekly performance.'}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full relative">
           <button
             type="button"
             onClick={() => openAddLectureWizard()}
@@ -179,8 +179,8 @@ export const DashboardView: React.FC = () => {
             <Sparkles size={22} />
           </div>
           <div className="space-y-1">
-            <h3 className="text-[16px] font-bold tracking-tight">Nothing added yet</h3>
-            <p className="text-xs text-[var(--text-muted)] max-w-md mx-auto leading-relaxed">
+            <h3 className="text-[16px] font-semibold tracking-[-0.02em]">Nothing added yet</h3>
+            <p className="text-[13px] text-[var(--text-muted)] leading-[1.55]">
               Start fresh — tap below to enter your lecture details, paste a YouTube or video link (or pick an offline video file), and choose the subject.
             </p>
           </div>
