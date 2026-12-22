@@ -31,7 +31,7 @@ export const NAV_ITEMS: {
   id: NavSection;
   label: string;
   shortLabel: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 }[] = [
   { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
   { id: 'schedule', label: 'Smart Schedule', shortLabel: 'Schedule', icon: CalendarClock },
@@ -67,23 +67,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const isBacklog = modeSummary.mode === 'BACKLOG';
 
   const renderSyncBadge = () => {
-    let icon = <CloudOff size={14} />;
+    let icon = <CloudOff size={12} />;
     let tone = 'text-[var(--text-muted)]';
 
     if (syncState.status === 'syncing') {
-      icon = <RefreshCw size={14} className="animate-spin" />;
+      icon = <RefreshCw size={12} className="animate-spin" />;
       tone = 'text-[#0071E3] dark:text-[#0A84FF]';
     } else if (syncState.status === 'synced') {
-      icon = <CheckCircle2 size={14} />;
+      icon = <CheckCircle2 size={12} />;
       tone = 'text-[#34C759]';
     } else if (syncState.status === 'pending') {
-      icon = <Cloud size={14} />;
+      icon = <Cloud size={12} />;
       tone = 'text-[#FF9500]';
     } else if (syncState.status === 'offline') {
-      icon = <CloudOff size={14} />;
+      icon = <CloudOff size={12} />;
       tone = 'text-[#FF9500]';
     } else if (syncState.status === 'error') {
-      icon = <AlertTriangle size={14} />;
+      icon = <AlertTriangle size={12} />;
       tone = 'text-[#FF3B30]';
     }
 
@@ -93,7 +93,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         onClick={() => void syncNow()}
         title={syncState.errorMessage || 'Tap to sync'}
         aria-label="Sync status"
-        className={`w-9 h-9 rounded-full flex items-center justify-center bg-[var(--surface-subtle)] border border-[var(--border-hairline)] transition active:scale-95 ${tone}`}
+        className={`w-6 h-6 rounded-full flex items-center justify-center hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition active:scale-90 ${tone}`}
       >
         {icon}
       </button>
@@ -106,26 +106,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     <div className="min-h-screen flex flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
       <OfflinePill />
 
-      {/* Native Phone-Style Translucent Top Header */}
-      <header className="sticky top-0 z-20 h-14 px-3 sm:px-5 border-b border-[var(--border-hairline)] ss-glass safe-top">
-        <div className="w-full h-full flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+      {/* Ultra-Slim Native iOS Translucent Top Navigation Bar (36px) */}
+      <header className="sticky top-0 z-20 px-3 sm:px-5 border-b border-[var(--border-hairline)]/80 ss-glass safe-top">
+        <div className="w-full h-9 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
             <img
               src="./apple-touch-icon.png"
               alt="StudySync"
-              className="w-8 h-8 rounded-[9px] shadow-sm border border-[var(--border-hairline)] shrink-0"
+              className="w-5 h-5 rounded-[5px] border border-[var(--border-hairline)] shrink-0"
             />
-            <div className="min-w-0 leading-tight">
-              <h1 className="text-[16px] font-bold tracking-tight truncate">{activeNav.label}</h1>
-              <div className="text-[10.5px] font-medium text-[var(--text-muted)] truncate">
-                StudySync Duo · JEE {snapshot.userSettings?.targetExamYear || 2028}
-              </div>
-            </div>
+            <h1 className="text-[13.5px] font-semibold tracking-tight truncate">{activeNav.label}</h1>
+            <span className="hidden sm:inline text-[10.5px] font-medium text-[var(--text-muted)] truncate">
+              · JEE {snapshot.userSettings?.targetExamYear || 2028}
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <span
-              className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${
+              className={`text-[9.5px] font-semibold px-1.5 py-[2px] rounded-full leading-none ${
                 isBacklog
                   ? 'bg-[#FF9500]/14 text-[#CC7700] dark:text-[#FF9F0A]'
                   : 'bg-[#34C759]/14 text-[#248A3D] dark:text-[#30D158]'
@@ -138,9 +136,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] transition active:scale-95"
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-primary)] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition active:scale-90"
             >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              {theme === 'dark' ? <Sun size={13} strokeWidth={1.9} /> : <Moon size={13} strokeWidth={1.9} />}
             </button>
           </div>
         </div>
@@ -148,67 +146,69 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       {/* Main Content Container (true full-screen width) */}
       <main
-        className="flex-1 px-3 sm:px-5 py-4 pb-28 w-full min-w-0 ss-page-enter"
+        className="flex-1 px-3 sm:px-5 py-3 pb-20 w-full min-w-0 ss-page-enter"
         key={activeSection}
       >
         {children}
       </main>
 
-      {/* Unified Phone-Style iOS Bottom Tab Bar (Full-width edge-to-edge) */}
-      <nav
-        aria-label="Main navigation"
-        className="fixed bottom-0 inset-x-0 z-30 ss-glass-strong border-t border-[var(--border-hairline)] shadow-[0_-4px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_-6px_28px_rgba(0,0,0,0.45)] safe-bottom"
-      >
-        <div className="w-full grid grid-cols-5 h-[66px] px-1">
-          {PRIMARY_TABS.map((id) => {
-            const item = NAV_ITEMS.find((n) => n.id === id)!;
-            const Icon = item.icon;
-            const active = activeSection === id;
-            const badge =
-              id === 'lectures'
-                ? modeSummary.pendingLectures
-                : id === 'practice'
-                  ? modeSummary.pendingPracticeSets
-                  : 0;
+      {/* Ultra-Slim Floating iOS-Style Glass Tab Bar */}
+      <div className="pointer-events-none fixed bottom-0 inset-x-0 z-30 px-3 pb-1.5 safe-bottom">
+        <nav
+          aria-label="Main navigation"
+          className="pointer-events-auto w-full rounded-full ss-ios-tabbar px-1 py-[3px]"
+        >
+          <div className="w-full grid grid-cols-5 h-[36px] items-center">
+            {PRIMARY_TABS.map((id) => {
+              const item = NAV_ITEMS.find((n) => n.id === id)!;
+              const Icon = item.icon;
+              const active = activeSection === id;
+              const badge =
+                id === 'lectures'
+                  ? modeSummary.pendingLectures
+                  : id === 'practice'
+                    ? modeSummary.pendingPracticeSets
+                    : 0;
 
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => navigate(id)}
-                className={`relative flex flex-col items-center justify-center gap-1 text-[10.5px] font-semibold transition-all active:scale-90 ${
-                  active
-                    ? 'text-[#0071E3] dark:text-[#0A84FF]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <div className="relative">
-                  <Icon size={22} />
-                  {badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF3B30] text-white text-[9px] font-bold flex items-center justify-center tabular-nums leading-none">
-                      {badge > 99 ? '99+' : badge}
-                    </span>
-                  )}
-                </div>
-                <span>{item.shortLabel}</span>
-              </button>
-            );
-          })}
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => navigate(id)}
+                  className={`relative h-full mx-0.5 rounded-full flex flex-col items-center justify-center gap-0 text-[8.5px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-92 ${
+                    active
+                      ? 'bg-black/[0.07] dark:bg-white/[0.14] text-[#0071E3] dark:text-[#0A84FF] font-semibold'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <div className="relative flex items-center justify-center">
+                    <Icon size={15} strokeWidth={active ? 2.2 : 1.75} />
+                    {badge > 0 && (
+                      <span className="absolute -top-1 -right-1.5 min-w-[11px] h-[11px] px-0.5 rounded-full bg-[#FF3B30] text-white text-[7px] font-bold flex items-center justify-center tabular-nums leading-none">
+                        {badge > 99 ? '99+' : badge}
+                      </span>
+                    )}
+                  </div>
+                  <span className="leading-[1.1] mt-[1px]">{item.shortLabel}</span>
+                </button>
+              );
+            })}
 
-          <button
-            type="button"
-            onClick={() => setSheetOpen(true)}
-            className={`relative flex flex-col items-center justify-center gap-1 text-[10.5px] font-semibold transition-all active:scale-90 ${
-              isMoreActive
-                ? 'text-[#0071E3] dark:text-[#0A84FF]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Menu size={22} />
-            <span>More</span>
-          </button>
-        </div>
-      </nav>
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              className={`relative h-full mx-0.5 rounded-full flex flex-col items-center justify-center gap-0 text-[8.5px] font-medium tracking-[-0.01em] transition-all duration-150 active:scale-92 ${
+                isMoreActive
+                  ? 'bg-black/[0.07] dark:bg-white/[0.14] text-[#0071E3] dark:text-[#0A84FF] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Menu size={15} strokeWidth={isMoreActive ? 2.2 : 1.75} />
+              <span className="leading-[1.1] mt-[1px]">More</span>
+            </button>
+          </div>
+        </nav>
+      </div>
 
       {/* Native iOS Bottom Sheet Menu (Full-width rows) */}
       {sheetOpen && (

@@ -93,6 +93,27 @@
   -webkit-backdrop-filter: saturate(200%) blur(28px);
 }
 
+/* Slim floating iOS-style tab bar (Liquid Glass feel) */
+.ss-ios-tabbar {
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: saturate(200%) blur(32px);
+  -webkit-backdrop-filter: saturate(200%) blur(32px);
+  border: 0.5px solid rgba(15, 23, 42, 0.10);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.9),
+    0 8px 28px rgba(0, 0, 0, 0.10),
+    0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+.dark .ss-ios-tabbar {
+  background-color: rgba(28, 28, 30, 0.72);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
+    0 10px 32px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.30);
+}
+
 /* Apple inset surface card */
 .ss-card {
   background-color: var(--surface-card);
