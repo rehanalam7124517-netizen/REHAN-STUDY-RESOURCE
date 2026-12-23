@@ -67,16 +67,16 @@ export const AuthModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-black/45 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-[70] bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={closeAuthModal}
     >
       <div
-        className="ss-card w-full max-w-sm p-5 space-y-4 shadow-2xl"
+        className="ss-card w-full max-w-sm p-6 space-y-4 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-[17px] font-bold tracking-tight">
+            <h2 className="font-display text-lg font-bold tracking-tight">
               {mode === 'signin' ? 'Sign in to StudySync' : 'Create Account'}
             </h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -87,14 +87,13 @@ export const AuthModal: React.FC = () => {
             type="button"
             onClick={closeAuthModal}
             aria-label="Close sign in"
-            className="w-8 h-8 rounded-full bg-[var(--surface-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0"
+            className="ss-icon-btn w-8 h-8 flex items-center justify-center shrink-0"
           >
             <X size={16} />
           </button>
         </div>
 
-        {/* Equal-width segmented mode switcher */}
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
+        <div className="ss-segment grid grid-cols-2 gap-1">
           <button
             type="button"
             onClick={() => {
@@ -102,10 +101,8 @@ export const AuthModal: React.FC = () => {
               setErrorMsg(null);
               setInfoMsg(null);
             }}
-            className={`w-full h-8 rounded-full text-xs font-semibold transition ${
-              mode === 'signin'
-                ? 'bg-[var(--surface-card)] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
-                : 'text-[var(--text-muted)]'
+            className={`ss-segment-btn w-full h-8 text-xs font-semibold ${
+              mode === 'signin' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
             }`}
           >
             Sign In
@@ -117,30 +114,27 @@ export const AuthModal: React.FC = () => {
               setErrorMsg(null);
               setInfoMsg(null);
             }}
-            className={`w-full h-8 rounded-full text-xs font-semibold transition ${
-              mode === 'signup'
-                ? 'bg-[var(--surface-card)] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
-                : 'text-[var(--text-muted)]'
+            className={`ss-segment-btn w-full h-8 text-xs font-semibold ${
+              mode === 'signup' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
             }`}
           >
             Create Account
           </button>
         </div>
 
-        {/* Continue with Google works on both Web and native Android APK */}
         <button
           type="button"
           disabled={busy || googleBusy}
           onClick={() => void handleGoogleSignIn()}
-          className="ss-btn-secondary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
+          className="ss-btn-secondary w-full h-10 text-xs inline-flex items-center justify-center gap-2"
         >
-          {googleBusy ? <Loader2 size={14} className="animate-spin" /> : <LogIn size={14} />}
+          {googleBusy ? <Loader2 size={15} className="animate-spin" /> : <LogIn size={15} />}
           {googleBusy ? 'Connecting to Google...' : 'Continue with Google'}
         </button>
 
         <div className="relative flex items-center py-0.5">
           <div className="flex-1 border-t border-[var(--border-hairline)]" />
-          <span className="px-2.5 text-[10.5px] font-medium uppercase text-[var(--text-muted)]">or</span>
+          <span className="px-2.5 text-[11px] font-medium text-[var(--text-muted)]">or</span>
           <div className="flex-1 border-t border-[var(--border-hairline)]" />
         </div>
 
@@ -151,7 +145,7 @@ export const AuthModal: React.FC = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
-              className="ss-input w-full h-9 px-4 text-xs"
+              className="ss-input w-full h-10 px-3.5 text-sm"
             />
           )}
           <input
@@ -160,7 +154,7 @@ export const AuthModal: React.FC = () => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email address"
-            className="ss-input w-full h-9 px-4 text-xs"
+            className="ss-input w-full h-10 px-3.5 text-sm"
           />
           <input
             type="password"
@@ -168,16 +162,16 @@ export const AuthModal: React.FC = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder={mode === 'signin' ? 'Password' : 'Password (min 6 characters)'}
-            className="ss-input w-full h-9 px-4 text-xs"
+            className="ss-input w-full h-10 px-3.5 text-sm"
           />
 
           {errorMsg && (
-            <p className="text-[11.5px] text-[#FF3B30] bg-[#FF3B30]/10 rounded-2xl px-3 py-2 leading-snug">
+            <p className="text-xs text-[var(--tone-danger)] bg-[var(--tone-danger-soft)] rounded-xl px-3.5 py-2.5 leading-snug">
               {errorMsg}
             </p>
           )}
           {infoMsg && (
-            <p className="text-[11.5px] text-[#248A3D] dark:text-[#30D158] bg-[#34C759]/12 rounded-2xl px-3 py-2 leading-snug">
+            <p className="text-xs text-[var(--tone-success)] bg-[var(--tone-success-soft)] rounded-xl px-3.5 py-2.5 leading-snug">
               {infoMsg}
             </p>
           )}
@@ -185,9 +179,9 @@ export const AuthModal: React.FC = () => {
           <button
             type="submit"
             disabled={busy || googleBusy}
-            className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-primary w-full h-10 text-xs inline-flex items-center justify-center gap-2"
           >
-            {busy ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+            {busy ? <Loader2 size={15} className="animate-spin" /> : <Mail size={15} />}
             {mode === 'signin' ? 'Sign In with Email' : 'Create Account'}
           </button>
 
@@ -196,7 +190,7 @@ export const AuthModal: React.FC = () => {
               type="button"
               disabled={busy || googleBusy}
               onClick={() => void handleForgotPassword()}
-              className="w-full h-8 text-[11.5px] font-semibold text-[#0071E3] dark:text-[#0A84FF] rounded-full hover:bg-[#0071E3]/8 transition"
+              className="w-full h-8 text-xs font-semibold text-[var(--accent-text)] rounded-lg hover:bg-[var(--accent-soft)] transition"
             >
               Forgot Password?
             </button>

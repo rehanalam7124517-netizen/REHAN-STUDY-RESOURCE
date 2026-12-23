@@ -161,7 +161,7 @@ export const SettingsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 w-full">
+    <div className="space-y-6 max-w-4xl">
       <input
         ref={importRef}
         type="file"
@@ -173,29 +173,29 @@ export const SettingsView: React.FC = () => {
         }}
       />
 
-      {/* iOS Grouped Card: Android App & APK */}
-      <div className="space-y-2">
-        <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+      {/* Mobile App & APK */}
+      <section className="space-y-2">
+        <h3 className="px-1 text-xs font-semibold text-[var(--text-muted)]">
           Mobile App &amp; Android APK
-        </div>
+        </h3>
         <div className="ss-group">
           <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <img
                 src="./apple-touch-icon.png"
                 alt="StudySync Duo"
-                className="w-12 h-12 rounded-[13px] shadow-sm border border-[var(--border-hairline)] shrink-0"
+                className="w-12 h-12 rounded-xl border border-[var(--border-hairline)] shrink-0"
               />
               <div>
-                <h3 className="text-[15px] font-bold tracking-tight">Install StudySync Duo</h3>
+                <h4 className="font-display text-[15px] font-semibold">Install StudySync Duo</h4>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
                   {isInstalled
                     ? 'Running as an installed standalone app.'
                     : isInstallable
                       ? 'Ready for one-tap installation on your phone or desktop.'
                       : isIOS
-                        ? 'In Safari, tap Share → Add to Home Screen.'
-                        : 'Open in Chrome and tap Install App, or package a signed .apk below.'}
+                        ? 'In Safari, tap Share then Add to Home Screen.'
+                        : 'Open in Chrome to install, or download the Android APK below.'}
                 </p>
               </div>
             </div>
@@ -203,9 +203,9 @@ export const SettingsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void install()}
-                className="ss-btn-primary w-full sm:w-auto px-5 h-12 text-sm inline-flex items-center justify-center gap-2 shrink-0"
+                className="ss-btn-primary w-full sm:w-auto px-5 h-10 text-xs inline-flex items-center justify-center gap-2 shrink-0"
               >
-                <Download size={16} /> Install Now
+                <Download size={15} /> Install Now
               </button>
             )}
           </div>
@@ -213,28 +213,28 @@ export const SettingsView: React.FC = () => {
           <div className="p-5 space-y-3 bg-[var(--surface-subtle)]/40">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold">
-                <Smartphone size={15} className="text-[#0071E3] dark:text-[#0A84FF]" />
+                <Smartphone size={15} className="text-[var(--accent-text)]" />
                 <span>Android APK Auto-Update</span>
               </div>
-              <span className="text-[11px] font-semibold tabular-nums text-[var(--text-muted)]">
+              <span className="text-xs font-medium tabular-nums text-[var(--text-muted)]">
                 v{installedVersion.versionName}
                 {installedVersion.commitSha ? ` (${installedVersion.commitSha})` : ''}
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Every push automatically builds a new <code className="font-mono">StudySync-Duo.apk</code> via GitHub Actions and notifies the installed app inside the home screen.
-              {updateMessage ? (
+              Every push builds a fresh <code className="font-mono">StudySync-Duo.apk</code> via GitHub Actions and notifies the installed app inside the home screen.
+              {updateMessage && (
                 <span className="block mt-1.5 font-semibold text-[var(--text-primary)]">
                   {updateMessage}
                 </span>
-              ) : null}
+              )}
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button
                 type="button"
                 disabled={checkingUpdate}
                 onClick={() => void handleCheckUpdate()}
-                className="ss-btn-primary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-primary px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
               >
                 <RefreshCw size={13} className={checkingUpdate ? 'animate-spin' : ''} />
                 {checkingUpdate ? 'Checking...' : 'Check Update'}
@@ -246,50 +246,48 @@ export const SettingsView: React.FC = () => {
                 }
                 download="StudySync-Duo.apk"
                 rel="noreferrer"
-                className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-secondary px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
               >
                 <Download size={13} />
                 {latestRelease?.sizeBytes
                   ? `APK (${formatFileSizeMb(latestRelease.sizeBytes)})`
                   : 'Download APK'}
               </a>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => void handleCopyUrl()}
-                className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-secondary px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
               >
-                {copiedUrl ? <Check size={14} className="text-[#34C759]" /> : <Copy size={14} />}
+                {copiedUrl ? <Check size={14} className="text-[var(--tone-success)]" /> : <Copy size={14} />}
                 {copiedUrl ? 'Copied' : 'Copy URL'}
               </button>
               <a
                 href="https://www.pwabuilder.com/"
                 target="_blank"
                 rel="noreferrer"
-                className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-secondary px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
               >
                 PWABuilder <ExternalLink size={13} />
               </a>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* iOS Grouped Card: Account & Cloud Sync */}
-      <div className="space-y-2">
-        <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          iCloud-Style Sync (Firebase)
-        </div>
+      {/* Account & Cloud Sync */}
+      <section className="space-y-2">
+        <h3 className="px-1 text-xs font-semibold text-[var(--text-muted)]">
+          Account &amp; Cloud Sync
+        </h3>
         <div className="ss-group">
-          <div className="p-5 flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-[12px] bg-[#0071E3]/12 text-[#0071E3] dark:text-[#0A84FF] flex items-center justify-center">
-                <Cloud size={20} />
+          <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+                <Cloud size={19} />
               </div>
-              <div>
-                <h3 className="text-sm font-bold">Account &amp; Sync</h3>
-                <p className="text-xs text-[var(--text-muted)]">
+              <div className="min-w-0">
+                <h4 className="font-display text-sm font-semibold">Cloud Sync (Firebase)</h4>
+                <p className="text-xs text-[var(--text-muted)] truncate">
                   {user
                     ? `${user.displayName || 'Student'} · ${user.email}`
                     : 'Offline-first local mode — sign in to sync across devices.'}
@@ -297,111 +295,112 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 w-full">
+            <div className="flex items-center gap-2 shrink-0">
               {user ? (
                 <>
                   <button
                     type="button"
                     onClick={() => void syncNow()}
-                    className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                    className="ss-btn-secondary px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
                   >
-                    <RefreshCw size={14} /> Sync Now
+                    <RefreshCw size={13} /> Sync Now
                   </button>
                   <button
                     type="button"
                     onClick={() => void signOutUser()}
-                    className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                    className="ss-btn-secondary px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5 text-[var(--tone-danger)]"
                   >
-                    <LogOut size={14} /> Sign Out
+                    <LogOut size={13} /> Sign Out
                   </button>
                 </>
               ) : (
                 <button
                   type="button"
                   onClick={openAuthModal}
-                  className="col-span-2 ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                  className="ss-btn-primary w-full sm:w-auto px-5 h-9 text-xs inline-flex items-center justify-center gap-1.5"
                 >
-                  <LogIn size={15} /> Sign In / Create Account
+                  <LogIn size={14} /> Sign In / Create Account
                 </button>
               )}
             </div>
-            {user && !user.emailVerified && (
-              <div className="w-full p-3 rounded-2xl bg-[#FF9500]/12 border border-[#FF9500]/25 space-y-2">
-                <p className="text-[11.5px] text-[var(--text-primary)] leading-snug">
-                  Verify your email address (<strong>{user.email}</strong>) to activate cloud sync across devices.
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void resendVerificationEmail()}
-                    className="ss-btn-secondary w-full h-9 text-xs"
-                  >
-                    Resend Link
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void refreshAuthUser()}
-                    className="ss-btn-primary w-full h-9 text-xs"
-                  >
-                    I&apos;ve Verified
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
-          <div className="px-5 py-3.5 text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-x-3 gap-y-1">
+          {user && !user.emailVerified && (
+            <div className="p-4 bg-[var(--tone-warning-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs text-[var(--text-primary)]">
+                Verify your email address (<strong>{user.email}</strong>) to enable cloud sync across devices.
+              </p>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void resendVerificationEmail()}
+                  className="ss-btn-secondary px-3.5 h-8 text-xs"
+                >
+                  Resend Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void refreshAuthUser()}
+                  className="ss-btn-primary px-3.5 h-8 text-xs"
+                >
+                  I&apos;ve Verified
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="px-5 py-3 text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>
-              Status: <strong className="text-[var(--text-primary)]">{syncState.status}</strong>
+              Status: <strong className="text-[var(--text-primary)] capitalize">{syncState.status}</strong>
             </span>
+            <span aria-hidden="true">·</span>
             <span>
               Pending: <strong className="tabular-nums text-[var(--text-primary)]">{syncState.pendingCount}</strong>
             </span>
             {syncState.lastSyncedAt && (
-              <span>Last synced: {new Date(syncState.lastSyncedAt).toLocaleString('en-IN')}</span>
+              <>
+                <span aria-hidden="true">·</span>
+                <span>Last synced: {new Date(syncState.lastSyncedAt).toLocaleString('en-IN')}</span>
+              </>
             )}
             {syncState.errorMessage && (
-              <span className="text-[#FF3B30] w-full">{syncState.errorMessage}</span>
+              <span className="text-[var(--tone-danger)] w-full mt-1">{syncState.errorMessage}</span>
             )}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* iOS Grouped Card: Appearance */}
-      <div className="space-y-2">
-        <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-          Display
-        </div>
-        <div className="ss-group">
-          <div className="p-5 space-y-3">
-            <div>
-              <h3 className="text-sm font-bold">Appearance</h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Switch between Apple Light (#F5F5F7) and True OLED Dark (#000000).
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="ss-btn-secondary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
-            >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-              {theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            </button>
+      {/* Appearance */}
+      <section className="space-y-2">
+        <h3 className="px-1 text-xs font-semibold text-[var(--text-muted)]">Display</h3>
+        <div className="ss-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h4 className="font-display text-sm font-semibold">Appearance</h4>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              Switch between cool alabaster light and obsidian slate dark mode.
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="ss-btn-secondary px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
+          >
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            {theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          </button>
         </div>
-      </div>
+      </section>
 
       {/* Study Preferences */}
-      <div className="space-y-2">
-        <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+      <section className="space-y-2">
+        <h3 className="px-1 text-xs font-semibold text-[var(--text-muted)]">
           Study Preferences
-        </div>
+        </h3>
         <form onSubmit={(e) => void handleSavePrefs(e)} className="ss-card p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                Target Examination Year
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+                Target Exam Year
               </label>
               <input
                 type="number"
@@ -409,12 +408,12 @@ export const SettingsView: React.FC = () => {
                 max={2035}
                 value={targetYear}
                 onChange={(e) => setTargetYear(Number(e.target.value))}
-                className="ss-input px-3.5 h-9 text-xs w-full tabular-nums"
+                className="ss-input px-3.5 h-10 text-sm w-full tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                Daily Study Target (hours)
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+                Daily Target (hrs)
               </label>
               <input
                 type="number"
@@ -422,12 +421,12 @@ export const SettingsView: React.FC = () => {
                 max={18}
                 value={dailyHours}
                 onChange={(e) => setDailyHours(Number(e.target.value))}
-                className="ss-input px-3.5 h-9 text-xs w-full tabular-nums"
+                className="ss-input px-3.5 h-10 text-sm w-full tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                Initial Backlog Lectures
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+                Initial Lectures
               </label>
               <input
                 type="number"
@@ -435,12 +434,12 @@ export const SettingsView: React.FC = () => {
                 max={200}
                 value={initLec}
                 onChange={(e) => setInitLec(Number(e.target.value))}
-                className="ss-input px-3.5 h-9 text-xs w-full tabular-nums"
+                className="ss-input px-3.5 h-10 text-sm w-full tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                Initial Backlog Practice Sets
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+                Initial Practice Sets
               </label>
               <input
                 type="number"
@@ -448,17 +447,20 @@ export const SettingsView: React.FC = () => {
                 max={200}
                 value={initPs}
                 onChange={(e) => setInitPs(Number(e.target.value))}
-                className="ss-input px-3.5 h-9 text-xs w-full tabular-nums"
+                className="ss-input px-3.5 h-10 text-sm w-full tabular-nums"
               />
             </div>
-            <div className="col-span-2">
-              <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Default Playback Speed
               </label>
               <select
                 value={defaultSpeed}
                 onChange={(e) => setDefaultSpeed(Number(e.target.value))}
-                className="ss-input px-3.5 h-9 text-xs w-full"
+                className="ss-input px-3.5 h-10 text-xs w-full"
               >
                 {[0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => (
                   <option key={s} value={s}>
@@ -467,12 +469,13 @@ export const SettingsView: React.FC = () => {
                 ))}
               </select>
             </div>
-            <div className="flex flex-col justify-end gap-2 text-xs">
+            <div className="flex flex-col justify-end gap-2 text-xs text-[var(--text-secondary)]">
               <label className="inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={sundayReminder}
                   onChange={(e) => setSundayReminder(e.target.checked)}
+                  className="accent-[var(--accent-primary)]"
                 />
                 Sunday release reminder
               </label>
@@ -481,61 +484,62 @@ export const SettingsView: React.FC = () => {
                   type="checkbox"
                   checked={notifications}
                   onChange={(e) => setNotifications(e.target.checked)}
+                  className="accent-[var(--accent-primary)]"
                 />
                 Study reminders
               </label>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2">
+          <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
             <button
               type="button"
               onClick={() => void handleInitializeConfiguredQueue()}
-              className="ss-btn-secondary w-full px-3 h-9 text-xs"
+              className="ss-btn-secondary px-4 h-10 text-xs"
             >
               Sync {initLec}+{initPs} Queue
             </button>
-            <button type="submit" className="ss-btn-primary w-full px-4 h-9 text-xs">
+            <button type="submit" className="ss-btn-primary px-5 h-10 text-xs">
               Save Preferences
             </button>
           </div>
         </form>
-      </div>
+      </section>
 
       {/* Data Safety */}
-      <div className="space-y-2">
-        <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+      <section className="space-y-2">
+        <h3 className="px-1 text-xs font-semibold text-[var(--text-muted)]">
           Data Safety &amp; Backup
-        </div>
+        </h3>
         <div className="ss-group">
-          <div className="p-5 grid grid-cols-3 gap-2">
+          <div className="p-5 grid grid-cols-3 gap-2.5">
             <button
               type="button"
               onClick={() => void handleExport()}
-              className="ss-btn-secondary w-full px-2 h-9 text-xs inline-flex items-center justify-center gap-1"
+              className="ss-btn-secondary px-3 h-10 text-xs inline-flex items-center justify-center gap-1.5"
             >
-              <Download size={13} /> Export
+              <Download size={14} /> Export
             </button>
             <button
               type="button"
               onClick={() => importRef.current?.click()}
-              className="ss-btn-secondary w-full px-2 h-9 text-xs inline-flex items-center justify-center gap-1"
+              className="ss-btn-secondary px-3 h-10 text-xs inline-flex items-center justify-center gap-1.5"
             >
-              <Upload size={13} /> Restore
+              <Upload size={14} /> Restore
             </button>
             <button
               type="button"
               onClick={() => void handleMigrateLegacy()}
-              className="ss-btn-secondary w-full px-2 h-9 text-xs inline-flex items-center justify-center gap-1"
+              className="ss-btn-secondary px-3 h-10 text-xs inline-flex items-center justify-center gap-1.5"
             >
-              <DatabaseBackup size={13} /> Import v1
+              <DatabaseBackup size={14} /> Import v1
             </button>
           </div>
 
-          <div className="p-5 space-y-3">
-            <div className="text-xs text-[var(--text-muted)]">
+          <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-[var(--text-muted)]">
               Clear local IndexedDB cache and reset workspace to empty subjects.
-            </div>
+            </p>
             <button
               type="button"
               onClick={() =>
@@ -551,13 +555,13 @@ export const SettingsView: React.FC = () => {
                   },
                 })
               }
-              className="w-full px-4 h-9 rounded-full bg-[#FF3B30]/12 text-[#FF3B30] hover:bg-[#FF3B30] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+              className="px-4 h-9 rounded-xl bg-[var(--tone-danger-soft)] text-[var(--tone-danger)] hover:bg-[var(--tone-danger)] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shrink-0"
             >
-              <Trash2 size={15} /> Reset Local Data
+              <Trash2 size={14} /> Reset Local Data
             </button>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 };

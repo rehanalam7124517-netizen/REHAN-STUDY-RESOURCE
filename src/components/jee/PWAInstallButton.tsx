@@ -15,8 +15,8 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
         onClick={() => void install()}
         className={
           compact
-            ? 'inline-flex items-center gap-1.5 px-3 h-8 rounded-full bg-[#0071E3] hover:bg-[#0077ED] text-white text-xs font-semibold transition active:scale-[0.97]'
-            : 'ss-btn-primary w-full inline-flex items-center justify-center gap-2 px-4 h-12 text-sm font-semibold'
+            ? 'ss-btn-primary inline-flex items-center gap-1.5 px-3 h-8 text-xs'
+            : 'ss-btn-primary w-full inline-flex items-center justify-center gap-2 px-4 h-11 text-sm'
         }
       >
         <Download size={16} />
@@ -33,8 +33,8 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
           onClick={() => setShowGuide(true)}
           className={
             compact
-              ? 'inline-flex items-center gap-1.5 px-2.5 h-8 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] text-xs font-semibold transition active:scale-[0.97]'
-              : 'ss-btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 h-12 text-sm font-semibold'
+              ? 'ss-btn-secondary inline-flex items-center gap-1.5 px-3 h-8 text-xs'
+              : 'ss-btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 h-11 text-sm'
           }
         >
           <Smartphone size={16} />
@@ -43,7 +43,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
 
         {showGuide && (
           <div
-            className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-[70] bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setShowGuide(false)}
           >
             <div
@@ -55,10 +55,10 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
                   <img
                     src="./apple-touch-icon.png"
                     alt="StudySync Duo"
-                    className="w-11 h-11 rounded-[12px] shadow-sm border border-[var(--border-hairline)]"
+                    className="w-11 h-11 rounded-xl border border-[var(--border-hairline)]"
                   />
                   <div>
-                    <h3 className="text-base font-bold tracking-tight">Install StudySync Duo</h3>
+                    <h3 className="font-display text-base font-bold tracking-tight">Install StudySync Duo</h3>
                     <p className="text-xs text-[var(--text-muted)]">Full-screen app experience</p>
                   </div>
                 </div>
@@ -66,40 +66,40 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
                   type="button"
                   onClick={() => setShowGuide(false)}
                   aria-label="Close"
-                  className="p-1.5 rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-subtle)]"
+                  className="ss-icon-btn w-8 h-8 flex items-center justify-center"
                 >
                   <X size={16} />
                 </button>
               </div>
 
               {isIOS ? (
-                <ol className="text-xs text-[var(--text-secondary)] space-y-2.5 leading-relaxed bg-[var(--surface-subtle)] rounded-2xl p-4">
-                  <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#0071E3] text-white font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
-                    <span>Tap the <strong className="inline-flex items-center gap-1"><Share size={12} /> Share</strong> button in Safari.</span>
+                <ol className="text-xs text-[var(--text-secondary)] space-y-3 leading-relaxed bg-[var(--surface-subtle)] rounded-xl p-4">
+                  <li className="flex items-center gap-2.5">
+                    <span className="w-5 h-5 rounded-md bg-[var(--accent-primary)] text-white font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
+                    <span>Tap <strong className="inline-flex items-center gap-1"><Share size={12} /> Share</strong> in Safari.</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#0071E3] text-white font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
-                    <span>Scroll down and tap <strong>Add to Home Screen</strong>.</span>
+                  <li className="flex items-center gap-2.5">
+                    <span className="w-5 h-5 rounded-md bg-[var(--accent-primary)] text-white font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
+                    <span>Select <strong>Add to Home Screen</strong>.</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#0071E3] text-white font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
-                    <span>Tap <strong>Add</strong> — launches like a native iOS app.</span>
+                  <li className="flex items-center gap-2.5">
+                    <span className="w-5 h-5 rounded-md bg-[var(--accent-primary)] text-white font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
+                    <span>Tap <strong>Add</strong> to launch like a native app.</span>
                   </li>
                 </ol>
               ) : (
-                <ol className="text-xs text-[var(--text-secondary)] space-y-2.5 leading-relaxed bg-[var(--surface-subtle)] rounded-2xl p-4">
-                  <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#0071E3] text-white font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
+                <ol className="text-xs text-[var(--text-secondary)] space-y-3 leading-relaxed bg-[var(--surface-subtle)] rounded-xl p-4">
+                  <li className="flex items-center gap-2.5">
+                    <span className="w-5 h-5 rounded-md bg-[var(--accent-primary)] text-white font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
                     <span>Open this site in <strong>Chrome</strong> on Android or Desktop.</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#0071E3] text-white font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
-                    <span>Tap the menu <strong>(⋮)</strong> → <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span>
+                  <li className="flex items-center gap-2.5">
+                    <span className="w-5 h-5 rounded-md bg-[var(--accent-primary)] text-white font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
+                    <span>Tap menu <strong>(⋮)</strong> → <strong>Install app</strong>.</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#0071E3] text-white font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
-                    <span>For a standalone signed <strong>.apk</strong>, see Settings → Android App &amp; APK.</span>
+                  <li className="flex items-center gap-2.5">
+                    <span className="w-5 h-5 rounded-md bg-[var(--accent-primary)] text-white font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
+                    <span>For a standalone APK, visit Settings → Android APK.</span>
                   </li>
                 </ol>
               )}
@@ -107,7 +107,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="ss-btn-primary w-full h-11 text-sm"
+                className="ss-btn-primary w-full h-10 text-sm"
               >
                 Done
               </button>
@@ -126,8 +126,8 @@ export const OfflinePill: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 ss-glass px-3.5 py-1.5 rounded-full border border-amber-500/30 shadow-lg inline-flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
-      <WifiOff size={13} />
+    <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 ss-glass-strong px-3.5 py-2 rounded-xl border border-[var(--tone-warning)]/30 shadow-lg inline-flex items-center gap-2 text-xs font-semibold text-[var(--tone-warning)]">
+      <WifiOff size={14} />
       <span>Offline Mode — Saved locally</span>
     </div>
   );

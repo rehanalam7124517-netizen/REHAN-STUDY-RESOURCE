@@ -118,23 +118,23 @@ export const JeeNotesView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="ss-card p-4 flex flex-col gap-2.5">
-        <div className="relative w-full">
-          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+    <div className="space-y-5">
+      <div className="ss-card p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+        <div className="relative flex-1 min-w-0">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notes or formulas..."
-            className="ss-input pl-9 pr-4 h-9 text-xs w-full"
+            className="ss-input pl-9 pr-3.5 h-10 text-[13px] w-full"
           />
         </div>
-        <div className="grid grid-cols-2 gap-2 w-full">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="ss-input px-3.5 h-9 text-xs w-full"
+            className="ss-input px-3 h-10 text-[13px] w-full sm:w-44"
           >
             <option value="ALL">All Subjects</option>
             {snapshot.subjects.map((s) => (
@@ -146,49 +146,57 @@ export const JeeNotesView: React.FC = () => {
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'ALL' | JeeNoteType)}
-            className="ss-input px-3.5 h-9 text-xs w-full"
+            className="ss-input px-3 h-10 text-[13px] w-full sm:w-36"
           >
             <option value="ALL">All Types</option>
             {NOTE_TYPES.map((t) => (
               <option key={t} value={t}>
-                {t}
+                {t.charAt(0) + t.slice(1).toLowerCase()}
               </option>
             ))}
           </select>
-        </div>
 
-        <button
-          type="button"
-          onClick={openNew}
-          className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
-        >
-          <Plus size={15} /> New Note / Formula
-        </button>
+          <button
+            type="button"
+            onClick={openNew}
+            className="col-span-2 sm:col-span-1 ss-btn-primary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-1.5"
+          >
+            <Plus size={15} strokeWidth={2.2} /> New Note
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.length === 0 ? (
-          <div className="md:col-span-2 lg:col-span-3 ss-card p-10 text-center text-sm text-[var(--text-muted)]">
-            No notes yet. Save chapter-wise notes, formulas, mistakes, and link them to lectures.
+          <div className="md:col-span-2 lg:col-span-3 ss-card p-12 text-center space-y-1.5">
+            <p className="font-display text-sm font-semibold">No notes saved yet</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              Capture chapter notes, key formulas, and mistakes to revise later.
+            </p>
           </div>
         ) : (
           filtered.map((note) => {
             const sub = snapshot.subjects.find((s) => s.id === note.subjectId);
             const ch = snapshot.chapters.find((c) => c.id === note.chapterId);
             return (
-              <div key={note.id} className="ss-card p-4 flex flex-col gap-2.5">
+              <div key={note.id} className="ss-card ss-card-interactive p-5 flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span
-                      className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white"
-                      style={{ backgroundColor: sub?.color || '#2563EB' }}
-                    >
+                  <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: sub?.color || '#1D4ED8' }}
+                      />
                       {sub?.shortName || 'SUB'}
                     </span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] text-[var(--text-secondary)]">
-                      {note.noteType}
-                    </span>
-                    {note.isPinned && <Pin size={12} className="text-amber-500" />}
+                    <span aria-hidden="true">·</span>
+                    <span>{note.noteType.charAt(0) + note.noteType.slice(1).toLowerCase()}</span>
+                    {note.isPinned && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <Pin size={12} className="text-[var(--tone-warning)]" />
+                      </>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -204,32 +212,33 @@ export const JeeNotesView: React.FC = () => {
                         },
                       })
                     }
-                    className="p-1 text-[var(--text-muted)] hover:text-red-500"
+                    className="ss-icon-btn w-7 h-7 flex items-center justify-center hover:text-[var(--tone-danger)]"
+                    aria-label="Delete note"
                   >
                     <Trash2 size={14} />
                   </button>
                 </div>
 
-                <button type="button" onClick={() => openEdit(note)} className="text-left space-y-1 flex-1">
-                  <h4 className="text-sm font-bold line-clamp-1">{note.title}</h4>
-                  {ch && <div className="text-[11px] text-[var(--text-muted)]">{ch.title}</div>}
-                  <p className="text-xs text-[var(--text-secondary)] whitespace-pre-wrap line-clamp-4">
+                <button type="button" onClick={() => openEdit(note)} className="text-left space-y-1.5 flex-1">
+                  <h4 className="font-display text-[15px] font-semibold line-clamp-1">{note.title}</h4>
+                  {ch && <div className="text-xs text-[var(--text-muted)]">{ch.title}</div>}
+                  <p className="text-[13px] text-[var(--text-secondary)] whitespace-pre-wrap line-clamp-4 leading-relaxed">
                     {note.content}
                   </p>
                 </button>
 
-                <div className="pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => void sendToRevision(note)}
-                    className="text-[11px] font-semibold text-blue-500 inline-flex items-center gap-1 hover:underline"
+                    className="text-xs font-semibold text-[var(--accent-text)] inline-flex items-center gap-1.5 hover:underline"
                   >
                     <RotateCw size={12} /> Schedule Revision
                   </button>
                   <button
                     type="button"
                     onClick={() => void saveNote({ ...note, isPinned: !note.isPinned })}
-                    className="text-[11px] font-medium text-[var(--text-muted)] hover:text-amber-500"
+                    className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--tone-warning)] transition-colors"
                   >
                     {note.isPinned ? 'Unpin' : 'Pin'}
                   </button>
@@ -241,12 +250,26 @@ export const JeeNotesView: React.FC = () => {
       </div>
 
       {editorOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={(e) => void handleSave(e)} className="ss-card max-w-lg w-full p-5 space-y-3.5">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setEditorOpen(false)}
+        >
+          <form
+            onSubmit={(e) => void handleSave(e)}
+            onClick={(e) => e.stopPropagation()}
+            className="ss-card max-w-lg w-full p-6 space-y-4 shadow-2xl"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">{editingId ? 'Edit Note' : 'Create Note'}</h3>
-              <button type="button" onClick={() => setEditorOpen(false)} className="p-1 text-[var(--text-muted)]">
-                <X size={18} />
+              <h3 className="font-display text-lg font-semibold">
+                {editingId ? 'Edit Note' : 'Create Note'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditorOpen(false)}
+                className="ss-icon-btn w-8 h-8 flex items-center justify-center"
+                aria-label="Close"
+              >
+                <X size={17} />
               </button>
             </div>
 
@@ -256,7 +279,7 @@ export const JeeNotesView: React.FC = () => {
               placeholder="Note / Formula Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="ss-input px-3 h-10 text-sm w-full"
+              className="ss-input px-3.5 h-10 text-sm w-full"
             />
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -281,7 +304,7 @@ export const JeeNotesView: React.FC = () => {
               >
                 {NOTE_TYPES.map((t) => (
                   <option key={t} value={t}>
-                    {t}
+                    {t.charAt(0) + t.slice(1).toLowerCase()}
                   </option>
                 ))}
               </select>
@@ -307,7 +330,7 @@ export const JeeNotesView: React.FC = () => {
                 onChange={(e) => setLectureId(e.target.value)}
                 className="ss-input px-3 h-10 text-xs"
               >
-                <option value="">Attach to Lecture (optional)</option>
+                <option value="">Attach Lecture (opt)</option>
                 {snapshot.lectures
                   .filter((l) => l.subjectId === subjectId)
                   .map((l) => (
@@ -324,33 +347,35 @@ export const JeeNotesView: React.FC = () => {
               placeholder="Write key concepts, derivations, formulas, or mistakes..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="ss-input p-3 text-xs w-full resize-none"
+              className="ss-input p-3.5 text-sm w-full resize-none"
             />
 
-            <div className="flex flex-wrap gap-4 text-xs">
-              <label className="inline-flex items-center gap-1.5">
+            <div className="flex flex-wrap gap-5 text-xs text-[var(--text-secondary)]">
+              <label className="inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={isPinned}
                   onChange={(e) => setIsPinned(e.target.checked)}
+                  className="accent-[var(--accent-primary)]"
                 />
                 Pin to top
               </label>
-              <label className="inline-flex items-center gap-1.5">
+              <label className="inline-flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={markedForRevision}
                   onChange={(e) => setMarkedForRevision(e.target.checked)}
+                  className="accent-[var(--accent-primary)]"
                 />
                 Mark for Revision
               </label>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditorOpen(false)} className="ss-btn-secondary px-4 h-10 text-xs">
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button type="button" onClick={() => setEditorOpen(false)} className="ss-btn-secondary h-10 text-xs">
                 Cancel
               </button>
-              <button type="submit" className="ss-btn-primary px-5 h-10 text-xs">
+              <button type="submit" className="ss-btn-primary h-10 text-xs">
                 Save Note
               </button>
             </div>

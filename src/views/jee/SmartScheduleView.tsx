@@ -23,7 +23,6 @@ export const SmartScheduleView: React.FC = () => {
   const [selectedSubject, setSelectedSubject] = useState<string>(snapshot.subjects[0]?.id || 'sub_physics');
   const [tab, setTab] = useState<'queues' | 'sunday' | 'history'>('queues');
 
-  // Sunday Recovery state
   const [releaseDate, setReleaseDate] = useState(() => {
     const d = new Date();
     const daysUntilSunday = (7 - d.getDay()) % 7;
@@ -154,11 +153,11 @@ export const SmartScheduleView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Section Tabs (Slim Circular-Pill Segmented Control) */}
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
+      {/* Segmented Control */}
+      <div className="ss-segment grid grid-cols-3 gap-1 max-w-md">
         {[
           { id: 'queues', label: 'Queues', icon: CalendarClock },
-          { id: 'sunday', label: 'Sunday', icon: CalendarPlus },
+          { id: 'sunday', label: 'Sunday Batch', icon: CalendarPlus },
           { id: 'history', label: 'History', icon: History },
         ].map((item) => {
           const Icon = item.icon;
@@ -168,13 +167,11 @@ export const SmartScheduleView: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as typeof tab)}
-              className={`w-full h-8 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
-                active
-                  ? 'bg-[var(--surface-card)] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
-                  : 'text-[var(--text-muted)]'
+              className={`ss-segment-btn w-full h-9 px-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                active ? 'ss-segment-btn-active' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon size={13} /> <span>{item.label}</span>
+              <Icon size={14} /> <span>{item.label}</span>
             </button>
           );
         })}
@@ -183,65 +180,70 @@ export const SmartScheduleView: React.FC = () => {
       {tab === 'queues' && (
         <div className="space-y-4">
           {/* Subject selector */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-            {subjectMetrics.map((m) => (
-              <button
-                key={m.subject.id}
-                type="button"
-                onClick={() => setSelectedSubject(m.subject.id)}
-                className={`px-3.5 h-8 rounded-full text-xs font-semibold border transition inline-flex items-center gap-1.5 shrink-0 ${
-                  selectedSubject === m.subject.id
-                    ? 'bg-[var(--surface-card)] border-[#0071E3] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
-                    : 'bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--text-secondary)]'
-                }`}
-              >
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: m.subject.color }}
-                />
-                {m.subject.name}
-                <span className="tabular-nums opacity-75">({m.pendingLectures})</span>
-              </button>
-            ))}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {subjectMetrics.map((m) => {
+              const active = selectedSubject === m.subject.id;
+              return (
+                <button
+                  key={m.subject.id}
+                  type="button"
+                  onClick={() => setSelectedSubject(m.subject.id)}
+                  className={`px-3.5 h-9 rounded-xl text-[13px] font-medium border transition-colors inline-flex items-center gap-2 shrink-0 whitespace-nowrap ${
+                    active
+                      ? 'bg-[var(--surface-card)] border-[var(--accent-primary)] text-[var(--accent-text)] font-semibold shadow-sm'
+                      : 'bg-[var(--surface-card)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: m.subject.color }}
+                  />
+                  {m.subject.name}
+                  <span className="tabular-nums text-[var(--text-muted)]">{m.pendingLectures}</span>
+                </button>
+              );
+            })}
           </div>
 
           {activeMetric && (
-            <div className="ss-card p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-bold flex items-center gap-2">
-                  <span>{activeMetric.subject.name} Queue</span>
+            <div className="ss-card p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center flex-wrap gap-2">
+                  <h3 className="font-display text-base font-semibold">
+                    {activeMetric.subject.name} Queue
+                  </h3>
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                    className={`text-xs font-semibold ${
                       activeMetric.pendingLectures === 0
-                        ? 'bg-emerald-500/15 text-emerald-500'
-                        : 'bg-amber-500/15 text-amber-500'
+                        ? 'text-[var(--tone-success)]'
+                        : 'text-[var(--tone-warning)]'
                     }`}
                   >
-                    {activeMetric.pendingLectures === 0
-                      ? 'LIVE-PRIORITY READY'
-                      : `${activeMetric.pendingLectures} PENDING IN BACKLOG`}
+                    · {activeMetric.pendingLectures === 0
+                      ? 'Live priority ready'
+                      : `${activeMetric.pendingLectures} pending`}
                   </span>
                 </div>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                <p className="text-[13px] text-[var(--text-muted)]">
                   {activeMetric.pendingLectures === 0
-                    ? 'No pending lectures — next added lecture is marked Live Priority. Sunday shifts this subject only.'
+                    ? 'No pending lectures — the next lecture added is marked Live Priority.'
                     : 'New lectures strictly append to the end of this queue without interrupting older backlog.'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void handleShiftSubject()}
-                className="ss-btn-secondary px-3.5 h-9 text-xs"
+                className="ss-btn-secondary px-4 h-9 text-xs"
               >
                 Shift Pending +1 Day
               </button>
             </div>
           )}
 
-          <div className="space-y-2.5">
+          <div className="ss-group">
             {subjectLectures.length === 0 ? (
-              <div className="ss-card p-10 text-center text-sm text-[var(--text-muted)]">
-                No lectures in this subject queue yet. Add lectures from Lectures or Smart Sunday Recovery.
+              <div className="p-12 text-center text-sm text-[var(--text-muted)]">
+                No lectures in this subject queue yet. Add lectures from Lectures or Sunday Batch.
               </div>
             ) : (
               subjectLectures.map((lec) => {
@@ -250,42 +252,50 @@ export const SmartScheduleView: React.FC = () => {
                 return (
                   <div
                     key={lec.id}
-                    className="ss-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-subtle)]/50 transition-colors"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-bold tabular-nums text-[var(--text-muted)]">
-                          Q#{lec.queueOrder}
-                        </span>
-                        {lec.isLivePriority && lec.status !== 'COMPLETED' && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500">
-                            LIVE PRIORITY
-                          </span>
-                        )}
+                      <div className="text-[14.5px] font-semibold truncate text-[var(--text-primary)]">
+                        {lec.title}
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)] tabular-nums">
+                        <span>Queue #{lec.queueOrder}</span>
+                        <span aria-hidden="true">·</span>
                         <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                          className={
                             lec.status === 'COMPLETED'
-                              ? 'bg-emerald-500/15 text-emerald-500'
+                              ? 'text-[var(--tone-success)] font-medium'
                               : lec.status === 'IN_PROGRESS'
-                                ? 'bg-blue-500/15 text-blue-500'
-                                : 'bg-[var(--surface-subtle)] text-[var(--text-muted)]'
-                          }`}
+                                ? 'text-[var(--accent-text)] font-medium'
+                                : ''
+                          }
                         >
-                          {lec.status}
+                          {lec.status.replace('_', ' ')}
                         </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{ch?.title || 'Chapter'}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{lec.durationMinutes} min</span>
+                        {lec.isLivePriority && lec.status !== 'COMPLETED' && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-semibold text-[var(--tone-danger)]">Live priority</span>
+                          </>
+                        )}
                         {isSunday(lec.scheduledDate) && (
-                          <span className="text-[10px] font-semibold text-indigo-400">Sunday</span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-[var(--accent-text)] font-medium">Sunday</span>
+                          </>
                         )}
                         {moved && (
-                          <span className="text-[10px] text-amber-500">
-                            Orig: {formatShortDate(lec.originalScheduledDate)}
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-[var(--tone-warning)]">
+                              Orig {formatShortDate(lec.originalScheduledDate)}
+                            </span>
+                          </>
                         )}
-                      </div>
-                      <div className="text-sm font-semibold truncate">{lec.title}</div>
-                      <div className="text-xs text-[var(--text-muted)]">
-                        {ch?.title || 'Chapter'} · {lec.durationMinutes} min
-                        {lec.actualStudyDate ? ` · Studied: ${formatShortDate(lec.actualStudyDate)}` : ''}
                       </div>
                     </div>
 
@@ -295,12 +305,12 @@ export const SmartScheduleView: React.FC = () => {
                         value={lec.scheduledDate}
                         onChange={(e) => void handleReschedule(lec.id, e.target.value)}
                         aria-label="Reschedule date"
-                        className="ss-input px-2.5 h-9 text-xs"
+                        className="ss-input px-3 h-9 text-xs"
                       />
                       <button
                         type="button"
                         onClick={() => openLecturePlayer(lec.id)}
-                        className="ss-btn-primary px-3 h-9 text-xs inline-flex items-center gap-1"
+                        className="ss-btn-primary px-3.5 h-9 text-xs inline-flex items-center gap-1.5"
                       >
                         <Play size={13} /> Watch
                       </button>
@@ -315,50 +325,47 @@ export const SmartScheduleView: React.FC = () => {
 
       {tab === 'sunday' && (
         <div className="space-y-5">
-          <form onSubmit={(e) => void handleSubmitSundayBatch(e)} className="ss-card p-5 space-y-4">
-            <div>
-              <h3 className="text-base font-bold">Smart Sunday Recovery</h3>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Batch-add newly released lectures & practice sets. Duplicate YouTube IDs or titles are automatically skipped, and each subject inserts into its own backlog or live-priority queue independently.
+          <form onSubmit={(e) => void handleSubmitSundayBatch(e)} className="ss-card p-5 sm:p-6 space-y-5">
+            <div className="space-y-1">
+              <h3 className="font-display text-lg font-semibold">Smart Sunday Recovery</h3>
+              <p className="text-[13px] text-[var(--text-muted)]">
+                Batch-add newly released lectures and practice sets. Duplicate YouTube IDs or titles are skipped automatically.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                   Release Date
                 </label>
                 <input
                   type="date"
                   value={releaseDate}
                   onChange={(e) => setReleaseDate(e.target.value)}
-                  className="ss-input px-3 h-10 text-sm w-full"
+                  className="ss-input px-3.5 h-10 text-sm w-full"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                   Release Title
                 </label>
                 <input
                   type="text"
                   value={releaseTitle}
                   onChange={(e) => setReleaseTitle(e.target.value)}
-                  className="ss-input px-3 h-10 text-sm w-full"
+                  className="ss-input px-3.5 h-10 text-sm w-full"
                 />
               </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
               {draftItems.map((row, idx) => {
                 const chapters = snapshot.chapters.filter((c) => c.subjectId === row.subjectId);
                 return (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-3"
-                  >
+                  <div key={idx} className="py-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[var(--text-muted)]">
-                        Lecture #{idx + 1}
+                      <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                        Lecture {idx + 1}
                       </span>
                       {draftItems.length > 1 && (
                         <button
@@ -366,7 +373,8 @@ export const SmartScheduleView: React.FC = () => {
                           onClick={() =>
                             setDraftItems((prev) => prev.filter((_, i) => i !== idx))
                           }
-                          className="text-red-500 p-1 hover:bg-red-500/10 rounded-lg"
+                          className="ss-icon-btn w-7 h-7 flex items-center justify-center hover:text-[var(--tone-danger)]"
+                          aria-label="Remove row"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -452,8 +460,8 @@ export const SmartScheduleView: React.FC = () => {
                       />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 text-xs">
-                      <label className="inline-flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-4 text-xs">
+                      <label className="inline-flex items-center gap-2 text-[var(--text-secondary)]">
                         <input
                           type="checkbox"
                           checked={row.includePracticeSet}
@@ -464,43 +472,46 @@ export const SmartScheduleView: React.FC = () => {
                               )
                             )
                           }
+                          className="accent-[var(--accent-primary)]"
                         />
                         Create linked Practice Set
                       </label>
-                      <input
-                        type="number"
-                        min={15}
-                        max={360}
-                        value={row.durationMinutes}
-                        onChange={(e) =>
-                          setDraftItems((prev) =>
-                            prev.map((it, i) =>
-                              i === idx ? { ...it, durationMinutes: Number(e.target.value) } : it
+                      <div className="inline-flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={15}
+                          max={360}
+                          value={row.durationMinutes}
+                          onChange={(e) =>
+                            setDraftItems((prev) =>
+                              prev.map((it, i) =>
+                                i === idx ? { ...it, durationMinutes: Number(e.target.value) } : it
+                              )
                             )
-                          )
-                        }
-                        className="ss-input px-2.5 h-8 text-xs w-24 tabular-nums"
-                        aria-label="Duration minutes"
-                      />
-                      <span className="text-[var(--text-muted)]">min</span>
+                          }
+                          className="ss-input px-2.5 h-8 text-xs w-20 tabular-nums"
+                          aria-label="Duration minutes"
+                        />
+                        <span className="text-[var(--text-muted)]">min</span>
+                      </div>
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 w-full">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <button
                 type="button"
                 onClick={handleAddDraftRow}
-                className="ss-btn-secondary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-secondary px-4 h-10 text-xs inline-flex items-center justify-center gap-1.5"
               >
-                <Plus size={14} /> Add Lecture
+                <Plus size={14} /> Add Another Row
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center"
+                className="ss-btn-primary px-6 h-10 text-xs inline-flex items-center justify-center sm:ml-auto"
               >
                 {submitting ? 'Adding...' : 'Submit Release'}
               </button>
@@ -509,25 +520,25 @@ export const SmartScheduleView: React.FC = () => {
 
           {/* Release History */}
           <div className="ss-card p-5 space-y-3">
-            <h3 className="text-sm font-bold">Sunday Release History</h3>
+            <h3 className="font-display text-[15px] font-semibold">Release History</h3>
             {snapshot.sundayReleases.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)] py-4">
                 No Sunday releases logged yet.
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-[var(--border-hairline)]">
                 {snapshot.sundayReleases.map((rel) => (
                   <div
                     key={rel.id}
-                    className="p-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-between gap-2"
+                    className="py-3 flex items-center justify-between gap-2"
                   >
                     <div>
-                      <div className="text-xs font-bold">{rel.title}</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
+                      <div className="text-[13px] font-semibold">{rel.title}</div>
+                      <div className="text-xs text-[var(--text-muted)]">
                         {formatShortDate(rel.releaseDate)}
                       </div>
                     </div>
-                    <div className="text-xs font-semibold tabular-nums text-blue-500">
+                    <div className="text-xs font-semibold tabular-nums text-[var(--accent-text)]">
                       +{rel.lectureIds.length} lec · +{rel.practiceSetIds.length} DPP
                     </div>
                   </div>
@@ -540,25 +551,26 @@ export const SmartScheduleView: React.FC = () => {
 
       {tab === 'history' && (
         <div className="ss-card p-5 space-y-3">
-          <h3 className="text-sm font-bold">Schedule &amp; Mode History</h3>
+          <h3 className="font-display text-[15px] font-semibold">Schedule &amp; Mode History</h3>
           {snapshot.scheduleHistory.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)] py-8 text-center">
+            <p className="text-xs text-[var(--text-muted)] py-10 text-center">
               Schedule adjustments, queue insertions, Sunday shifts, and Backlog Zero transitions appear here automatically.
             </p>
           ) : (
-            <div className="space-y-2 max-h-[540px] overflow-y-auto">
+            <div className="divide-y divide-[var(--border-hairline)] max-h-[540px] overflow-y-auto">
               {snapshot.scheduleHistory.map((h) => (
                 <div
                   key={h.id}
-                  className="p-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-1"
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
                 >
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/12 text-blue-500 mr-2">
+                  <div className="min-w-0 text-[13px]">
+                    <span className="font-semibold text-[var(--accent-text)]">
                       {h.eventType.replace(/_/g, ' ')}
                     </span>
-                    <span className="text-xs text-[var(--text-primary)]">{h.summary}</span>
+                    <span className="mx-2 text-[var(--text-muted)]">·</span>
+                    <span className="text-[var(--text-primary)]">{h.summary}</span>
                   </div>
-                  <span className="text-[11px] text-[var(--text-muted)] shrink-0 tabular-nums">
+                  <span className="text-xs text-[var(--text-muted)] shrink-0 tabular-nums">
                     {new Date(h.createdAt).toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'short',

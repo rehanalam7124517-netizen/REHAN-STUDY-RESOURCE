@@ -191,7 +191,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const meta = document.getElementById('ss-theme-color');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#000000' : '#F5F5F7');
+      meta.setAttribute('content', theme === 'dark' ? '#0B0E14' : '#F4F6FA');
     }
     localStorage.setItem('studysync_theme', theme);
   }, [theme]);

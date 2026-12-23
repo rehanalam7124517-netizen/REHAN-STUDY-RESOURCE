@@ -60,21 +60,21 @@ export const RevisionView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <form onSubmit={(e) => void handleAdd(e)} className="ss-card p-4 space-y-2.5">
-        <div className="text-sm font-semibold">Schedule Revision Topic</div>
-        <input
-          type="text"
-          required
-          placeholder="Topic or formula set..."
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className="ss-input px-4 h-9 text-xs w-full"
-        />
-        <div className="grid grid-cols-3 gap-2 w-full">
+      <form onSubmit={(e) => void handleAdd(e)} className="ss-card p-5 space-y-3">
+        <div className="font-display text-[15px] font-semibold">Schedule Revision Topic</div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+          <input
+            type="text"
+            required
+            placeholder="Topic or formula set..."
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="ss-input px-3.5 h-10 text-[13px] lg:col-span-5"
+          />
           <select
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
-            className="ss-input px-3 h-9 text-xs w-full"
+            className="ss-input px-3 h-10 text-[13px] lg:col-span-2"
           >
             {snapshot.subjects.map((s) => (
               <option key={s.id} value={s.id}>
@@ -86,33 +86,34 @@ export const RevisionView: React.FC = () => {
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
-            className="ss-input px-3 h-9 text-xs w-full"
+            className="ss-input px-3 h-10 text-xs lg:col-span-2"
           />
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-            className="ss-input px-3 h-9 text-xs w-full"
+            className="ss-input px-3 h-10 text-[13px] lg:col-span-1"
           >
             <option value="HIGH">High</option>
             <option value="MEDIUM">Med</option>
             <option value="LOW">Low</option>
           </select>
+          <button
+            type="submit"
+            className="ss-btn-primary h-10 px-4 text-xs inline-flex items-center justify-center gap-1.5 lg:col-span-2"
+          >
+            <Plus size={15} /> Add
+          </button>
         </div>
-        <button type="submit" className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5">
-          <Plus size={14} /> Add Revision
-        </button>
       </form>
 
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
+      <div className="ss-segment grid grid-cols-3 gap-1 max-w-sm">
         {(['DUE', 'UPCOMING', 'COMPLETED'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setFilter(tab)}
-            className={`w-full h-8 rounded-full text-xs font-semibold transition ${
-              filter === tab
-                ? 'bg-[var(--surface-card)] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
-                : 'text-[var(--text-muted)]'
+            className={`ss-segment-btn h-8 text-xs font-semibold ${
+              filter === tab ? 'ss-segment-btn-active' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             {tab === 'DUE' ? 'Due' : tab === 'UPCOMING' ? 'Upcoming' : 'Done'}
@@ -120,10 +121,10 @@ export const RevisionView: React.FC = () => {
         ))}
       </div>
 
-      <div className="space-y-2.5">
+      <div className="ss-group">
         {filtered.length === 0 ? (
-          <div className="ss-card p-10 text-center text-sm text-[var(--text-muted)]">
-            No revision tasks in this list.
+          <div className="p-12 text-center text-sm text-[var(--text-muted)]">
+            No revision tasks in this view.
           </div>
         ) : (
           filtered.map((task) => {
@@ -131,63 +132,70 @@ export const RevisionView: React.FC = () => {
             return (
               <div
                 key={task.id}
-                className="ss-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-subtle)]/50 transition-colors"
               >
-                <div className="flex items-start gap-3 min-w-0">
+                <div className="flex items-start gap-3.5 min-w-0">
                   <button
                     type="button"
                     onClick={() => void updateRevisionTask({ ...task, completed: !task.completed })}
-                    className={task.completed ? 'text-emerald-500 mt-0.5' : 'text-[var(--text-muted)] mt-0.5'}
+                    className={`mt-0.5 shrink-0 transition-colors ${
+                      task.completed
+                        ? 'text-[var(--tone-success)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                    aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
                   >
                     <CheckCircle2 size={20} />
                   </button>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                      <span
-                        className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white"
-                        style={{ backgroundColor: sub?.color || '#2563EB' }}
-                      >
-                        {sub?.shortName || 'SUB'}
-                      </span>
-                      <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                          task.priority === 'HIGH'
-                            ? 'bg-red-500/15 text-red-500'
-                            : task.priority === 'MEDIUM'
-                              ? 'bg-amber-500/15 text-amber-500'
-                              : 'bg-slate-500/15 text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {task.priority}
-                      </span>
-                      <span className="text-[11px] text-[var(--text-muted)]">
-                        {formatShortDate(task.dueDate)}
-                      </span>
-                    </div>
+                  <div className="min-w-0 space-y-0.5">
                     <div
-                      className={`text-sm font-semibold ${
-                        task.completed ? 'line-through text-[var(--text-muted)]' : ''
+                      className={`text-[14.5px] font-semibold ${
+                        task.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                       }`}
                     >
                       {task.title}
                     </div>
+                    <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: sub?.color || '#1D4ED8' }}
+                        />
+                        {sub?.name || 'Subject'}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={
+                          task.priority === 'HIGH'
+                            ? 'text-[var(--tone-danger)] font-semibold'
+                            : task.priority === 'MEDIUM'
+                              ? 'text-[var(--tone-warning)] font-medium'
+                              : ''
+                        }
+                      >
+                        {task.priority.charAt(0) + task.priority.slice(1).toLowerCase()} priority
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">{formatShortDate(task.dueDate)}</span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 pl-8 sm:pl-0">
                   {!task.completed && (
                     <button
                       type="button"
                       onClick={() => void handleScheduleNextCycle(task.id)}
-                      className="ss-btn-secondary px-3 h-8 text-xs inline-flex items-center gap-1"
+                      className="ss-btn-secondary px-3.5 h-8 text-xs inline-flex items-center gap-1.5"
                     >
-                      <RotateCw size={13} /> Done &amp; Repeat
+                      <RotateCw size={12} /> Done &amp; Repeat
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => void deleteRevisionTask(task.id)}
-                    className="p-2 rounded-lg text-[var(--text-muted)] hover:text-red-500"
+                    className="ss-icon-btn w-8 h-8 flex items-center justify-center hover:text-[var(--tone-danger)]"
+                    aria-label="Delete revision task"
                   >
                     <Trash2 size={15} />
                   </button>

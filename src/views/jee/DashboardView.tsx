@@ -9,7 +9,7 @@ import {
   Flame,
   Play,
   Plus,
-  Sparkles,
+  Trash2,
   Video,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -43,6 +43,9 @@ export const DashboardView: React.FC = () => {
 
   const isBacklog = modeSummary.mode === 'BACKLOG';
   const hasAnyItems = modeSummary.totalLectures > 0 || modeSummary.totalPracticeSets > 0;
+  const totalItems = modeSummary.totalLectures + modeSummary.totalPracticeSets;
+  const completedItems = modeSummary.completedLectures + modeSummary.completedPracticeSets;
+  const overallCompletionPct = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
 
   const todayTasks = useMemo(
     () => snapshot.dailyTasks.filter((t) => t.date === today),
@@ -118,157 +121,154 @@ export const DashboardView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Apple-style Hero Status Card */}
-      <div className="ss-card p-5 sm:p-6 md:p-7 flex flex-col gap-5 relative overflow-hidden">
-        <div
-          className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-15 blur-3xl"
-          style={{ backgroundColor: isBacklog ? '#FF9500' : '#34C759' }}
-        />
-        <div className="space-y-2 relative">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span
-              className={`text-[11px] font-bold tracking-wide uppercase px-2.5 py-1 rounded-full ${
-                isBacklog
-                  ? 'bg-[#FF9500]/12 text-[#CC7700] dark:text-[#FF9F0A]'
-                  : 'bg-[#34C759]/12 text-[#248A3D] dark:text-[#30D158]'
-              }`}
-            >
-              {isBacklog ? 'Backlog Mode' : 'Normal Preparation'}
+    <div className="space-y-6 lg:space-y-7">
+      {/* Focused Hero Card */}
+      <section className="ss-hero-surface p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="space-y-3 max-w-2xl">
+          <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs font-medium text-[var(--text-muted)] tabular-nums">
+            <span className={isBacklog ? 'text-[var(--tone-warning)] font-semibold' : 'text-[var(--tone-success)] font-semibold'}>
+              {isBacklog ? 'Backlog Recovery' : 'On Track'}
             </span>
-            <span className="text-xs font-medium text-[var(--text-muted)]">
+            <span aria-hidden="true">·</span>
+            <span>
               {modeSummary.clearSubjectsCount} of {modeSummary.totalSubjectsCount} subjects clear
             </span>
+            {isBacklog && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>~{modeSummary.estimatedBacklogHours} hrs remaining</span>
+              </>
+            )}
           </div>
-          <h2 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] leading-[1.16]">
+
+          <h2 className="font-display text-[26px] sm:text-[32px] font-bold tracking-tight leading-[1.15] text-[var(--text-primary)]">
             {isBacklog
-              ? `${modeSummary.pendingLectures} lectures & ${modeSummary.pendingPracticeSets} practice sets left`
+              ? `${modeSummary.pendingLectures} lectures and ${modeSummary.pendingPracticeSets} practice sets left.`
               : hasAnyItems
-                ? 'Backlog Zero achieved. Stay consistent.'
-                : 'Your JEE 2028 workspace is ready.'}
+                ? 'Backlog zero achieved. Keep the rhythm.'
+                : 'Your JEE 2028 study desk is ready.'}
           </h2>
-          <p className="text-[13.5px] text-[var(--text-muted)] leading-[1.55]">
+
+          <p className="text-[14px] text-[var(--text-secondary)] leading-[1.6] max-w-xl">
             {isBacklog
-              ? `Estimated workload: ${modeSummary.estimatedBacklogHours} hrs. New lectures append to each subject queue without interrupting older backlog.`
-              : 'Attend live lectures, finish daily DPPs, revise formulas, and track weekly performance.'}
+              ? 'New lectures append cleanly to each subject queue without interrupting your existing recovery order.'
+              : 'Stay ahead with focused lectures, daily practice sets, clean notes, and steady revision cycles.'}
           </p>
+
+          {hasAnyItems && (
+            <div className="pt-2 space-y-1.5 max-w-md">
+              <div className="flex items-center justify-between text-xs text-[var(--text-muted)] tabular-nums">
+                <span>Overall syllabus progress</span>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {overallCompletionPct}% ({completedItems}/{totalItems})
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300"
+                  style={{ width: `${overallCompletionPct}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 w-full relative">
+        <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => openAddLectureWizard()}
-            className="ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-primary h-10 px-5 text-[13px] inline-flex items-center justify-center gap-1.5"
           >
-            <Plus size={15} /> Add New Lecture
+            <Plus size={16} strokeWidth={2.2} /> Add Lecture
           </button>
           <button
             type="button"
             onClick={() => navigate('schedule')}
-            className="ss-btn-secondary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-secondary h-10 px-5 text-[13px] inline-flex items-center justify-center gap-1.5"
           >
-            <CalendarClock size={14} /> View Schedule
+            <CalendarClock size={15} /> Smart Schedule
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Empty Workspace Clean Prompt (zero pre-filled data) */}
+      {/* Clean KPI Strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {[
+          {
+            label: 'Pending Lectures',
+            value: String(modeSummary.pendingLectures),
+            sub: `${modeSummary.completedLectures} of ${modeSummary.totalLectures} completed`,
+            icon: Video,
+          },
+          {
+            label: 'Practice Sets',
+            value: String(modeSummary.pendingPracticeSets),
+            sub: `${modeSummary.completedPracticeSets} of ${modeSummary.totalPracticeSets} solved`,
+            icon: ClipboardList,
+          },
+          {
+            label: "Today's Study",
+            value: `${(dailyStudyMinutes / 60).toFixed(1)}h`,
+            sub: `Target ${snapshot.userSettings?.dailyStudyTargetHours || 8}h · 7d ${weeklyProgress.hours}h`,
+            icon: Clock,
+          },
+          {
+            label: 'Current Streak',
+            value: `${streak}d`,
+            sub: `7d: ${weeklyProgress.lecDone} lec · ${weeklyProgress.psDone} DPP`,
+            icon: Flame,
+          },
+        ].map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <div key={kpi.label} className="ss-card p-4 sm:p-5 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2 text-[var(--text-muted)]">
+                <span className="text-xs font-medium">{kpi.label}</span>
+                <Icon size={15} strokeWidth={1.8} className="shrink-0 opacity-80" />
+              </div>
+              <div>
+                <div className="font-display text-[28px] sm:text-[32px] font-bold leading-none tracking-tight tabular-nums text-[var(--text-primary)]">
+                  {kpi.value}
+                </div>
+                <div className="text-xs text-[var(--text-muted)] tabular-nums mt-1.5">
+                  {kpi.sub}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Empty Workspace Clean Prompt */}
       {!hasAnyItems && (
-        <div className="ss-card p-6 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#0071E3]/12 text-[#0071E3] dark:text-[#0A84FF] flex items-center justify-center mx-auto">
-            <Sparkles size={22} />
+        <section className="ss-card p-8 text-center flex flex-col items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center">
+            <Video size={20} />
           </div>
-          <div className="space-y-1">
-            <h3 className="text-[16px] font-semibold tracking-[-0.02em]">Nothing added yet</h3>
-            <p className="text-[13px] text-[var(--text-muted)] leading-[1.55]">
-              Start fresh — tap below to enter your lecture details, paste a YouTube or video link (or pick an offline video file), and choose the subject.
+          <div className="space-y-1 max-w-md">
+            <h3 className="font-display text-base font-semibold">Start your first queue</h3>
+            <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
+              Add a lecture with a YouTube link, direct video URL, or offline file, and StudySync will organize its subject queue and practice set automatically.
             </p>
           </div>
           <button
             type="button"
             onClick={() => openAddLectureWizard()}
-            className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-primary h-10 px-5 text-[13px] inline-flex items-center gap-1.5 mt-1"
           >
-            <Plus size={15} /> Add Your First Lecture
+            <Plus size={15} /> Add First Lecture
           </button>
-        </div>
+        </section>
       )}
 
-      {/* Apple Bento KPI Tiles */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="ss-card p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Pending Lectures</span>
-            <span className="w-8 h-8 rounded-[10px] bg-[#0071E3]/12 text-[#0071E3] dark:text-[#0A84FF] flex items-center justify-center">
-              <Video size={16} />
-            </span>
-          </div>
-          <div>
-            <div className="text-3xl font-bold tracking-tight tabular-nums">{modeSummary.pendingLectures}</div>
-            <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums mt-0.5">
-              {modeSummary.completedLectures} of {modeSummary.totalLectures} completed
-            </div>
-          </div>
-        </div>
-
-        <div className="ss-card p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Practice Sets</span>
-            <span className="w-8 h-8 rounded-[10px] bg-[#AF52DE]/12 text-[#AF52DE] flex items-center justify-center">
-              <ClipboardList size={16} />
-            </span>
-          </div>
-          <div>
-            <div className="text-3xl font-bold tracking-tight tabular-nums">
-              {modeSummary.pendingPracticeSets}
-            </div>
-            <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums mt-0.5">
-              {modeSummary.completedPracticeSets} of {modeSummary.totalPracticeSets} done
-            </div>
-          </div>
-        </div>
-
-        <div className="ss-card p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Today&apos;s Study</span>
-            <span className="w-8 h-8 rounded-[10px] bg-[#32ADE6]/14 text-[#0A84FF] flex items-center justify-center">
-              <Clock size={16} />
-            </span>
-          </div>
-          <div>
-            <div className="text-3xl font-bold tracking-tight tabular-nums">
-              {(dailyStudyMinutes / 60).toFixed(1)}h
-            </div>
-            <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums mt-0.5">
-              Goal {snapshot.userSettings?.dailyStudyTargetHours || 8}h · 7d {weeklyProgress.hours}h
-            </div>
-          </div>
-        </div>
-
-        <div className="ss-card p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Study Streak</span>
-            <span className="w-8 h-8 rounded-[10px] bg-[#FF9500]/14 text-[#FF9500] flex items-center justify-center">
-              <Flame size={16} />
-            </span>
-          </div>
-          <div>
-            <div className="text-3xl font-bold tracking-tight tabular-nums">{streak}d</div>
-            <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums mt-0.5">
-              7d: {weeklyProgress.lecDone} lec · {weeklyProgress.psDone} DPP
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Subject-wise Backlog Grid */}
-      <div className="space-y-3">
+      {/* Subject-wise Progress Grid */}
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold">Subject-Wise Backlog</h3>
+          <h3 className="font-display text-[15px] font-semibold tracking-tight">Subjects</h3>
           <button
             type="button"
             onClick={() => navigate('analytics')}
-            className="text-xs font-semibold text-blue-500 inline-flex items-center gap-1 hover:underline"
+            className="text-xs font-semibold text-[var(--accent-text)] inline-flex items-center gap-1 hover:underline"
           >
             View Analytics <ArrowRight size={13} />
           </button>
@@ -276,51 +276,51 @@ export const DashboardView: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {subjectMetrics.map((m) => (
-            <div key={m.subject.id} className="ss-card p-4 space-y-3">
+            <div key={m.subject.id} className="ss-card ss-card-interactive p-4 space-y-3.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: m.subject.color }}
                   />
-                  <span className="text-xs font-bold truncate">{m.subject.name}</span>
+                  <span className="text-[13px] font-semibold truncate text-[var(--text-primary)]">
+                    {m.subject.name}
+                  </span>
                 </div>
                 <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                    m.isClear
-                      ? 'bg-emerald-500/15 text-emerald-500'
-                      : 'bg-amber-500/15 text-amber-500'
+                  className={`text-[11px] font-semibold shrink-0 ${
+                    m.isClear ? 'text-[var(--tone-success)]' : 'text-[var(--tone-warning)]'
                   }`}
                 >
-                  {m.isClear ? 'CLEAR' : 'BACKLOG'}
+                  {m.isClear ? 'Clear' : 'Active'}
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div>
-                  <div className="flex justify-between text-[11px] text-[var(--text-muted)] mb-1 tabular-nums">
+                  <div className="flex justify-between text-[11.5px] text-[var(--text-muted)] mb-1 tabular-nums">
                     <span>Lectures</span>
                     <span>
-                      {m.pendingLectures} pending ({m.lectureProgressPct}%)
+                      {m.pendingLectures} left · {m.lectureProgressPct}%
                     </span>
                   </div>
                   <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all"
+                      className="h-full rounded-full transition-all duration-300"
                       style={{ width: `${m.lectureProgressPct}%`, backgroundColor: m.subject.color }}
                     />
                   </div>
                 </div>
                 <div>
-                  <div className="flex justify-between text-[11px] text-[var(--text-muted)] mb-1 tabular-nums">
+                  <div className="flex justify-between text-[11.5px] text-[var(--text-muted)] mb-1 tabular-nums">
                     <span>Practice</span>
                     <span>
-                      {m.pendingPracticeSets} pending ({m.practiceProgressPct}%)
+                      {m.pendingPracticeSets} left · {m.practiceProgressPct}%
                     </span>
                   </div>
                   <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
                     <div
-                      className="h-full rounded-full opacity-75 transition-all"
+                      className="h-full rounded-full opacity-70 transition-all duration-300"
                       style={{ width: `${m.practiceProgressPct}%`, backgroundColor: m.subject.color }}
                     />
                   </div>
@@ -329,16 +329,16 @@ export const DashboardView: React.FC = () => {
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Main Lower Grid: Today's Targets + Continue Watching / Live / PDFs */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      {/* Main Lower Grid: Today's Targets + Continue Watching / Live + PDFs */}
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
         {/* Today's Targets */}
-        <div className="ss-card p-4 space-y-3">
+        <div className="ss-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold">Today&apos;s Targets</h3>
-            <span className="text-xs font-semibold text-[var(--text-muted)] tabular-nums">
-              {completedTodayCount} / {todayTasks.length}
+            <h3 className="font-display text-[15px] font-semibold">Today&apos;s Targets</h3>
+            <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
+              {completedTodayCount} of {todayTasks.length}
             </span>
           </div>
 
@@ -347,13 +347,13 @@ export const DashboardView: React.FC = () => {
               type="text"
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
-              placeholder="Add today's target..."
-              className="ss-input px-3 h-9 text-xs flex-1 min-w-0"
+              placeholder="Add a goal for today..."
+              className="ss-input px-3.5 h-9 text-xs flex-1 min-w-0"
             />
             <select
               value={newTaskSubject}
               onChange={(e) => setNewTaskSubject(e.target.value)}
-              className="ss-input px-2 h-9 text-xs max-w-[92px]"
+              className="ss-input px-2 h-9 text-xs max-w-[84px]"
               aria-label="Subject"
             >
               {snapshot.subjects.map((s) => (
@@ -371,10 +371,10 @@ export const DashboardView: React.FC = () => {
             </button>
           </form>
 
-          <div className="space-y-2 max-h-72 overflow-y-auto">
+          <div className="space-y-1.5 max-h-72 overflow-y-auto">
             {todayTasks.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] text-center py-6">
-                No targets set for today yet. Add lectures, DPPs, or revision goals above.
+              <p className="text-xs text-[var(--text-muted)] text-center py-8">
+                No targets added for today yet.
               </p>
             ) : (
               todayTasks.map((t) => {
@@ -382,36 +382,39 @@ export const DashboardView: React.FC = () => {
                 return (
                   <div
                     key={t.id}
-                    className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)]"
+                    className="ss-row flex items-center gap-2.5 px-3 py-2.5"
                   >
                     <button
                       type="button"
                       onClick={() => void updateDailyTask({ ...t, completed: !t.completed })}
-                      className={`shrink-0 ${
-                        t.completed ? 'text-emerald-500' : 'text-[var(--text-muted)]'
+                      aria-label={t.completed ? 'Mark incomplete' : 'Mark complete'}
+                      className={`shrink-0 transition-colors ${
+                        t.completed
+                          ? 'text-[var(--tone-success)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      <CheckCircle2 size={18} />
+                      <CheckCircle2 size={17} />
                     </button>
                     <div className="min-w-0 flex-1">
                       <div
-                        className={`text-xs font-medium truncate ${
-                          t.completed ? 'line-through text-[var(--text-muted)]' : ''
+                        className={`text-[13px] font-medium truncate ${
+                          t.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                         }`}
                       >
                         {t.title}
                       </div>
                       {sub && (
-                        <div className="text-[10px] text-[var(--text-muted)]">{sub.name}</div>
+                        <div className="text-[11px] text-[var(--text-muted)]">{sub.name}</div>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => void deleteDailyTask(t.id)}
-                      className="text-[11px] text-[var(--text-muted)] hover:text-red-500 px-1"
-                      aria-label="Remove"
+                      className="ss-icon-btn w-7 h-7 flex items-center justify-center hover:text-[var(--tone-danger)] shrink-0"
+                      aria-label="Remove target"
                     >
-                      ×
+                      <Trash2 size={13} />
                     </button>
                   </div>
                 );
@@ -421,96 +424,102 @@ export const DashboardView: React.FC = () => {
         </div>
 
         {/* Continue Watching + Upcoming Live */}
-        <div className="ss-card p-4 space-y-4">
-          <div className="space-y-2">
-            <h3 className="text-sm font-bold">Continue Watching</h3>
+        <div className="ss-card p-5 space-y-5">
+          <div className="space-y-3">
+            <h3 className="font-display text-[15px] font-semibold">Continue Watching</h3>
             {continueWatching.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)] py-3">
                 Start any lecture to resume right where you left off.
               </p>
             ) : (
-              continueWatching.map((lec) => {
-                const sub = snapshot.subjects.find((s) => s.id === lec.subjectId);
-                return (
+              <div className="space-y-1.5">
+                {continueWatching.map((lec) => {
+                  const sub = snapshot.subjects.find((s) => s.id === lec.subjectId);
+                  return (
+                    <button
+                      key={lec.id}
+                      type="button"
+                      onClick={() => openLecturePlayer(lec.id)}
+                      className="ss-row w-full text-left px-3 py-2.5 flex items-center gap-3"
+                    >
+                      <div className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+                        <Play size={14} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] font-semibold truncate">{lec.title}</div>
+                        <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums">
+                          {sub?.shortName} · Resume at {formatSeconds(lec.lastWatchedSeconds)}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="pt-4 border-t border-[var(--border-hairline)] space-y-3">
+            <h3 className="font-display text-[15px] font-semibold">Upcoming Live</h3>
+            {upcomingLive.length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)] py-2">
+                No live-priority sessions queued. Clear a subject queue to prioritize upcoming classes.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {upcomingLive.map((lec) => (
                   <button
                     key={lec.id}
                     type="button"
                     onClick={() => openLecturePlayer(lec.id)}
-                    className="w-full text-left p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center gap-3 hover:border-blue-500/40 transition"
+                    className="ss-row w-full text-left px-3 py-2.5 flex items-center justify-between gap-2"
                   >
-                    <div className="w-9 h-9 rounded-lg bg-blue-600/15 text-blue-500 flex items-center justify-center shrink-0">
-                      <Play size={15} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-semibold truncate">{lec.title}</div>
-                      <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
-                        {sub?.shortName} · Resume at {formatSeconds(lec.lastWatchedSeconds)}
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold truncate">{lec.title}</div>
+                      <div className="text-[11.5px] text-[var(--text-muted)]">
+                        {formatShortDate(lec.scheduledDate)}
                       </div>
                     </div>
+                    <span className="text-[11px] font-semibold text-[var(--tone-danger)] shrink-0">
+                      Live
+                    </span>
                   </button>
-                );
-              })
-            )}
-          </div>
-
-          <div className="pt-3 border-t border-[var(--border-hairline)] space-y-2">
-            <h3 className="text-sm font-bold">Upcoming Live Lectures</h3>
-            {upcomingLive.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] py-2">
-                No live-priority lectures queued right now. Clear a subject queue to prioritize upcoming live sessions.
-              </p>
-            ) : (
-              upcomingLive.map((lec) => (
-                <button
-                  key={lec.id}
-                  type="button"
-                  onClick={() => openLecturePlayer(lec.id)}
-                  className="w-full text-left p-2.5 rounded-xl bg-rose-500/8 border border-rose-500/20 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate">{lec.title}</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">
-                      {formatShortDate(lec.scheduledDate)}
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold text-rose-500 shrink-0">LIVE</span>
-                </button>
-              ))
+                ))}
+              </div>
             )}
           </div>
         </div>
 
         {/* Recently Opened PDFs */}
-        <div className="ss-card p-4 space-y-3">
+        <div className="ss-card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold">Recently Opened PDFs</h3>
+            <h3 className="font-display text-[15px] font-semibold">Recent PDFs</h3>
             <button
               type="button"
               onClick={() => navigate('pdfs')}
-              className="text-xs font-semibold text-blue-500 hover:underline"
+              className="text-xs font-semibold text-[var(--accent-text)] hover:underline"
             >
-              Library
+              Open Library
             </button>
           </div>
           {recentPdfs.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)] py-6 text-center">
-              Upload modules, DPPs, notes, or PYQs in PDF Library to see quick access here.
+            <p className="text-xs text-[var(--text-muted)] py-8 text-center">
+              Upload modules, DPPs, notes, or PYQs in PDF Library for quick access.
             </p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {recentPdfs.map((pdf) => (
                 <button
                   key={pdf.id}
                   type="button"
                   onClick={() => openPdfReader(pdf.id, pdf.lastReadPage)}
-                  className="w-full text-left p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center gap-3 hover:border-blue-500/40 transition"
+                  className="ss-row w-full text-left px-3 py-2.5 flex items-center gap-3"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
-                    <FileText size={16} />
+                  <div className="w-9 h-9 rounded-lg bg-[var(--surface-card)] border border-[var(--border-hairline)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
+                    <FileText size={15} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold truncate">{pdf.title}</div>
-                    <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                    <div className="text-[13px] font-semibold truncate">{pdf.title}</div>
+                    <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums">
                       Page {pdf.lastReadPage}
                       {pdf.totalPages ? ` / ${pdf.totalPages}` : ''} · {pdf.sourceType}
                     </div>
@@ -520,7 +529,7 @@ export const DashboardView: React.FC = () => {
             </div>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

@@ -667,7 +667,7 @@ export const YouTubePlayerView: React.FC = () => {
       <div
         className={`w-full h-8 rounded-full text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 px-3 ${
           lecture.status === 'COMPLETED'
-            ? 'bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158]'
+            ? 'bg-[#16A34A]/15 text-[#15803D] dark:text-[#4ADE80]'
             : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] border border-[var(--border-hairline)]'
         }`}
       >
@@ -748,7 +748,7 @@ export const YouTubePlayerView: React.FC = () => {
             </div>
           ) : (
             <div className="aspect-video w-full bg-black text-white flex flex-col items-center justify-center p-6 text-center gap-3">
-              <Play size={36} className="text-[#0A84FF]" />
+              <Play size={36} className="text-[#3B82F6]" />
               <div className="text-base font-bold">
                 {playerError
                   ? 'This video restricted embedded playback'
@@ -787,7 +787,7 @@ export const YouTubePlayerView: React.FC = () => {
                   value={Math.min(currentSec, effectiveDuration)}
                   onChange={(e) => handleSeekTo(Number(e.target.value))}
                   aria-label="Seek lecture progress"
-                  className="flex-1 accent-[#0A84FF] h-1.5 rounded-full cursor-pointer"
+                  className="flex-1 accent-[#3B82F6] h-1.5 rounded-full cursor-pointer"
                 />
                 <span className="text-[11px] font-medium tabular-nums text-white/60 min-w-[44px] text-right">
                   {formatSeconds(effectiveDuration)}
@@ -819,7 +819,7 @@ export const YouTubePlayerView: React.FC = () => {
                     type="button"
                     onClick={togglePlayPause}
                     aria-label={isPlaying ? 'Pause' : 'Play'}
-                    className="w-11 h-11 rounded-full bg-[#0A84FF] hover:bg-[#3399FF] text-white flex items-center justify-center shadow-lg transition active:scale-90"
+                    className="w-11 h-11 rounded-full bg-[#3B82F6] hover:bg-[#60A5FA] text-white flex items-center justify-center shadow-lg transition active:scale-90"
                   >
                     {isPlaying ? <Pause size={19} /> : <Play size={19} className="ml-0.5" />}
                   </button>
@@ -853,7 +853,7 @@ export const YouTubePlayerView: React.FC = () => {
             <div className="flex items-center gap-2 flex-wrap mb-1.5">
               <span
                 className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full text-white"
-                style={{ backgroundColor: subject?.color || '#0071E3' }}
+                style={{ backgroundColor: subject?.color || '#1D4ED8' }}
               >
                 {subject?.name || 'Subject'}
               </span>
@@ -861,12 +861,12 @@ export const YouTubePlayerView: React.FC = () => {
                 {chapter?.title || 'Chapter'} · Q#{lecture.queueOrder}
               </span>
               {localVideoUrl && (
-                <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] inline-flex items-center gap-1">
+                <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#16A34A]/15 text-[#15803D] dark:text-[#4ADE80] inline-flex items-center gap-1">
                   <HardDrive size={11} /> Offline File
                 </span>
               )}
               {lecture.isLivePriority && (
-                <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#FF3B30]/15 text-[#FF3B30]">
+                <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#DC2626]/15 text-[#DC2626]">
                   LIVE PRIORITY
                 </span>
               )}
@@ -932,7 +932,7 @@ export const YouTubePlayerView: React.FC = () => {
                 onClick={() => void handleSpeedChange(s)}
                 className={`h-8 rounded-full text-[11px] font-semibold tabular-nums transition w-full ${
                   speed === s
-                    ? 'bg-[#0071E3] text-white'
+                    ? 'bg-[#1D4ED8] text-white'
                     : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
                 }`}
               >
@@ -984,7 +984,7 @@ export const YouTubePlayerView: React.FC = () => {
       {linkedPractice && (
         <div className="ss-card p-4 space-y-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#0071E3]/12 text-[#0071E3] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/12 text-[#1D4ED8] flex items-center justify-center shrink-0">
               <FileText size={18} />
             </div>
             <div className="min-w-0">
@@ -1015,7 +1015,7 @@ export const YouTubePlayerView: React.FC = () => {
       {/* Full-width Timestamp Bookmarks */}
       <div className="ss-card p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <Bookmark size={16} className="text-[#0071E3]" />
+          <Bookmark size={16} className="text-[#1D4ED8]" />
           <h3 className="text-sm font-semibold">Timestamp Bookmarks</h3>
           <span className="text-xs text-[var(--text-muted)] ml-auto tabular-nums">
             {lectureBookmarks.length}
@@ -1061,7 +1061,7 @@ export const YouTubePlayerView: React.FC = () => {
                     onClick={() => handleSeekTo(bm.timestampSeconds || 0)}
                     className="text-left min-w-0 flex-1"
                   >
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0071E3] tabular-nums">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
                       <Play size={11} /> {formatSeconds(bm.timestampSeconds || 0)}
                     </div>
                     <div className="text-sm font-semibold truncate">{bm.title}</div>
@@ -1070,7 +1070,7 @@ export const YouTubePlayerView: React.FC = () => {
                     type="button"
                     onClick={() => void deleteBookmark(bm.id)}
                     aria-label="Delete bookmark"
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#FF3B30]"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#DC2626]"
                   >
                     <Trash2 size={15} />
                   </button>

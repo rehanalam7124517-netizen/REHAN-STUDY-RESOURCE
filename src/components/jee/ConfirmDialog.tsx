@@ -20,22 +20,22 @@ export const ConfirmDialog: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/35 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
     >
-      <div className="ss-glass-strong max-w-[340px] w-full rounded-[24px] border border-[var(--border-hairline)] shadow-2xl overflow-hidden text-center">
+      <div className="ss-card max-w-sm w-full overflow-hidden text-center shadow-2xl">
         <div className="p-6 space-y-2.5">
           <div
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center mx-auto ${
+            className={`w-11 h-11 rounded-xl flex items-center justify-center mx-auto ${
               confirmState.danger
-                ? 'bg-[#FF3B30]/12 text-[#FF3B30]'
-                : 'bg-[#0071E3]/12 text-[#0071E3]'
+                ? 'bg-[var(--tone-danger-soft)] text-[var(--tone-danger)]'
+                : 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
             }`}
           >
-            <AlertTriangle size={22} />
+            <AlertTriangle size={20} />
           </div>
-          <h3 className="text-[17px] font-bold tracking-tight text-[var(--text-primary)]">
+          <h3 className="font-display text-lg font-semibold tracking-tight text-[var(--text-primary)]">
             {confirmState.title}
           </h3>
           <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
@@ -48,7 +48,7 @@ export const ConfirmDialog: React.FC = () => {
             type="button"
             onClick={closeConfirm}
             disabled={busy}
-            className="h-12 text-[15px] font-medium text-[#0071E3] dark:text-[#0A84FF] hover:bg-black/5 dark:hover:bg-white/5 transition border-r border-[var(--border-hairline)]"
+            className="h-12 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] transition border-r border-[var(--border-hairline)]"
           >
             Cancel
           </button>
@@ -56,10 +56,8 @@ export const ConfirmDialog: React.FC = () => {
             type="button"
             onClick={handleConfirm}
             disabled={busy}
-            className={`h-12 text-[15px] font-semibold hover:bg-black/5 dark:hover:bg-white/5 transition disabled:opacity-50 ${
-              confirmState.danger
-                ? 'text-[#FF3B30]'
-                : 'text-[#0071E3] dark:text-[#0A84FF]'
+            className={`h-12 text-sm font-semibold hover:bg-[var(--surface-subtle)] transition disabled:opacity-50 ${
+              confirmState.danger ? 'text-[var(--tone-danger)]' : 'text-[var(--accent-text)]'
             }`}
           >
             {busy ? 'Working...' : confirmState.confirmLabel || 'Confirm'}
@@ -79,19 +77,19 @@ export const ToastContainer: React.FC = () => {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto ss-glass-strong rounded-full px-4 py-2.5 flex items-center gap-2.5 shadow-[0_10px_30px_rgba(0,0,0,0.14)] border border-[var(--border-hairline)]"
+          className="pointer-events-auto ss-glass-strong rounded-xl px-4 py-3 flex items-center gap-2.5 shadow-xl border border-[var(--border-hairline)]"
         >
-          {t.type === 'success' && <CheckCircle2 size={17} className="text-[#34C759] shrink-0" />}
-          {t.type === 'error' && <AlertCircle size={17} className="text-[#FF3B30] shrink-0" />}
-          {t.type === 'info' && <Info size={17} className="text-[#0071E3] dark:text-[#0A84FF] shrink-0" />}
-          <span className="text-[12.5px] font-semibold text-[var(--text-primary)] flex-1 leading-snug">
+          {t.type === 'success' && <CheckCircle2 size={17} className="text-[var(--tone-success)] shrink-0" />}
+          {t.type === 'error' && <AlertCircle size={17} className="text-[var(--tone-danger)] shrink-0" />}
+          {t.type === 'info' && <Info size={17} className="text-[var(--accent-text)] shrink-0" />}
+          <span className="text-xs font-semibold text-[var(--text-primary)] flex-1 leading-snug">
             {t.message}
           </span>
           <button
             type="button"
             onClick={() => dismissToast(t.id)}
             aria-label="Dismiss"
-            className="p-1 rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-subtle)]"
+            className="ss-icon-btn w-6 h-6 flex items-center justify-center shrink-0"
           >
             <X size={13} />
           </button>

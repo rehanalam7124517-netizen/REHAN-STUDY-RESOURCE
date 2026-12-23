@@ -79,37 +79,83 @@ jobs:
           VITE_APP_VERSION_NAME: ${{ steps.version.outputs.name }}
           VITE_APP_COMMIT_SHA: ${{ steps.version.outputs.sha }}
 
-      - name: Add Capacitor Android platform & native Google Auth
+      - name: Add Capacitor Android platform & configure google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
+          set +x
           npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7
           rm -rf android
           npx cap add android
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-            echo "Wrote android/app/google-services.json from GOOGLE_SERVICES_JSON secret."
-          elif [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
-            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
-            echo "Wrote android/app/google-services.json from GOOGLE_SERVICES_JSON_B64 secret."
-          fi
           node --input-type=module << 'EOF'
           import fs from 'node:fs';
-          const hasGoogleServices = fs.existsSync('android/app/google-services.json');
-          if (!hasGoogleServices && fs.existsSync('firebase-applet-config.json')) {
-            const cfg = JSON.parse(fs.readFileSync('firebase-applet-config.json', 'utf8'));
-            const stringsPath = 'android/app/src/main/res/values/strings.xml';
-            if (cfg.oAuthClientId && fs.existsSync(stringsPath)) {
-              let xml = fs.readFileSync(stringsPath, 'utf8');
-              if (!xml.includes('default_web_client_id')) {
-                xml = xml.replace(
-                  '</resources>',
-                  '    <string name="default_web_client_id" translatable="false">' + cfg.oAuthClientId + '</string>\n</resources>'
-                );
-                fs.writeFileSync(stringsPath, xml);
-                console.log('Added default_web_client_id to strings.xml from firebase-applet-config.json');
+
+          const targetPath = 'android/app/google-services.json';
+          const rawSecret = (process.env.GOOGLE_SERVICES_JSON || '').trim();
+          const b64Secret = (process.env.GOOGLE_SERVICES_JSON_B64 || '').trim();
+
+          const tryParseGoogleServices = (text) => {
+            try {
+              const parsed = JSON.parse(text);
+              if (parsed && typeof parsed === 'object' && parsed.project_info && Array.isArray(parsed.client)) {
+                return parsed;
+              }
+              return null;
+            } catch {
+              return null;
+            }
+          };
+
+          let resolvedJson = null;
+          let sourceLabel = 'none';
+
+          if (rawSecret) {
+            if (tryParseGoogleServices(rawSecret)) {
+              resolvedJson = rawSecret;
+              sourceLabel = 'GOOGLE_SERVICES_JSON (raw JSON)';
+            } else {
+              const cleaned = rawSecret.replace(/\s+/g, '');
+              const decoded = Buffer.from(cleaned, 'base64').toString('utf8').trim();
+              if (tryParseGoogleServices(decoded)) {
+                resolvedJson = decoded;
+                sourceLabel = 'GOOGLE_SERVICES_JSON (base64 decoded)';
+              } else {
+                console.error('ERROR: GOOGLE_SERVICES_JSON secret is set but could not be parsed as valid google-services.json (raw JSON or base64).');
+                process.exit(1);
+              }
+            }
+          } else if (b64Secret) {
+            const cleaned = b64Secret.replace(/\s+/g, '');
+            const decoded = Buffer.from(cleaned, 'base64').toString('utf8').trim();
+            if (tryParseGoogleServices(decoded)) {
+              resolvedJson = decoded;
+              sourceLabel = 'GOOGLE_SERVICES_JSON_B64 (base64 decoded)';
+            } else {
+              console.error('ERROR: GOOGLE_SERVICES_JSON_B64 secret is set but could not be decoded as valid google-services.json.');
+              process.exit(1);
+            }
+          }
+
+          if (resolvedJson) {
+            fs.writeFileSync(targetPath, resolvedJson + '\n', { mode: 0o600 });
+            console.log('Placed valid android/app/google-services.json from ' + sourceLabel + '.');
+          } else {
+            console.log('No GOOGLE_SERVICES_JSON secret configured; falling back to default_web_client_id from firebase-applet-config.json.');
+            if (fs.existsSync('firebase-applet-config.json')) {
+              const cfg = JSON.parse(fs.readFileSync('firebase-applet-config.json', 'utf8'));
+              const stringsPath = 'android/app/src/main/res/values/strings.xml';
+              if (cfg.oAuthClientId && fs.existsSync(stringsPath)) {
+                let xml = fs.readFileSync(stringsPath, 'utf8');
+                if (!xml.includes('default_web_client_id')) {
+                  xml = xml.replace(
+                    '</resources>',
+                    '    <string name="default_web_client_id" translatable="false">' + cfg.oAuthClientId + '</string>\n</resources>'
+                  );
+                  fs.writeFileSync(stringsPath, xml);
+                  console.log('Added default_web_client_id to strings.xml.');
+                }
               }
             }
           }
@@ -185,7 +231,7 @@ jobs:
           if (fs.existsSync(bgFile)) {
             fs.writeFileSync(
               bgFile,
-              '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0071E3</color>\n</resources>\n'
+              '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#1D4ED8</color>\n</resources>\n'
             );
           }
           EOF
@@ -193,54 +239,172 @@ jobs:
       - name: Sync web bundle to Android
         run: npx cap sync android
 
-      - name: Build Android APK (signed release if keystore secrets exist, else debug)
+      - name: Configure permanent release signing & build Android APK
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set +x
           chmod +x android/gradlew
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
-            echo "Persistent keystore secret detected — building signed release APK for seamless in-place updates."
-            echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
+          KEYSTORE_FILE="android/app/release.keystore"
+          USE_RELEASE_SIGNING="false"
+          SIGNING_STATUS="Debug signed (fallback)"
+          SIGNED_RELEASE="false"
+
+          # Case 1: Permanent signing keystore supplied via GitHub Secrets
+          if [ -n "$KEYSTORE_B64" ]; then
+            if [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ]; then
+              echo "ERROR: ANDROID_KEYSTORE_BASE64 is set, but ANDROID_KEYSTORE_PASSWORD or ANDROID_KEY_ALIAS is missing."
+              exit 1
+            fi
             KEY_PASS_VAL="${KEY_PASS:-$KEYSTORE_PASS}"
+            if [ ! -f "$KEYSTORE_FILE" ]; then
+              printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE"
+              chmod 600 "$KEYSTORE_FILE"
+              echo "Decoded permanent signing keystore from ANDROID_KEYSTORE_BASE64."
+            else
+              echo "Existing keystore found at $KEYSTORE_FILE — keeping it without replacing."
+            fi
+            # Validate keystore opens cleanly without exposing secrets
+            if ! keytool -list -keystore "$KEYSTORE_FILE" -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASS >/dev/null 2>&1; then
+              echo "ERROR: Failed to verify release keystore with the provided alias/password secrets."
+              exit 1
+            fi
+            USE_RELEASE_SIGNING="true"
+            SIGNED_RELEASE="true"
+            SIGNING_STATUS="Signed release (permanent GitHub Secret keystore)"
+
+          # Case 2: Existing keystore already present on disk (never overwrite)
+          elif [ -f "$KEYSTORE_FILE" ]; then
+            if [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ]; then
+              echo "ERROR: Existing keystore found at $KEYSTORE_FILE, but ANDROID_KEYSTORE_PASSWORD or ANDROID_KEY_ALIAS is missing."
+              exit 1
+            fi
+            KEY_PASS_VAL="${KEY_PASS:-$KEYSTORE_PASS}"
+            USE_RELEASE_SIGNING="true"
+            SIGNED_RELEASE="true"
+            SIGNING_STATUS="Signed release (existing keystore preserved)"
+            echo "Using existing keystore at $KEYSTORE_FILE without replacing it."
+
+          # Case 3: No keystore exists anywhere — generate one safely without replacing any existing file
+          else
+            KEYSTORE_FILE="$RUNNER_TEMP/studysync-generated-release.keystore"
+            if [ ! -f "$KEYSTORE_FILE" ]; then
+              export GEN_PASS="${KEYSTORE_PASS:-$(openssl rand -hex 24)}"
+              export GEN_KEY_PASS="${KEY_PASS:-$GEN_PASS}"
+              GEN_ALIAS="${KEY_ALIAS:-studysync-release}"
+              keytool -genkeypair -v \
+                -keystore "$KEYSTORE_FILE" \
+                -storetype PKCS12 \
+                -alias "$GEN_ALIAS" \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=StudySync Duo, OU=Mobile, O=StudySync, L=India, S=India, C=IN" \
+                -storepass:env GEN_PASS \
+                -keypass:env GEN_KEY_PASS >/dev/null 2>&1
+              chmod 600 "$KEYSTORE_FILE"
+              export KEYSTORE_PASS="$GEN_PASS"
+              export KEY_PASS_VAL="$GEN_KEY_PASS"
+              export KEY_ALIAS="$GEN_ALIAS"
+              unset GEN_PASS GEN_KEY_PASS
+              USE_RELEASE_SIGNING="true"
+              SIGNED_RELEASE="false"
+              SIGNING_STATUS="Signed release (ephemeral keystore — configure ANDROID_KEYSTORE_* secrets for permanent signing)"
+              echo "No existing keystore found; generated a temporary release keystore for this build (never overwrites existing keystores)."
+            fi
+          fi
+
+          if [ "$USE_RELEASE_SIGNING" = "true" ]; then
+            export RELEASE_KEYSTORE_PATH="$(cd "$(dirname "$KEYSTORE_FILE")" && pwd)/$(basename "$KEYSTORE_FILE")"
+            export KEY_PASS_VAL="${KEY_PASS_VAL:-$KEYSTORE_PASS}"
             node --input-type=module << 'EOF'
           import fs from 'node:fs';
           const gradlePath = 'android/app/build.gradle';
           let content = fs.readFileSync(gradlePath, 'utf8');
-          const signingBlock = [
-            '    signingConfigs {',
-            '        release {',
-            '            storeFile file("release.keystore")',
-            '            storePassword System.getenv("KEYSTORE_PASS")',
-            '            keyAlias System.getenv("KEY_ALIAS")',
-            '            keyPassword System.getenv("KEY_PASS_VAL")',
-            '        }',
-            '    }',
-          ].join('\n');
-          content = content.replace(/buildTypes\s*\{/, signingBlock + '\n    buildTypes {');
-          content = content.replace(/release\s*\{/, 'release {\n            signingConfig signingConfigs.release');
+          if (!/signingConfigs\s*\{/.test(content)) {
+            const signingBlock = [
+              '    signingConfigs {',
+              '        release {',
+              '            storeFile file(System.getenv("RELEASE_KEYSTORE_PATH"))',
+              '            storePassword System.getenv("KEYSTORE_PASS")',
+              '            keyAlias System.getenv("KEY_ALIAS")',
+              '            keyPassword System.getenv("KEY_PASS_VAL")',
+              '        }',
+              '    }',
+            ].join('\n');
+            content = content.replace(/buildTypes\s*\{/, signingBlock + '\n    buildTypes {');
+          }
+          if (!/signingConfig\s+signingConfigs\.release/.test(content)) {
+            content = content.replace(
+              /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+              '$1\n            signingConfig signingConfigs.release'
+            );
+          }
           fs.writeFileSync(gradlePath, content);
+          console.log('Configured Android release signingConfig in android/app/build.gradle.');
           EOF
-            (cd android && KEY_PASS_VAL="$KEY_PASS_VAL" ./gradlew assembleRelease --no-daemon)
+            (
+              cd android && \
+              RELEASE_KEYSTORE_PATH="$RELEASE_KEYSTORE_PATH" \
+              KEYSTORE_PASS="$KEYSTORE_PASS" \
+              KEY_ALIAS="$KEY_ALIAS" \
+              KEY_PASS_VAL="$KEY_PASS_VAL" \
+              ./gradlew assembleRelease --no-daemon
+            )
             cp android/app/build/outputs/apk/release/app-release.apk ./StudySync-Duo.apk
-            SHA1=$(keytool -list -v -keystore android/app/release.keystore -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -m1 "SHA1:" | awk '{print $2}' || true)
-            echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
           else
-            echo "No persistent keystore secrets configured — building debug APK."
             (cd android && ./gradlew assembleDebug --no-daemon)
             cp android/app/build/outputs/apk/debug/app-debug.apk ./StudySync-Duo.apk
-            SHA1=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android 2>/dev/null | grep -m1 "SHA1:" | awk '{print $2}' || true)
-            echo "SIGNED_RELEASE=false" >> "$GITHUB_ENV"
           fi
+
+          # Verify actual APK signature and extract exact SHA-1 fingerprint from the built APK certificate
+          format_sha1() {
+            local raw
+            raw="$(echo "$1" | tr -cd '[:xdigit:]' | tr '[:lower:]' '[:upper:]')"
+            if [ "${#raw}" -eq 40 ]; then
+              echo "$raw" | sed 's/\(..\)/\1:/g; s/:$//'
+            fi
+          }
+
+          SHA1=""
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n1 || true)"
+          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+            APK_SHA1_RAW="$("$APKSIGNER" verify --print-certs ./StudySync-Duo.apk 2>/dev/null | grep -iE 'SHA-1 digest:' | head -n1 | awk -F':' '{print $2}' || true)"
+            SHA1="$(format_sha1 "$APK_SHA1_RAW")"
+          fi
+
+          if [ -z "$SHA1" ]; then
+            CERT_SHA1_RAW="$(keytool -printcert -jarfile ./StudySync-Duo.apk 2>/dev/null | grep -iE 'SHA1:' | head -n1 | sed -E 's/.*SHA1:[[:space:]]*//i' || true)"
+            SHA1="$(format_sha1 "$CERT_SHA1_RAW")"
+          fi
+
+          if [ -z "$SHA1" ] && [ -n "${RELEASE_KEYSTORE_PATH:-}" ] && [ -f "$RELEASE_KEYSTORE_PATH" ]; then
+            KS_SHA1_RAW="$(keytool -list -v -keystore "$RELEASE_KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASS 2>/dev/null | grep -iE 'SHA1:' | head -n1 | sed -E 's/.*SHA1:[[:space:]]*//i' || true)"
+            SHA1="$(format_sha1 "$KS_SHA1_RAW")"
+          fi
+
+          GOOGLE_SERVICES_PRESENT="$( [ -f android/app/google-services.json ] && echo yes || echo no )"
+
+          echo "SIGNED_RELEASE=$SIGNED_RELEASE" >> "$GITHUB_ENV"
+          echo "SIGNING_STATUS=$SIGNING_STATUS" >> "$GITHUB_ENV"
+          echo "APK_SHA1=${SHA1:-unavailable}" >> "$GITHUB_ENV"
+          echo "GOOGLE_SERVICES_PRESENT=$GOOGLE_SERVICES_PRESENT" >> "$GITHUB_ENV"
+
           {
             echo "### Android APK Signing Info"
             echo "- Package Name: \`com.studysyncduo.app\`"
             echo "- SHA-1 Fingerprint: \`${SHA1:-unavailable}\`"
-            echo "- google-services.json present: \`$([ -f android/app/google-services.json ] && echo yes || echo no)\`"
+            echo "- google-services.json present: \`${GOOGLE_SERVICES_PRESENT}\`"
+            echo "- APK Signing Status: \`${SIGNING_STATUS}\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Package Name: com.studysyncduo.app"
           echo "APK SHA-1: ${SHA1:-unavailable}"
+          echo "google-services.json present: ${GOOGLE_SERVICES_PRESENT}"
+          echo "APK Signing Status: ${SIGNING_STATUS}"
           ls -lh ./StudySync-Duo.apk
 
       - name: Generate version metadata
@@ -261,6 +425,7 @@ jobs:
             publishedAt: process.env.PUBLISHED_AT || new Date().toISOString(),
             sizeBytes: Number(process.env.SIZE_BYTES || 0),
             signedRelease: process.env.SIGNED_RELEASE === 'true',
+            signingStatus: process.env.SIGNING_STATUS || '',
             downloadUrl: 'https://github.com/' + process.env.REPO_NAME + '/releases/download/latest-apk/StudySync-Duo.apk',
             releaseUrl: 'https://github.com/' + process.env.REPO_NAME + '/releases/tag/latest-apk',
           };
@@ -269,8 +434,8 @@ jobs:
             'Automatically built Android APK (**v' + meta.versionName + '**, commit `' + meta.commitSha + '`).',
             '',
             meta.signedRelease
-              ? 'Signed with your persistent release keystore — installs directly over previous versions without losing data.'
-              : 'Debug-signed build. For seamless in-place updates without uninstalling, add optional signing secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) in GitHub repo Settings -> Secrets.',
+              ? 'Signed with your permanent release keystore — installs directly over previous versions without losing data.'
+              : 'Built without permanent keystore secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). Add them in GitHub repo Settings -> Secrets for permanent SHA-1 and seamless in-place updates.',
             '',
             '<!--VERSION:' + JSON.stringify(meta) + '-->',
           ].join('\n');

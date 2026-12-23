@@ -26,8 +26,8 @@ const AnalyticsView = lazy(() =>
 );
 
 const LazyFallback: React.FC = () => (
-  <div className="flex items-center justify-center py-16 text-[var(--text-muted)]">
-    <Loader2 size={22} className="animate-spin text-[#0071E3]" />
+  <div className="flex items-center justify-center py-20 text-[var(--text-muted)]">
+    <Loader2 size={22} className="animate-spin text-[var(--accent-primary)]" />
   </div>
 );
 
@@ -45,9 +45,19 @@ const WorkspaceRouter: React.FC = () => {
 
   if (!authReady || loadingData) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-        <Loader2 size={28} className="animate-spin text-blue-500" />
-        <p className="text-sm font-medium text-[var(--text-muted)]">Loading StudySync Duo...</p>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+        <img
+          src="./apple-touch-icon.png"
+          alt="StudySync Duo"
+          className="w-12 h-12 rounded-2xl border border-[var(--border-hairline)] shadow-sm"
+        />
+        <div className="text-center space-y-1">
+          <p className="font-display text-base font-semibold tracking-tight">StudySync Duo</p>
+          <p className="text-xs text-[var(--text-muted)] inline-flex items-center gap-2">
+            <Loader2 size={13} className="animate-spin text-[var(--accent-primary)]" />
+            Preparing your workspace...
+          </p>
+        </div>
       </div>
     );
   }

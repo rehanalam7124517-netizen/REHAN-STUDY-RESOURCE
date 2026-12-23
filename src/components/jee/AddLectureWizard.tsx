@@ -232,53 +232,53 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
       />
 
       {/* Top Bar */}
-      <header className="h-14 px-4 border-b border-[var(--border-hairline)] ss-glass flex items-center justify-between shrink-0 safe-top">
-        <div className="flex items-center gap-2 min-w-0">
+      <header className="h-14 px-4 sm:px-6 border-b border-[var(--border-hairline)] ss-glass flex items-center justify-between shrink-0 safe-top">
+        <div className="flex items-center gap-3 min-w-0 max-w-3xl mx-auto w-full">
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-              className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--surface-subtle)]"
+              className="ss-icon-btn w-9 h-9 bg-[var(--surface-subtle)] flex items-center justify-center shrink-0"
               aria-label="Back"
             >
-              <ArrowLeft size={18} />
+              <ArrowLeft size={17} />
             </button>
           ) : (
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--surface-subtle)]"
+              className="ss-icon-btn w-9 h-9 bg-[var(--surface-subtle)] flex items-center justify-center shrink-0"
               aria-label="Close"
             >
-              <X size={18} />
+              <X size={17} />
             </button>
           )}
-          <div className="min-w-0">
-            <h2 className="text-[16px] font-bold truncate">Add New Lecture</h2>
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Step {step} of 3 · {step === 1 ? 'Lecture Details' : step === 2 ? 'Video Link / Offline' : 'Subject & Strategy'}
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-base font-semibold truncate">Add New Lecture</h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Step {step} of 3 · {step === 1 ? 'Lecture Details' : step === 2 ? 'Video Source' : 'Subject & Strategy'}
             </p>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-xs font-semibold text-[var(--accent-text)] px-2.5 h-8 rounded-lg hover:bg-[var(--accent-soft)] transition"
+          >
+            Cancel
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-xs font-semibold text-[#0071E3] dark:text-[#0A84FF] px-2"
-        >
-          Cancel
-        </button>
       </header>
 
       {/* Progress Bar */}
       <div className="h-1 w-full bg-[var(--surface-subtle)] shrink-0">
         <div
-          className="h-full bg-[#0071E3] dark:bg-[#0A84FF] transition-all duration-300"
+          className="h-full bg-[var(--accent-primary)] transition-all duration-300"
           style={{ width: `${(step / 3) * 100}%` }}
         />
       </div>
 
-      {/* Full-width Scrollable Body */}
-      <div className="flex-1 overflow-y-auto px-4 py-5 pb-32 w-full space-y-4">
+      {/* Centered Scrollable Body */}
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 pb-32 w-full max-w-3xl mx-auto space-y-4">
         {step === 1 && (
           <div className="space-y-4">
             <div className="ss-card p-4 space-y-4">
@@ -357,7 +357,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                   type="checkbox"
                   checked={createPractice}
                   onChange={(e) => setCreatePractice(e.target.checked)}
-                  className="w-5 h-5 accent-[#0071E3]"
+                  className="w-5 h-5 accent-[var(--accent-primary)]"
                 />
               </label>
               {createPractice && (
@@ -376,7 +376,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
         {step === 2 && (
           <div className="space-y-4">
             {/* Source Type Segmented Control */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
+            <div className="ss-segment grid grid-cols-3 gap-1">
               {[
                 { id: 'YOUTUBE', label: 'YouTube', icon: Youtube },
                 { id: 'DIRECT_URL', label: 'Video URL', icon: Link2 },
@@ -392,10 +392,8 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                       setVideoMode(item.id as typeof videoMode);
                       setDownloadNote(null);
                     }}
-                    className={`w-full h-9 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
-                      active
-                        ? 'bg-[var(--surface-card)] text-[#0071E3] dark:text-[#0A84FF] shadow-sm'
-                        : 'text-[var(--text-muted)]'
+                    className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+                      active ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
                     }`}
                   >
                     <Icon size={15} /> {item.label}
@@ -480,7 +478,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
 
             {videoMode === 'LOCAL_VIDEO' && (
               <div className="ss-card p-5 space-y-4 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-[#0071E3]/12 text-[#0071E3] flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center mx-auto">
                   <Video size={24} />
                 </div>
                 <div>
@@ -520,35 +518,33 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                     key={m.subject.id}
                     type="button"
                     onClick={() => setSubjectId(m.subject.id)}
-                    className={`w-full text-left ss-card p-4 transition active:scale-[0.99] border-2 ${
+                    className={`w-full text-left ss-card p-4 transition active:scale-[0.99] border ${
                       selected
-                        ? 'border-[#0071E3] dark:border-[#0A84FF] bg-[#0071E3]/[0.04]'
-                        : 'border-transparent'
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)]'
+                        : 'border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className="w-3 h-3 rounded-full shrink-0"
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
                           style={{ backgroundColor: m.subject.color }}
                         />
-                        <span className="text-[15px] font-bold truncate">{m.subject.name}</span>
+                        <span className="text-[15px] font-semibold truncate">{m.subject.name}</span>
                       </div>
                       {selected && (
-                        <CheckCircle2 size={20} className="text-[#0071E3] dark:text-[#0A84FF] shrink-0" />
+                        <CheckCircle2 size={19} className="text-[var(--accent-text)] shrink-0" />
                       )}
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                       <span
-                        className={`font-bold px-2.5 py-0.5 rounded-full ${
-                          isLive
-                            ? 'bg-[#34C759]/14 text-[#248A3D] dark:text-[#30D158]'
-                            : 'bg-[#FF9500]/14 text-[#CC7700] dark:text-[#FF9F0A]'
+                        className={`font-semibold ${
+                          isLive ? 'text-[var(--tone-success)]' : 'text-[var(--tone-warning)]'
                         }`}
                       >
                         {isLive
-                          ? 'LIVE PRIORITY'
-                          : `BACKLOG QUEUE #${m.pendingLectures + 1}`}
+                          ? 'Live Priority'
+                          : `Backlog Queue #${m.pendingLectures + 1}`}
                       </span>
                       <span className="text-[var(--text-muted)] tabular-nums">
                         {m.pendingLectures} pending now
@@ -567,46 +563,48 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
         )}
       </div>
 
-      {/* Full-width Sticky Bottom Action Bar */}
+      {/* Sticky Bottom Action Bar */}
       <div className="fixed bottom-0 inset-x-0 p-4 pb-6 ss-glass-strong border-t border-[var(--border-hairline)] safe-bottom">
-        {step === 1 && (
-          <button
-            type="button"
-            onClick={handleStep1Next}
-            className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
-          >
-            Next: Add Video Link <ArrowRight size={15} />
-          </button>
-        )}
-        {step === 2 && (
-          <button
-            type="button"
-            onClick={handleStep2Next}
-            className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
-          >
-            Next: Choose Subject &amp; Strategy <ArrowRight size={15} />
-          </button>
-        )}
-        {step === 3 && (
-          <div className="grid grid-cols-2 gap-2">
+        <div className="max-w-3xl mx-auto">
+          {step === 1 && (
             <button
               type="button"
-              disabled={saving}
-              onClick={() => void handleSave(false)}
-              className="ss-btn-secondary w-full h-9 text-xs"
+              onClick={handleStep1Next}
+              className="ss-btn-primary w-full h-10 text-xs inline-flex items-center justify-center gap-1.5"
             >
-              {saving ? 'Saving...' : 'Save to Queue'}
+              Next: Add Video Source <ArrowRight size={15} />
             </button>
+          )}
+          {step === 2 && (
             <button
               type="button"
-              disabled={saving}
-              onClick={() => void handleSave(true)}
-              className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
+              onClick={handleStep2Next}
+              className="ss-btn-primary w-full h-10 text-xs inline-flex items-center justify-center gap-1.5"
             >
-              {saving ? 'Saving...' : 'Save & Play Now'}
+              Next: Choose Subject &amp; Strategy <ArrowRight size={15} />
             </button>
-          </div>
-        )}
+          )}
+          {step === 3 && (
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSave(false)}
+                className="ss-btn-secondary w-full h-10 text-xs"
+              >
+                {saving ? 'Saving...' : 'Save to Queue'}
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSave(true)}
+                className="ss-btn-primary w-full h-10 text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                {saving ? 'Saving...' : 'Save & Play Now'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
