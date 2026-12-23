@@ -33,6 +33,9 @@ jobs:
         run: npm run build
         env:
           VITE_BASE_PATH: './'
+          VITE_APP_VERSION_CODE: ${{ github.run_number }}
+          VITE_APP_VERSION_NAME: 1.0.${{ github.run_number }}
+          VITE_APP_COMMIT_SHA: ${{ github.sha }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -18,6 +18,12 @@ import {
 import { useApp } from '../../context/AppContext';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import {
+  checkForAppUpdate,
+  formatFileSizeMb,
+  getInstalledAppVersion,
+  type RemoteApkRelease,
+} from '../../services/appUpdater';
+import {
   exportWorkspaceJson,
   importWorkspaceJson,
   initializeBacklogBundle,
@@ -33,8 +39,10 @@ export const SettingsView: React.FC = () => {
     syncState,
     theme,
     toggleTheme,
-    signInWithGoogle,
     signOutUser,
+    openAuthModal,
+    resendVerificationEmail,
+    refreshAuthUser,
     syncNow,
     requestConfirm,
     toast,
@@ -50,9 +58,37 @@ export const SettingsView: React.FC = () => {
   const [notifications, setNotifications] = useState(settings?.notificationsEnabled ?? false);
   const [sundayReminder, setSundayReminder] = useState(settings?.sundayReminderEnabled ?? true);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [latestRelease, setLatestRelease] = useState<RemoteApkRelease | null>(null);
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement | null>(null);
+  const installedVersion = getInstalledAppVersion();
 
   const liveUrl = typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '';
+
+  const handleCheckUpdate = async () => {
+    setCheckingUpdate(true);
+    setUpdateMessage(null);
+    const result = await checkForAppUpdate();
+    setCheckingUpdate(false);
+    if (result.error) {
+      setUpdateMessage(result.error);
+      toast(result.error, 'info');
+      return;
+    }
+    setLatestRelease(result.latest);
+    if (result.hasUpdate && result.latest) {
+      setUpdateMessage(`New APK available: v${result.latest.versionName}`);
+      toast(`Update available: v${result.latest.versionName}`, 'success');
+    } else if (result.latest) {
+      setUpdateMessage(
+        installedVersion.versionCode > 0
+          ? `Up to date (v${installedVersion.versionName})`
+          : `Latest APK ready: v${result.latest.versionName}`
+      );
+      toast('Checked latest APK release.', 'info');
+    }
+  };
 
   const handleSavePrefs = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,13 +211,49 @@ export const SettingsView: React.FC = () => {
           </div>
 
           <div className="p-5 space-y-3 bg-[var(--surface-subtle)]/40">
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <Smartphone size={15} className="text-[#0071E3] dark:text-[#0A84FF]" />
-              <span>Android APK (GitHub Actions / PWABuilder)</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold">
+                <Smartphone size={15} className="text-[#0071E3] dark:text-[#0A84FF]" />
+                <span>Android APK Auto-Update</span>
+              </div>
+              <span className="text-[11px] font-semibold tabular-nums text-[var(--text-muted)]">
+                v{installedVersion.versionName}
+                {installedVersion.commitSha ? ` (${installedVersion.commitSha})` : ''}
+              </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Every push builds a standalone <code className="font-mono">StudySync-Duo.apk</code> automatically via GitHub Actions — download it straight from your repo&apos;s <strong>Releases</strong> or <strong>Actions → Build Android APK</strong> tab. You can also copy the live URL for PWABuilder below.
+              Every push automatically builds a new <code className="font-mono">StudySync-Duo.apk</code> via GitHub Actions and notifies the installed app inside the home screen.
+              {updateMessage ? (
+                <span className="block mt-1.5 font-semibold text-[var(--text-primary)]">
+                  {updateMessage}
+                </span>
+              ) : null}
             </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={checkingUpdate}
+                onClick={() => void handleCheckUpdate()}
+                className="ss-btn-primary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <RefreshCw size={13} className={checkingUpdate ? 'animate-spin' : ''} />
+                {checkingUpdate ? 'Checking...' : 'Check Update'}
+              </button>
+              <a
+                href={
+                  latestRelease?.downloadUrl ||
+                  'https://github.com/rehanalam7124517-netizen/REHAN-STUDY-RESOURCE/releases/download/latest-apk/StudySync-Duo.apk'
+                }
+                download="StudySync-Duo.apk"
+                rel="noreferrer"
+                className="ss-btn-secondary w-full px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <Download size={13} />
+                {latestRelease?.sizeBytes
+                  ? `APK (${formatFileSizeMb(latestRelease.sizeBytes)})`
+                  : 'Download APK'}
+              </a>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -246,13 +318,36 @@ export const SettingsView: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  onClick={() => void signInWithGoogle()}
+                  onClick={openAuthModal}
                   className="col-span-2 ss-btn-primary w-full px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
                 >
-                  <LogIn size={15} /> Sign in with Google
+                  <LogIn size={15} /> Sign In / Create Account
                 </button>
               )}
             </div>
+            {user && !user.emailVerified && (
+              <div className="w-full p-3 rounded-2xl bg-[#FF9500]/12 border border-[#FF9500]/25 space-y-2">
+                <p className="text-[11.5px] text-[var(--text-primary)] leading-snug">
+                  Verify your email address (<strong>{user.email}</strong>) to activate cloud sync across devices.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void resendVerificationEmail()}
+                    className="ss-btn-secondary w-full h-9 text-xs"
+                  >
+                    Resend Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void refreshAuthUser()}
+                    className="ss-btn-primary w-full h-9 text-xs"
+                  >
+                    I&apos;ve Verified
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="px-5 py-3.5 text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-x-3 gap-y-1">

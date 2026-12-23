@@ -9,6 +9,11 @@ const basePath = process.env.VITE_BASE_PATH || './';
 export default defineConfig(() => {
   return {
     base: basePath,
+    define: {
+      __APP_VERSION_CODE__: JSON.stringify(Number(process.env.VITE_APP_VERSION_CODE || 0)),
+      __APP_VERSION_NAME__: JSON.stringify(process.env.VITE_APP_VERSION_NAME || '1.0.0'),
+      __APP_COMMIT_SHA__: JSON.stringify((process.env.VITE_APP_COMMIT_SHA || '').slice(0, 7)),
+    },
     plugins: [
       react(),
       tailwindcss(),

@@ -26,6 +26,8 @@ import {
 import { useApp } from '../../context/AppContext';
 import type { NavSection } from '../../types/jee';
 import { OfflinePill, PWAInstallButton } from './PWAInstallButton';
+import { AppUpdateBanner } from './AppUpdateBanner';
+import { AuthModal } from './AuthModal';
 
 export const NAV_ITEMS: {
   id: NavSection;
@@ -56,7 +58,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     theme,
     toggleTheme,
     user,
-    signInWithGoogle,
+    openAuthModal,
     signOutUser,
     syncNow,
     snapshot,
@@ -165,6 +167,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         className="flex-1 px-4 sm:px-6 pt-4 pb-32 w-full min-w-0 ss-page-enter"
         key={activeSection}
       >
+        <AppUpdateBanner />
         {children}
       </main>
 
@@ -308,18 +311,19 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <button
                   type="button"
                   onClick={() => {
-                    void signInWithGoogle();
+                    openAuthModal();
                     setSheetOpen(false);
                   }}
-                  className="w-full ss-btn-primary h-12 text-sm inline-flex items-center justify-center gap-2"
+                  className="w-full ss-btn-primary h-9 text-xs inline-flex items-center justify-center gap-2"
                 >
-                  <LogIn size={16} /> Sign in with Google
+                  <LogIn size={15} /> Sign In / Create Account
                 </button>
               )}
             </div>
           </div>
         </div>
       )}
+      <AuthModal />
     </div>
   );
 };

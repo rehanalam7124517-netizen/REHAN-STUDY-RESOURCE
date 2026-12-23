@@ -1,5 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  reload,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+  type User,
+} from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured, testConnection } from '../firebase';
 import {
   adoptLocalDataForUid,
@@ -72,6 +83,7 @@ interface AppContextValue {
   activePracticeSetId: string | null;
   addLectureWizardOpen: boolean;
   addLectureDefaultSubject: string | undefined;
+  authModalOpen: boolean;
   toasts: ToastItem[];
   confirmState: ConfirmOptions | null;
   navigate: (section: NavSection) => void;
@@ -81,8 +93,15 @@ interface AppContextValue {
   closePdfReader: () => void;
   openAddLectureWizard: (defaultSubjectId?: string) => void;
   closeAddLectureWizard: () => void;
+  openAuthModal: () => void;
+  closeAuthModal: () => void;
   toggleTheme: () => void;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: () => Promise<boolean>;
+  signInWithEmail: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  signUpWithEmail: (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  sendPasswordReset: (email: string) => Promise<{ ok: boolean; error?: string }>;
+  resendVerificationEmail: () => Promise<void>;
+  refreshAuthUser: () => Promise<boolean>;
   signOutUser: () => Promise<void>;
   syncNow: () => Promise<void>;
   refreshData: () => Promise<void>;
@@ -133,6 +152,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activePracticeSetId, setActivePracticeSetId] = useState<string | null>(null);
   const [addLectureWizardOpen, setAddLectureWizardOpen] = useState(false);
   const [addLectureDefaultSubject, setAddLectureDefaultSubject] = useState<string | undefined>(undefined);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
 
@@ -225,7 +245,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setUser(nextUser);
       setAuthReady(true);
       window.clearTimeout(safetyTimer);
-      if (nextUser) {
+      if (nextUser && nextUser.emailVerified) {
         try {
           await adoptLocalDataForUid(nextUser.uid);
           const now = new Date().toISOString();
@@ -262,40 +282,159 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
-  const signInWithGoogle = useCallback(async () => {
+  const mapAuthError = (err: unknown): string => {
+    const code = (err as { code?: string })?.code || '';
+    const msg = err instanceof Error ? err.message : 'Authentication failed.';
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+      return 'Incorrect email or password.';
+    }
+    if (code === 'auth/email-already-in-use') {
+      return 'An account already exists with this email. Try Sign In instead.';
+    }
+    if (code === 'auth/weak-password') {
+      return 'Password must be at least 6 characters.';
+    }
+    if (code === 'auth/invalid-email') {
+      return 'Enter a valid email address.';
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return 'Enable Email/Password in Firebase Console → Authentication → Sign-in method.';
+    }
+    if (code === 'auth/too-many-requests') {
+      return 'Too many attempts. Wait a minute and try again.';
+    }
+    if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+      return `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`;
+    }
+    if (
+      code === 'auth/operation-not-supported-in-this-environment' ||
+      msg.includes('operation-not-supported-in-this-environment') ||
+      code === 'auth/popup-blocked'
+    ) {
+      return 'Google popup login is blocked inside Android WebView. Please use Email & Password login here.';
+    }
+    return msg;
+  };
+
+  const signInWithGoogle = useCallback(async (): Promise<boolean> => {
     if (!auth) {
       toast('Firebase Auth is not configured.', 'error');
-      return;
+      return false;
     }
     try {
       await signInWithPopup(auth, googleProvider);
+      setAuthModalOpen(false);
       toast('Signed in with Google. Cloud sync active.', 'success');
+      return true;
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
-      const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
+      const msg = err instanceof Error ? err.message : '';
       if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
-        return;
+        return false;
       }
-      if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
-        toast(
-          `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`,
-          'error'
-        );
-        return;
-      }
-      if (
-        code === 'auth/operation-not-supported-in-this-environment' ||
-        msg.includes('operation-not-supported-in-this-environment')
-      ) {
-        toast(
-          'Google popup sign-in is not supported in this WebView. Your study data continues saving offline.',
-          'info'
-        );
-        return;
-      }
-      toast(`Sign-in failed: ${msg}`, 'error');
+      toast(mapAuthError(err), 'error');
+      return false;
     }
   }, [toast]);
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!auth) return { ok: false, error: 'Firebase Auth is not configured.' };
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+        setAuthModalOpen(false);
+        if (cred.user.emailVerified) {
+          toast('Signed in! Cloud sync is active.', 'success');
+        } else {
+          toast('Signed in. Verify your email from Settings to enable cloud sync.', 'info');
+        }
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: mapAuthError(err) };
+      }
+    },
+    [toast]
+  );
+
+  const signUpWithEmail = useCallback(
+    async (name: string, email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!auth) return { ok: false, error: 'Firebase Auth is not configured.' };
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        if (name.trim()) {
+          await updateProfile(cred.user, { displayName: name.trim().slice(0, 80) });
+        }
+        try {
+          await sendEmailVerification(cred.user);
+        } catch {
+          // User can resend from Settings if rate-limited
+        }
+        setUser({ ...cred.user } as User);
+        setAuthModalOpen(false);
+        toast('Account created! Check your email to verify for cloud sync.', 'success');
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: mapAuthError(err) };
+      }
+    },
+    [toast]
+  );
+
+  const sendPasswordReset = useCallback(async (email: string): Promise<{ ok: boolean; error?: string }> => {
+    if (!auth) return { ok: false, error: 'Firebase Auth is not configured.' };
+    if (!email.trim()) return { ok: false, error: 'Enter your email address first.' };
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: mapAuthError(err) };
+    }
+  }, []);
+
+  const resendVerificationEmail = useCallback(async () => {
+    if (!auth?.currentUser) return;
+    try {
+      await sendEmailVerification(auth.currentUser);
+      toast('Verification email sent. Check your inbox/spam folder.', 'success');
+    } catch (err) {
+      toast(mapAuthError(err), 'error');
+    }
+  }, [toast]);
+
+  const refreshAuthUser = useCallback(async (): Promise<boolean> => {
+    if (!auth?.currentUser) return false;
+    try {
+      await reload(auth.currentUser);
+      await auth.currentUser.getIdToken(true);
+      const updated = auth.currentUser;
+      setUser({ ...updated } as User);
+      if (updated.emailVerified) {
+        await adoptLocalDataForUid(updated.uid);
+        const now = new Date().toISOString();
+        await upsertUserProfile({
+          id: updated.uid,
+          ownerId: updated.uid,
+          uid: updated.uid,
+          displayName: updated.displayName || 'JEE Aspirant',
+          email: updated.email || undefined,
+          photoURL: updated.photoURL || undefined,
+          targetExamYear: 2028,
+          examName: 'JEE 2028',
+          createdAt: now,
+          updatedAt: now,
+        });
+        await flushSyncQueue();
+        await pullFromCloud(() => void refreshData());
+        toast('Email verified! Cloud sync is now active.', 'success');
+        return true;
+      }
+      toast('Email is not verified yet. Open the link from your inbox.', 'info');
+      return false;
+    } catch (err) {
+      toast(mapAuthError(err), 'error');
+      return false;
+    }
+  }, [refreshData, toast]);
 
   const signOutUser = useCallback(async () => {
     if (!auth) return;
@@ -305,7 +444,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const syncNow = useCallback(async () => {
     if (!auth?.currentUser) {
-      toast('Sign in with Google to sync to the cloud.', 'info');
+      toast('Sign in to sync to the cloud.', 'info');
+      setAuthModalOpen(true);
+      return;
+    }
+    if (!auth.currentUser.emailVerified) {
+      toast('Verify your email first to enable cloud sync.', 'info');
       return;
     }
     await flushSyncQueue();
@@ -372,6 +516,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     activePracticeSetId,
     addLectureWizardOpen,
     addLectureDefaultSubject,
+    authModalOpen,
     toasts,
     confirmState,
     navigate,
@@ -381,8 +526,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     closePdfReader,
     openAddLectureWizard,
     closeAddLectureWizard,
+    openAuthModal: () => setAuthModalOpen(true),
+    closeAuthModal: () => setAuthModalOpen(false),
     toggleTheme,
     signInWithGoogle,
+    signInWithEmail,
+    signUpWithEmail,
+    sendPasswordReset,
+    resendVerificationEmail,
+    refreshAuthUser,
     signOutUser,
     syncNow,
     refreshData,

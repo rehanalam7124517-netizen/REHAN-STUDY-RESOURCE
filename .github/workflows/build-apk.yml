@@ -57,6 +57,17 @@ jobs:
           fi
           echo "Using Android SDK at $SDK_ROOT"
 
+      - name: Compute app version
+        id: version
+        run: |
+          VERSION_CODE="${{ github.run_number }}"
+          VERSION_NAME="1.0.${{ github.run_number }}"
+          SHORT_SHA="$(echo "${{ github.sha }}" | cut -c1-7)"
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          echo "Building StudySync Duo v${VERSION_NAME} (code ${VERSION_CODE}, ${SHORT_SHA})"
+
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
@@ -64,6 +75,9 @@ jobs:
         run: npm run build
         env:
           VITE_BASE_PATH: './'
+          VITE_APP_VERSION_CODE: ${{ steps.version.outputs.code }}
+          VITE_APP_VERSION_NAME: ${{ steps.version.outputs.name }}
+          VITE_APP_COMMIT_SHA: ${{ steps.version.outputs.sha }}
 
       - name: Add Capacitor Android platform
         run: |
@@ -71,6 +85,18 @@ jobs:
           rm -rf android
           npx cap add android
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+
+      - name: Stamp Android versionCode and versionName
+        run: |
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          const gradlePath = 'android/app/build.gradle';
+          let content = fs.readFileSync(gradlePath, 'utf8');
+          content = content.replace(/versionCode\s+\d+/, 'versionCode ${{ steps.version.outputs.code }}');
+          content = content.replace(/versionName\s+"[^"]+"/, 'versionName "${{ steps.version.outputs.name }}"');
+          fs.writeFileSync(gradlePath, content);
+          console.log('Stamped Android versionCode=${{ steps.version.outputs.code }} versionName=${{ steps.version.outputs.name }}');
+          EOF
 
       - name: Ensure required Android SDK platform is installed
         run: |
@@ -133,35 +159,106 @@ jobs:
       - name: Sync web bundle to Android
         run: npx cap sync android
 
-      - name: Build Android APK
+      - name: Build Android APK (signed release if keystore secrets exist, else debug)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x android/gradlew
-          cd android
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Prepare APK file
-        run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk ./StudySync-Duo.apk
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "Persistent keystore secret detected — building signed release APK for seamless in-place updates."
+            echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
+            KEY_PASS_VAL="${KEY_PASS:-$KEYSTORE_PASS}"
+            node --input-type=module << 'EOF'
+            import fs from 'node:fs';
+            const gradlePath = 'android/app/build.gradle';
+            let content = fs.readFileSync(gradlePath, 'utf8');
+            const signingBlock = [
+              '    signingConfigs {',
+              '        release {',
+              '            storeFile file("release.keystore")',
+              '            storePassword System.getenv("KEYSTORE_PASS")',
+              '            keyAlias System.getenv("KEY_ALIAS")',
+              '            keyPassword System.getenv("KEY_PASS_VAL")',
+              '        }',
+              '    }',
+            ].join('\n');
+            content = content.replace(/buildTypes\s*\{/, signingBlock + '\n    buildTypes {');
+            content = content.replace(/release\s*\{/, 'release {\n            signingConfig signingConfigs.release');
+            fs.writeFileSync(gradlePath, content);
+            EOF
+            (cd android && KEY_PASS_VAL="$KEY_PASS_VAL" ./gradlew assembleRelease --no-daemon)
+            cp android/app/build/outputs/apk/release/app-release.apk ./StudySync-Duo.apk
+            echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
+          else
+            echo "No persistent keystore secrets configured — building debug APK."
+            (cd android && ./gradlew assembleDebug --no-daemon)
+            cp android/app/build/outputs/apk/debug/app-debug.apk ./StudySync-Duo.apk
+            echo "SIGNED_RELEASE=false" >> "$GITHUB_ENV"
+          fi
           ls -lh ./StudySync-Duo.apk
+
+      - name: Generate version metadata
+        env:
+          VER_CODE: ${{ steps.version.outputs.code }}
+          VER_NAME: ${{ steps.version.outputs.name }}
+          VER_SHA: ${{ steps.version.outputs.sha }}
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          export SIZE_BYTES=$(wc -c < ./StudySync-Duo.apk | tr -d ' ')
+          export PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          const meta = {
+            versionCode: Number(process.env.VER_CODE || 0),
+            versionName: process.env.VER_NAME || '1.0.0',
+            commitSha: process.env.VER_SHA || '',
+            publishedAt: process.env.PUBLISHED_AT || new Date().toISOString(),
+            sizeBytes: Number(process.env.SIZE_BYTES || 0),
+            signedRelease: process.env.SIGNED_RELEASE === 'true',
+            downloadUrl: 'https://github.com/' + process.env.REPO_NAME + '/releases/download/latest-apk/StudySync-Duo.apk',
+            releaseUrl: 'https://github.com/' + process.env.REPO_NAME + '/releases/tag/latest-apk',
+          };
+          fs.writeFileSync('version.json', JSON.stringify(meta, null, 2));
+          const notes = [
+            'Automatically built Android APK (**v' + meta.versionName + '**, commit `' + meta.commitSha + '`).',
+            '',
+            meta.signedRelease
+              ? 'Signed with your persistent release keystore — installs directly over previous versions without losing data.'
+              : 'Debug-signed build. For seamless in-place updates without uninstalling, add optional signing secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) in GitHub repo Settings -> Secrets.',
+            '',
+            '<!--VERSION:' + JSON.stringify(meta) + '-->',
+          ].join('\n');
+          fs.writeFileSync('release-notes.md', notes);
+          console.log('Generated version.json:', meta);
+          EOF
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: StudySync-Duo-APK
-          path: StudySync-Duo.apk
+          path: |
+            StudySync-Duo.apk
+            version.json
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish APK & version metadata to GitHub Releases
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view latest-apk >/dev/null 2>&1; then
-            gh release upload latest-apk StudySync-Duo.apk --clobber
+            gh release upload latest-apk StudySync-Duo.apk version.json --clobber
+            gh release edit latest-apk \
+              --title "StudySync Duo Android APK (v${{ steps.version.outputs.name }})" \
+              --notes-file release-notes.md \
+              --latest
           else
-            gh release create latest-apk StudySync-Duo.apk \
-              --title "StudySync Duo Android APK" \
-              --notes "Automatically built installable Android APK from GitHub Actions." \
+            gh release create latest-apk StudySync-Duo.apk version.json \
+              --title "StudySync Duo Android APK (v${{ steps.version.outputs.name }})" \
+              --notes-file release-notes.md \
               --latest
           fi
