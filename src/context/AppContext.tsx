@@ -5,12 +5,14 @@ import {
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   updateProfile,
   type User,
 } from 'firebase/auth';
+import { GoogleAuthProvider } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured, testConnection } from '../firebase';
 import {
   adoptLocalDataForUid,
@@ -307,13 +309,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return `Add "${window.location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`;
     }
     if (
+      msg.includes('DEVELOPER_ERROR') ||
+      code === '10' ||
+      msg.includes('code 10') ||
+      msg.includes('NoCredentialException') ||
+      msg.includes('Cannot find a matching credential')
+    ) {
+      return 'Android Google Sign-In setup incomplete: add package "com.studysyncduo.app" + SHA-1 fingerprint from GitHub Actions summary in Firebase Console.';
+    }
+    if (
       code === 'auth/operation-not-supported-in-this-environment' ||
       msg.includes('operation-not-supported-in-this-environment') ||
       code === 'auth/popup-blocked'
     ) {
-      return 'Google popup login is blocked inside Android WebView. Please use Email & Password login here.';
+      return 'Please update to the latest StudySync Duo APK to use native Google Sign-In.';
     }
     return msg;
+  };
+
+  type NativeFirebaseAuthPlugin = {
+    signInWithGoogle: (opts?: { skipNativeAuth?: boolean }) => Promise<{
+      credential?: { idToken?: string | null; accessToken?: string | null };
+    }>;
+    signOut?: () => Promise<void>;
+  };
+
+  const getNativeCapacitorAuth = (): { isNative: boolean; plugin: NativeFirebaseAuthPlugin | null } => {
+    if (typeof window === 'undefined') return { isNative: false, plugin: null };
+    const cap = (
+      window as {
+        Capacitor?: {
+          isNativePlatform?: () => boolean;
+          Plugins?: { FirebaseAuthentication?: NativeFirebaseAuthPlugin };
+        };
+      }
+    ).Capacitor;
+    const isNative = Boolean(cap?.isNativePlatform?.());
+    return {
+      isNative,
+      plugin: cap?.Plugins?.FirebaseAuthentication || null,
+    };
   };
 
   const signInWithGoogle = useCallback(async (): Promise<boolean> => {
@@ -321,6 +356,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toast('Firebase Auth is not configured.', 'error');
       return false;
     }
+
+    const { isNative, plugin } = getNativeCapacitorAuth();
+    if (isNative) {
+      if (!plugin?.signInWithGoogle) {
+        toast('Update to the latest APK for native Continue with Google, or sign in with Email.', 'info');
+        return false;
+      }
+      try {
+        const result = await plugin.signInWithGoogle({ skipNativeAuth: true });
+        const idToken = result?.credential?.idToken || undefined;
+        const accessToken = result?.credential?.accessToken || undefined;
+        if (!idToken && !accessToken) {
+          throw new Error('Google did not return a valid login token.');
+        }
+        const credential = GoogleAuthProvider.credential(idToken, accessToken);
+        await signInWithCredential(auth, credential);
+        setAuthModalOpen(false);
+        toast('Signed in with Google. Cloud sync active.', 'success');
+        return true;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err || '');
+        const lower = msg.toLowerCase();
+        if (lower.includes('cancel') || lower.includes('12501') || lower.includes('dismiss')) {
+          return false;
+        }
+        toast(mapAuthError(err), 'error');
+        return false;
+      }
+    }
+
     try {
       await signInWithPopup(auth, googleProvider);
       setAuthModalOpen(false);
@@ -438,6 +503,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const signOutUser = useCallback(async () => {
     if (!auth) return;
+    const { isNative, plugin } = getNativeCapacitorAuth();
+    if (isNative && plugin?.signOut) {
+      try {
+        await plugin.signOut();
+      } catch {
+        // Proceed with JS sign-out even if native sign-out fails
+      }
+    }
     await signOut(auth);
     toast('Signed out. Local offline data remains saved.', 'info');
   }, [toast]);

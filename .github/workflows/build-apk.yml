@@ -79,23 +79,57 @@ jobs:
           VITE_APP_VERSION_NAME: ${{ steps.version.outputs.name }}
           VITE_APP_COMMIT_SHA: ${{ steps.version.outputs.sha }}
 
-      - name: Add Capacitor Android platform
+      - name: Add Capacitor Android platform & native Google Auth
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7
           rm -rf android
           npx cap add android
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "Wrote android/app/google-services.json from GOOGLE_SERVICES_JSON secret."
+          elif [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
+            echo "Wrote android/app/google-services.json from GOOGLE_SERVICES_JSON_B64 secret."
+          fi
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          const hasGoogleServices = fs.existsSync('android/app/google-services.json');
+          if (!hasGoogleServices && fs.existsSync('firebase-applet-config.json')) {
+            const cfg = JSON.parse(fs.readFileSync('firebase-applet-config.json', 'utf8'));
+            const stringsPath = 'android/app/src/main/res/values/strings.xml';
+            if (cfg.oAuthClientId && fs.existsSync(stringsPath)) {
+              let xml = fs.readFileSync(stringsPath, 'utf8');
+              if (!xml.includes('default_web_client_id')) {
+                xml = xml.replace(
+                  '</resources>',
+                  '    <string name="default_web_client_id" translatable="false">' + cfg.oAuthClientId + '</string>\n</resources>'
+                );
+                fs.writeFileSync(stringsPath, xml);
+                console.log('Added default_web_client_id to strings.xml from firebase-applet-config.json');
+              }
+            }
+          }
+          EOF
 
       - name: Stamp Android versionCode and versionName
+        env:
+          VER_CODE: ${{ steps.version.outputs.code }}
+          VER_NAME: ${{ steps.version.outputs.name }}
         run: |
           node --input-type=module << 'EOF'
           import fs from 'node:fs';
           const gradlePath = 'android/app/build.gradle';
           let content = fs.readFileSync(gradlePath, 'utf8');
-          content = content.replace(/versionCode\s+\d+/, 'versionCode ${{ steps.version.outputs.code }}');
-          content = content.replace(/versionName\s+"[^"]+"/, 'versionName "${{ steps.version.outputs.name }}"');
+          const code = process.env.VER_CODE || '1';
+          const name = process.env.VER_NAME || '1.0.1';
+          content = content.replace(/versionCode\s+\d+/, 'versionCode ' + code);
+          content = content.replace(/versionName\s+"[^"]+"/, 'versionName "' + name + '"');
           fs.writeFileSync(gradlePath, content);
-          console.log('Stamped Android versionCode=${{ steps.version.outputs.code }} versionName=${{ steps.version.outputs.name }}');
+          console.log('Stamped Android versionCode=' + code + ' versionName=' + name);
           EOF
 
       - name: Ensure required Android SDK platform is installed
@@ -172,32 +206,41 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
             KEY_PASS_VAL="${KEY_PASS:-$KEYSTORE_PASS}"
             node --input-type=module << 'EOF'
-            import fs from 'node:fs';
-            const gradlePath = 'android/app/build.gradle';
-            let content = fs.readFileSync(gradlePath, 'utf8');
-            const signingBlock = [
-              '    signingConfigs {',
-              '        release {',
-              '            storeFile file("release.keystore")',
-              '            storePassword System.getenv("KEYSTORE_PASS")',
-              '            keyAlias System.getenv("KEY_ALIAS")',
-              '            keyPassword System.getenv("KEY_PASS_VAL")',
-              '        }',
-              '    }',
-            ].join('\n');
-            content = content.replace(/buildTypes\s*\{/, signingBlock + '\n    buildTypes {');
-            content = content.replace(/release\s*\{/, 'release {\n            signingConfig signingConfigs.release');
-            fs.writeFileSync(gradlePath, content);
-            EOF
+          import fs from 'node:fs';
+          const gradlePath = 'android/app/build.gradle';
+          let content = fs.readFileSync(gradlePath, 'utf8');
+          const signingBlock = [
+            '    signingConfigs {',
+            '        release {',
+            '            storeFile file("release.keystore")',
+            '            storePassword System.getenv("KEYSTORE_PASS")',
+            '            keyAlias System.getenv("KEY_ALIAS")',
+            '            keyPassword System.getenv("KEY_PASS_VAL")',
+            '        }',
+            '    }',
+          ].join('\n');
+          content = content.replace(/buildTypes\s*\{/, signingBlock + '\n    buildTypes {');
+          content = content.replace(/release\s*\{/, 'release {\n            signingConfig signingConfigs.release');
+          fs.writeFileSync(gradlePath, content);
+          EOF
             (cd android && KEY_PASS_VAL="$KEY_PASS_VAL" ./gradlew assembleRelease --no-daemon)
             cp android/app/build/outputs/apk/release/app-release.apk ./StudySync-Duo.apk
+            SHA1=$(keytool -list -v -keystore android/app/release.keystore -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASS" 2>/dev/null | grep -m1 "SHA1:" | awk '{print $2}' || true)
             echo "SIGNED_RELEASE=true" >> "$GITHUB_ENV"
           else
             echo "No persistent keystore secrets configured — building debug APK."
             (cd android && ./gradlew assembleDebug --no-daemon)
             cp android/app/build/outputs/apk/debug/app-debug.apk ./StudySync-Duo.apk
+            SHA1=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android 2>/dev/null | grep -m1 "SHA1:" | awk '{print $2}' || true)
             echo "SIGNED_RELEASE=false" >> "$GITHUB_ENV"
           fi
+          {
+            echo "### Android APK Signing Info"
+            echo "- Package Name: \`com.studysyncduo.app\`"
+            echo "- SHA-1 Fingerprint: \`${SHA1:-unavailable}\`"
+            echo "- google-services.json present: \`$([ -f android/app/google-services.json ] && echo yes || echo no)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "APK SHA-1: ${SHA1:-unavailable}"
           ls -lh ./StudySync-Duo.apk
 
       - name: Generate version metadata
