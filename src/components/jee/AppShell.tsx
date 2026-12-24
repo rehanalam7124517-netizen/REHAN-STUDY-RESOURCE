@@ -20,6 +20,7 @@ import {
   RefreshCw,
   RotateCw,
   Settings,
+  Sigma,
   Sun,
   Video,
   X,
@@ -29,6 +30,7 @@ import type { NavSection } from '../../types/jee';
 import { OfflinePill, PWAInstallButton } from './PWAInstallButton';
 import { AppUpdateBanner } from './AppUpdateBanner';
 import { AuthModal } from './AuthModal';
+import { StudyDeskDecor } from './StudyDeskDecor';
 
 export const NAV_ITEMS: {
   id: NavSection;
@@ -44,6 +46,7 @@ export const NAV_ITEMS: {
   { id: 'lectures', label: 'Lectures', shortLabel: 'Lectures', group: 'study', color: '#4F46E5', bg: 'var(--hue-violet-bg)', icon: Video },
   { id: 'practice', label: 'Practice Sets', shortLabel: 'Practice', group: 'study', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: ClipboardList },
   { id: 'pdfs', label: 'PDF Library', shortLabel: 'PDFs', group: 'study', color: '#D97706', bg: 'var(--hue-amber-bg)', icon: FileText },
+  { id: 'formulas', label: 'Formula Vault', shortLabel: 'Formulas', group: 'tools', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: Sigma },
   { id: 'notes', label: 'Notes', shortLabel: 'Notes', group: 'tools', color: '#059669', bg: 'var(--hue-teal-bg)', icon: BookOpen },
   { id: 'bookmarks', label: 'Bookmarks', shortLabel: 'Saved', group: 'tools', color: '#E11D48', bg: 'var(--hue-rose-bg)', icon: Bookmark },
   { id: 'revision', label: 'Revision', shortLabel: 'Revise', group: 'tools', color: '#6D28D9', bg: 'var(--hue-violet-bg)', icon: RotateCw },
@@ -128,7 +131,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         onClick={() => void syncNow()}
         title={syncState.errorMessage || `${label} — Tap to sync`}
         aria-label="Sync status"
-        className={`ss-icon-btn h-9 px-2.5 inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${tone}`}
+        className={`ss-icon-btn h-[32px] px-2 inline-flex items-center gap-1.5 text-[11.5px] font-medium whitespace-nowrap shrink-0 ${tone}`}
       >
         {icon}
         <span className="hidden md:inline text-[var(--text-secondary)]">{label}</span>
@@ -180,22 +183,29 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     </div>
   );
 
+  const targetExamYear = snapshot.userSettings?.targetExamYear || 2028;
+  const daysToJee = Math.max(
+    0,
+    Math.ceil((new Date(targetExamYear, 0, 24).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+  );
+
   return (
-    <div className="min-h-screen flex bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+    <div className="relative w-full max-w-full overflow-x-clip min-h-screen flex bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <StudyDeskDecor />
       <OfflinePill />
 
       {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex flex-col w-[248px] shrink-0 sticky top-0 h-screen bg-[var(--surface-sidebar)] border-r border-[var(--border-hairline)]">
-        <div className="h-14 px-5 flex items-center gap-2.5 border-b border-[var(--border-hairline)] shrink-0">
+      <aside className="hidden lg:flex relative z-10 flex-col w-[224px] shrink-0 sticky top-0 h-screen bg-[var(--surface-sidebar)]/95 backdrop-blur-md border-r border-[var(--border-hairline)]">
+        <div className="h-[52px] px-4 flex items-center gap-2 border-b border-[var(--border-hairline)] shrink-0">
           <img
             src="./apple-touch-icon.png"
             alt="StudySync Duo"
-            className="w-7 h-7 rounded-lg shrink-0"
+            className="w-6 h-6 rounded-lg shrink-0"
           />
           <button
             type="button"
             onClick={() => navigate('dashboard')}
-            className="font-display text-[15.5px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
+            className="font-display text-[15px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
           >
             StudySync Duo
           </button>
@@ -216,6 +226,43 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </nav>
 
         <div className="p-3 border-t border-[var(--border-hairline)] space-y-2.5 shrink-0">
+          {/* Compact decorated JEE Goal Card */}
+          <div className="relative overflow-hidden rounded-2xl p-3 text-white ss-banner-blue border border-white/15 shadow-sm">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 120 60"
+              className="pointer-events-none absolute right-0 top-0 h-full w-auto opacity-25"
+            >
+              <circle cx="95" cy="30" r="24" fill="none" stroke="white" strokeWidth="1" strokeDasharray="3 4" />
+              <ellipse cx="95" cy="30" rx="34" ry="11" fill="none" stroke="white" strokeWidth="1" transform="rotate(-18 95 30)" />
+              <circle cx="105" cy="14" r="2.5" fill="#FDE68A" />
+            </svg>
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <div>
+                <div className="text-[10px] font-medium text-white/80">Target Mission</div>
+                <div className="font-display text-[14px] font-bold leading-tight tabular-nums">
+                  JEE {targetExamYear}
+                </div>
+              </div>
+              <div className="text-right tabular-nums">
+                <div className="font-display text-[15px] font-bold text-[#FDE68A] leading-none">
+                  {daysToJee}d
+                </div>
+                <div className="text-[9.5px] text-white/75 mt-0.5">to go</div>
+              </div>
+            </div>
+            <div className="relative z-10 flex items-center gap-1.5 mt-2">
+              {snapshot.subjects.map((sub) => (
+                <span
+                  key={sub.id}
+                  className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-white/18 text-white/95"
+                >
+                  {sub.shortName}
+                </span>
+              ))}
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={toggleTheme}
@@ -272,17 +319,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean Slim Top Bar with slim colorful accent ribbon */}
-        <header className="sticky top-0 z-20 border-b border-[var(--border-hairline)] ss-glass safe-top">
-          <div className="ss-top-ribbon" aria-hidden="true" />
-          <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5 min-w-0">
+      <div className="relative z-10 flex-1 w-full max-w-full flex flex-col min-w-0 overflow-x-clip">
+        {/* Clean Balanced Sleek Top Bar */}
+        <header className="sticky top-0 z-20 w-full border-b border-[var(--border-hairline)] ss-glass safe-top">
+          <div className="ss-top-ribbon h-[3px]" aria-hidden="true" />
+          <div className="w-full max-w-none mx-auto px-2.5 sm:px-3.5 lg:px-5 h-[46px] sm:h-[48px] lg:h-[52px] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setSheetOpen(true)}
                 aria-label="More options"
-                className={`lg:hidden ss-icon-btn w-9 h-9 -ml-1.5 flex items-center justify-center shrink-0 ${
+                className={`lg:hidden ss-icon-btn w-[34px] h-[34px] -ml-1 flex items-center justify-center shrink-0 ${
                   isMoreActive ? 'text-[var(--accent-text)] bg-[var(--accent-soft)]' : ''
                 }`}
               >
@@ -291,13 +338,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <img
                 src="./apple-touch-icon.png"
                 alt="StudySync"
-                className="lg:hidden w-6 h-6 rounded-md shrink-0"
+                className="lg:hidden w-[24px] h-[24px] rounded-md shrink-0"
               />
               <div className="flex items-baseline gap-2 min-w-0">
-                <h1 className="font-display text-[17px] lg:text-[18px] font-semibold tracking-tight truncate text-[var(--text-primary)]">
+                <h1 className="font-display text-[16px] sm:text-[17.5px] font-semibold tracking-tight truncate text-[var(--text-primary)] leading-none">
                   {activeNav.label}
                 </h1>
-                <span className="hidden sm:inline text-xs text-[var(--text-muted)] whitespace-nowrap shrink-0 tabular-nums">
+                <span className="hidden sm:inline text-[11.5px] text-[var(--text-muted)] whitespace-nowrap shrink-0 tabular-nums">
                   JEE {snapshot.userSettings?.targetExamYear || 2028}
                   {isBacklog ? ` · ${totalPending} pending` : ' · All clear'}
                 </span>
@@ -310,7 +357,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 type="button"
                 onClick={toggleTheme}
                 aria-label="Toggle theme"
-                className="lg:hidden ss-icon-btn w-9 h-9 flex items-center justify-center shrink-0"
+                className="lg:hidden ss-icon-btn w-[32px] h-[32px] flex items-center justify-center shrink-0"
               >
                 {theme === 'dark' ? <Sun size={16} strokeWidth={1.85} /> : <Moon size={16} strokeWidth={1.85} />}
               </button>
@@ -318,14 +365,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 type="button"
                 onClick={() => openAddLectureWizard()}
                 aria-label="Add lecture"
-                className="sm:hidden ss-btn-primary w-9 h-9 flex items-center justify-center shrink-0"
+                className="sm:hidden ss-btn-primary w-[32px] h-[32px] flex items-center justify-center shrink-0"
               >
-                <Plus size={17} strokeWidth={2.2} />
+                <Plus size={16} strokeWidth={2.2} />
               </button>
               <button
                 type="button"
                 onClick={() => openAddLectureWizard()}
-                className="hidden sm:inline-flex ss-btn-primary h-9 px-4 text-xs items-center gap-1.5 shrink-0"
+                className="hidden sm:inline-flex ss-btn-primary h-[32px] px-3.5 text-[12px] items-center gap-1.5 shrink-0"
               >
                 <Plus size={15} strokeWidth={2.2} />
                 Add Lecture
@@ -336,7 +383,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         {/* Main Content Viewport */}
         <main
-          className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 lg:pb-12 min-w-0 ss-page-enter"
+          className="flex-1 w-full max-w-none mx-auto px-2 sm:px-3 lg:px-4 pt-2.5 pb-[72px] lg:pb-6 min-w-0 ss-page-enter"
           key={activeSection}
         >
           <AppUpdateBanner />
@@ -345,31 +392,34 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </div>
 
       {/* Mobile Floating Bottom Navigation Dock with subtle fade floor */}
-      <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-30 px-2.5 sm:px-6 pt-5 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/85 to-transparent safe-bottom">
+      <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-[60] px-1.5 sm:px-2.5 pt-2 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/88 to-transparent safe-bottom">
         <nav
           aria-label="Main navigation"
-          className="pointer-events-auto w-full h-[62px] mb-2.5 rounded-full ss-ios-tabbar p-1.5"
+          className="pointer-events-auto w-full h-[50px] mb-1.5 rounded-full ss-ios-tabbar p-1"
         >
-          <div className="w-full h-full grid grid-cols-5 items-center gap-1">
+          <div className="w-full h-full grid grid-cols-5 items-center gap-0.5">
             {PRIMARY_TABS.map((id) => {
               const item = NAV_ITEMS.find((n) => n.id === id)!;
               const Icon = item.icon;
-              const active = activeSection === id;
+              const active = activeSection === id && !sheetOpen;
               const badge = getItemCount(id);
 
               return (
                 <button
                   key={id}
                   type="button"
-                  onClick={() => navigate(id)}
-                  className={`relative h-full rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] tracking-tight transition-all duration-150 active:scale-95 whitespace-nowrap ${
+                  onClick={() => {
+                    setSheetOpen(false);
+                    navigate(id);
+                  }}
+                  className={`relative h-full rounded-full flex flex-col items-center justify-center gap-[1px] text-[9.5px] tracking-tight transition-all duration-150 active:scale-95 whitespace-nowrap ${
                     active
                       ? 'ss-active-pill font-semibold'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] font-medium'
                   }`}
                 >
                   <div className="relative flex items-center justify-center">
-                    <Icon size={18} strokeWidth={active ? 2.2 : 1.75} />
+                    <Icon size={17} strokeWidth={active ? 2.2 : 1.8} />
                     {badge > 0 && (
                       <span
                         className={`absolute -top-1 -right-2.5 min-w-[14px] h-[14px] px-0.5 rounded-full text-[8.5px] font-bold flex items-center justify-center tabular-nums leading-none ${
@@ -396,10 +446,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           role="dialog"
           aria-modal="true"
           aria-label="StudySync Menu"
-          className="lg:hidden fixed inset-0 z-50 bg-[var(--surface-canvas)] flex flex-col ss-page-enter"
+          className="lg:hidden fixed inset-0 z-40 bg-[var(--surface-canvas)] flex flex-col ss-page-enter"
         >
           <div className="shrink-0 bg-[var(--surface-sidebar)] border-b border-[var(--border-hairline)] safe-top">
-            <div className="ss-top-ribbon" aria-hidden="true" />
+            <div className="ss-top-ribbon h-[3px]" aria-hidden="true" />
             <div className="h-14 px-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
@@ -438,56 +488,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
-            <div className="space-y-2.5">
-              <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">
-                Study Workspace
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                {NAV_ITEMS.filter((n) => n.group === 'study').map((item) => {
-                  const Icon = item.icon;
-                  const active = activeSection === item.id;
-                  const count = getItemCount(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        navigate(item.id);
-                        setSheetOpen(false);
-                      }}
-                      className={`p-3.5 rounded-2xl border flex items-center gap-3 text-left transition active:scale-[0.98] ${
-                        active
-                          ? 'ss-active-pill border-transparent'
-                          : 'bg-[var(--surface-card)] border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-                      }`}
-                    >
-                      <span
-                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
-                          active ? 'bg-white/22 text-white' : ''
-                        }`}
-                        style={!active ? { backgroundColor: item.bg, color: item.color } : undefined}
-                      >
-                        <Icon size={17} strokeWidth={2.1} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[13.5px] font-semibold truncate">{item.shortLabel}</div>
-                        {count > 0 ? (
-                          <div className={`text-[11px] tabular-nums ${active ? 'text-white/85' : 'text-[var(--text-muted)]'}`}>
-                            {count} left
-                          </div>
-                        ) : (
-                          <div className={`text-[11px] truncate ${active ? 'text-white/80' : 'text-[var(--text-muted)]'}`}>
-                            Open
-                          </div>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
+          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
             <div className="space-y-2.5">
               <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">
                 Review &amp; Tools
@@ -527,7 +528,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <PWAInstallButton />
           </div>
 
-          <div className="shrink-0 p-4 border-t border-[var(--border-hairline)] bg-[var(--surface-sidebar)] safe-bottom">
+          <div className="shrink-0 px-4 pt-3.5 pb-[76px] border-t border-[var(--border-hairline)] bg-[var(--surface-sidebar)] safe-bottom">
             {user ? (
               <div className="flex items-center gap-3">
                 {user.photoURL ? (

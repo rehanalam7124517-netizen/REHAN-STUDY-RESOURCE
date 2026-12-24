@@ -6,6 +6,7 @@ export type NavSection =
   | 'lectures'
   | 'practice'
   | 'pdfs'
+  | 'formulas'
   | 'notes'
   | 'bookmarks'
   | 'revision'
@@ -25,6 +26,8 @@ export type PdfCategory =
   | 'PYQ'
   | 'MOCK_TESTS'
   | 'OTHER';
+
+export const VISIBLE_PDF_CATEGORIES: PdfCategory[] = ['DPP', 'NOTES', 'PYQ', 'OTHER'];
 
 export const PDF_CATEGORY_LABELS: Record<PdfCategory, string> = {
   PHYSICS_MODULES: 'Physics Modules',

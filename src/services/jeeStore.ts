@@ -271,6 +271,37 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
     await idbPut('userSettings', finalSettings);
   }
 
+  // One-time user-requested wipe of existing lectures & practice sets (safe: never deletes future uploads)
+  const ONE_TIME_CLEAR_KEY = 'studysync_cleared_lectures_ps_v1';
+  if (typeof window !== 'undefined' && localStorage.getItem(ONE_TIME_CLEAR_KEY) !== '1') {
+    localStorage.setItem(ONE_TIME_CLEAR_KEY, '1');
+    if (finalLectures.length > 0 || finalPracticeSets.length > 0) {
+      for (const lec of finalLectures) {
+        await idbDeleteVideoBlob(lec.id);
+        await idbDelete('lectures', lec.id);
+        await queueSyncDelete('lectures', lec.id);
+      }
+      for (const ps of finalPracticeSets) {
+        await idbDelete('practiceSets', ps.id);
+        await queueSyncDelete('practiceSets', ps.id);
+      }
+      finalLectures = [];
+      finalPracticeSets = [];
+      if (finalSettings) {
+        const updatedSettings: UserSettings = {
+          ...finalSettings,
+          initialBacklogLectures: 0,
+          initialBacklogPracticeSets: 0,
+          lastMode: 'NORMAL',
+          updatedAt: new Date().toISOString(),
+        };
+        finalSettings = updatedSettings;
+        await idbPut('userSettings', updatedSettings);
+        await queueSyncSet('userSettings', updatedSettings.id, updatedSettings as unknown as Record<string, unknown>);
+      }
+    }
+  }
+
   return {
     subjects: [...finalSubjects].sort((a, b) => a.order - b.order),
     chapters: [...finalChapters].sort((a, b) => a.order - b.order),
@@ -1132,6 +1163,32 @@ export async function importWorkspaceJson(jsonText: string): Promise<void> {
     }
   }
   await syncPreparationModeTransition();
+}
+
+export async function clearAllLecturesAndPracticeSets(): Promise<{
+  deletedLectures: number;
+  deletedPracticeSets: number;
+}> {
+  const [lectures, practiceSets] = await Promise.all([
+    idbGetAll<Lecture>('lectures'),
+    idbGetAll<PracticeSet>('practiceSets'),
+  ]);
+  for (const lec of lectures) {
+    await idbDeleteVideoBlob(lec.id);
+    await idbDelete('lectures', lec.id);
+    await queueSyncDelete('lectures', lec.id);
+  }
+  for (const ps of practiceSets) {
+    await idbDelete('practiceSets', ps.id);
+    await queueSyncDelete('practiceSets', ps.id);
+  }
+  await updateUserSettings({
+    initialBacklogLectures: 0,
+    initialBacklogPracticeSets: 0,
+    lastMode: 'NORMAL',
+  });
+  emitUpdated();
+  return { deletedLectures: lectures.length, deletedPracticeSets: practiceSets.length };
 }
 
 export async function resetWorkspace(): Promise<void> {

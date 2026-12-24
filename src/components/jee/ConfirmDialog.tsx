@@ -43,7 +43,7 @@ export const ConfirmDialog: React.FC = () => {
       }}
     >
       <div
-        className="ss-card max-w-sm w-full overflow-hidden text-center shadow-2xl"
+        className="ss-card max-w-md w-full overflow-hidden text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6 space-y-2.5">

@@ -36,7 +36,7 @@ export const BookmarksView: React.FC = () => {
         secondaryStatValue={String(pdfCount)}
         secondaryStatLabel="PDF pages"
       />
-      <div className="ss-card p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="ss-card p-4 flex flex-col sm:flex-row sm:items-center gap-2">
         <div className="relative flex-1 min-w-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
@@ -44,16 +44,16 @@ export const BookmarksView: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search saved bookmarks..."
-            className="ss-input pl-9 pr-3.5 h-10 text-[13px] w-full"
+            className="ss-input pl-9 pr-3.5 h-9 text-[12.5px] w-full"
           />
         </div>
-        <div className="ss-segment grid grid-cols-3 gap-1 w-full sm:w-64 shrink-0">
+        <div className="ss-segment grid grid-cols-3 gap-1 w-full sm:flex-1 sm:max-w-sm">
           {(['ALL', 'LECTURE', 'PDF'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setFilter(t)}
-              className={`ss-segment-btn h-8 text-xs font-semibold ${
+              className={`ss-segment-btn w-full h-8 text-[12px] font-semibold whitespace-nowrap ${
                 filter === t ? 'ss-segment-btn-active' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -64,7 +64,21 @@ export const BookmarksView: React.FC = () => {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="ss-card p-12 text-center space-y-1.5">
+        <div className="ss-card p-10 text-center space-y-2 relative overflow-hidden">
+          <svg viewBox="0 0 120 74" className="w-24 h-16 mx-auto opacity-90" aria-hidden="true">
+            <defs>
+              <linearGradient id="bmEmptyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#F43F5E" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#EC4899" stopOpacity="0.08" />
+              </linearGradient>
+            </defs>
+            <ellipse cx="60" cy="39" rx="44" ry="26" fill="url(#bmEmptyGrad)" />
+            <ellipse cx="60" cy="39" rx="34" ry="12" fill="none" stroke="#F43F5E" strokeWidth="1.4" strokeDasharray="4 4" opacity="0.5" transform="rotate(-14 60 39)" />
+            <path d="M46 18 C46 15.8 47.8 14 50 14 H70 C72.2 14 74 15.8 74 18 V58 L60 49 L46 58 Z" fill="none" stroke="#E11D48" strokeWidth="2.2" strokeLinejoin="round" />
+            <path d="M90 19 L92 24 L97 26 L92 28 L90 33 L88 28 L83 26 L88 24 Z" fill="#F59E0B" />
+            <circle cx="29" cy="26" r="2.8" fill="#6366F1" opacity="0.65" />
+            <circle cx="94" cy="51" r="2.4" fill="#10B981" opacity="0.65" />
+          </svg>
           <p className="font-display text-sm font-semibold">No bookmarks saved</p>
           <p className="text-xs text-[var(--text-muted)]">
             Create timestamp bookmarks inside the Lecture Player or page bookmarks inside the PDF Reader.

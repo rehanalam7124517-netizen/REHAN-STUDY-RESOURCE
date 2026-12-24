@@ -2,15 +2,42 @@
 @import "@fontsource/plus-jakarta-sans/500.css";
 @import "@fontsource/plus-jakarta-sans/600.css";
 @import "@fontsource/plus-jakarta-sans/700.css";
-@import "@fontsource/outfit/500.css";
-@import "@fontsource/outfit/600.css";
-@import "@fontsource/outfit/700.css";
+@import "@fontsource/sora/500.css";
+@import "@fontsource/sora/600.css";
+@import "@fontsource/sora/700.css";
+@import "@fontsource/sora/800.css";
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html {
+    font-size: 12.5px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: 13.5px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 14.5px;
+    }
+  }
+
+  #root {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
   :root {
-    --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-display: 'Sora', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
     /* Vibrant Daylight Sapphire Palette */
@@ -151,13 +178,15 @@
     background-size: auto, auto, auto, auto, 24px 24px;
     background-attachment: fixed;
     color: var(--text-primary);
+    width: 100%;
+    max-width: 100%;
     margin: 0;
     padding: 0;
     min-height: 100vh;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 0.22s ease, color 0.22s ease;
   }
 
@@ -173,12 +202,12 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    letter-spacing: -0.024em;
+    letter-spacing: -0.028em;
     text-wrap: balance;
   }
 
   .dark h1, .dark h2, .dark h3 {
-    letter-spacing: -0.016em;
+    letter-spacing: -0.02em;
   }
 
   button, input, select, textarea {
@@ -241,19 +270,42 @@
     0 0 22px rgba(79, 131, 255, 0.10);
 }
 
-/* Single-elevation crisp architectural card */
+/* Single-elevation crisp architectural card with subtle luminous top rim */
 .ss-card {
   background-color: var(--surface-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: 18px;
-  box-shadow: var(--shadow-card);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid rgba(15, 23, 42, 0.085);
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(10, 15, 28, 0.04),
+    0 8px 26px rgba(37, 99, 235, 0.055);
+  transition: border-color 0.18s ease, box-shadow 0.2s ease, background-color 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .ss-card {
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.32),
+    0 10px 28px rgba(0, 0, 0, 0.28);
 }
 
 .ss-card-interactive:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-card-hover);
-  transform: translateY(-1px);
+  border-color: rgba(37, 99, 235, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 12px 30px rgba(37, 99, 235, 0.12),
+    0 2px 6px rgba(10, 15, 28, 0.04);
+  transform: translateY(-2px);
+}
+
+.dark .ss-card-interactive:hover {
+  border-color: rgba(96, 165, 250, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 36px rgba(0, 0, 0, 0.45),
+    0 0 22px rgba(79, 131, 255, 0.12);
+  transform: translateY(-2px);
 }
 
 /* Vibrant color-coded KPI card variants */
@@ -459,11 +511,25 @@
   background: rgba(37, 99, 235, 0.45);
 }
 
-/* Slim rainbow accent stripe along the sticky top header */
+/* Animated luminous rainbow accent stripe along the sticky top header */
+@keyframes ssRibbonFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
 .ss-top-ribbon {
-  height: 3px;
+  height: 3.5px;
   width: 100%;
-  background: linear-gradient(90deg, #2563EB 0%, #7C3AED 26%, #0D9488 52%, #F59E0B 78%, #E11D48 100%);
+  background: linear-gradient(90deg, #2563EB, #7C3AED, #0D9488, #F59E0B, #E11D48, #4F46E5, #2563EB);
+  background-size: 260% 100%;
+  animation: ssRibbonFlow 9s ease infinite;
 }
 
 /* Reusable colorful gradient PageBanner surfaces */
@@ -585,6 +651,91 @@
 .ss-fit-16x9 {
   width: min(100cqw, calc(100cqh * 16 / 9));
   height: min(100cqh, calc(100cqw * 9 / 16));
+}
+
+/* Decorative engineering graph-paper grid */
+.ss-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+.dark .ss-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+@keyframes ssFloatSlow {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-10px) translateX(4px);
+  }
+}
+
+@keyframes ssFloatMid {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(8px) translateX(-5px);
+  }
+}
+
+@keyframes ssTwinkle {
+  0%, 100% {
+    opacity: 0.16;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes ssSheenSlide {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.ss-float-slow {
+  animation: ssFloatSlow 11s ease-in-out infinite;
+}
+
+.ss-float-mid {
+  animation: ssFloatMid 8.5s ease-in-out infinite;
+}
+
+.ss-twinkle {
+  animation: ssTwinkle 4.5s ease-in-out infinite;
+}
+
+.ss-banner-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 34%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.14) 50%, transparent 100%);
+  animation: ssSheenSlide 8s ease-in-out infinite;
+}
+
+/* Mobile touch devices: avoid scrollbar gutter leaving an empty right strip */
+@media (max-width: 767px) {
+  html, body {
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

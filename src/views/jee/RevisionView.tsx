@@ -87,47 +87,52 @@ export const RevisionView: React.FC = () => {
       />
       <form onSubmit={(e) => void handleAdd(e)} className="ss-card p-5 space-y-3">
         <div className="font-display text-[15px] font-semibold">Schedule Revision Topic</div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+        <div className="flex flex-col lg:flex-row gap-2 w-full">
           <input
             type="text"
             required
             placeholder="Topic or formula set..."
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="ss-input px-3.5 h-10 text-[13px] lg:col-span-5"
+            className="ss-input px-3 h-9 text-[12.5px] w-full lg:flex-1 min-w-0"
           />
-          <select
-            value={subjectId}
-            onChange={(e) => setSubjectId(e.target.value)}
-            className="ss-input px-3 h-10 text-[13px] lg:col-span-2"
-          >
-            {snapshot.subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            className="ss-input px-3 h-10 text-xs lg:col-span-2"
-          />
-          <select
-            value={priority}
-            onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-            className="ss-input px-3 h-10 text-[13px] lg:col-span-1"
-          >
-            <option value="HIGH">High</option>
-            <option value="MEDIUM">Med</option>
-            <option value="LOW">Low</option>
-          </select>
-          <button
-            type="submit"
-            className="ss-btn-primary h-10 px-4 text-xs inline-flex items-center justify-center gap-1.5 lg:col-span-2"
-          >
-            <Plus size={15} /> Add
-          </button>
+          <div className="grid grid-cols-4 gap-1.5 w-full lg:w-[440px] shrink-0">
+            <select
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
+              className="ss-input px-2 h-9 text-[12px] w-full min-w-0"
+              aria-label="Subject"
+            >
+              {snapshot.subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.shortName}
+                </option>
+              ))}
+            </select>
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="ss-input px-1.5 h-9 text-[11px] w-full min-w-0"
+              aria-label="Due date"
+            />
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as PriorityLevel)}
+              className="ss-input px-2 h-9 text-[12px] w-full min-w-0"
+              aria-label="Priority"
+            >
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Med</option>
+              <option value="LOW">Low</option>
+            </select>
+            <button
+              type="submit"
+              className="ss-btn-primary h-9 px-2 text-[12px] w-full min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
+            >
+              <Plus size={14} className="shrink-0" /> <span>Add</span>
+            </button>
+          </div>
         </div>
       </form>
 
@@ -148,8 +153,27 @@ export const RevisionView: React.FC = () => {
 
       <div className="ss-group">
         {filtered.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[var(--text-muted)]">
-            No revision tasks in this view.
+          <div className="p-10 text-center space-y-2 relative overflow-hidden">
+            <svg viewBox="0 0 120 74" className="w-24 h-16 mx-auto opacity-90" aria-hidden="true">
+              <defs>
+                <linearGradient id="revEmptyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#6366F1" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.08" />
+                </linearGradient>
+              </defs>
+              <ellipse cx="60" cy="39" rx="44" ry="26" fill="url(#revEmptyGrad)" />
+              <path d="M40 37 A20 20 0 0 1 76 26" fill="none" stroke="#4F46E5" strokeWidth="2.4" strokeLinecap="round" />
+              <path d="M77 19 L77 27 L69 26" fill="none" stroke="#4F46E5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M80 39 A20 20 0 0 1 44 50" fill="none" stroke="#7C3AED" strokeWidth="2.4" strokeLinecap="round" />
+              <path d="M43 57 L43 49 L51 50" fill="none" stroke="#7C3AED" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="60" cy="38" r="5" fill="#10B981" opacity="0.85" />
+              <path d="M92 17 L94 21 L98 23 L94 25 L92 29 L90 25 L86 23 L90 21 Z" fill="#F59E0B" />
+              <circle cx="26" cy="49" r="2.6" fill="#EC4899" opacity="0.65" />
+            </svg>
+            <p className="font-display text-sm font-semibold">All caught up here</p>
+            <p className="text-xs text-[var(--text-muted)]">
+              No revision tasks in this view. Schedule a topic above to build your 1-3-7-14 cycle.
+            </p>
           </div>
         ) : (
           filtered.map((task) => {

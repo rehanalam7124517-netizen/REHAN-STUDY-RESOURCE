@@ -235,8 +235,23 @@ export const SmartScheduleView: React.FC = () => {
           </div>
 
           {activeMetric && (
-            <div className="ss-card p-5 flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
+            <div
+              className="ss-card relative overflow-hidden p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4"
+              style={{
+                background: `linear-gradient(145deg, color-mix(in srgb, ${activeMetric.subject.color} 11%, var(--surface-card)) 0%, var(--surface-card) 75%)`,
+                borderColor: `color-mix(in srgb, ${activeMetric.subject.color} 24%, transparent)`,
+              }}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 140 90"
+                className="pointer-events-none select-none absolute right-2 top-0 h-full w-auto opacity-[0.14]"
+              >
+                <circle cx="102" cy="45" r="34" fill="none" stroke={activeMetric.subject.color} strokeWidth="1.4" strokeDasharray="4 4" />
+                <ellipse cx="102" cy="45" rx="46" ry="14" fill="none" stroke={activeMetric.subject.color} strokeWidth="1.2" transform="rotate(-18 102 45)" />
+                <circle cx="132" cy="24" r="3" fill={activeMetric.subject.color} />
+              </svg>
+              <div className="relative z-10 space-y-1">
                 <div className="flex items-center flex-wrap gap-2">
                   <h3 className="font-display text-base font-semibold">
                     {activeMetric.subject.name} Queue
@@ -262,7 +277,7 @@ export const SmartScheduleView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleShiftSubject()}
-                className="ss-btn-secondary w-full sm:w-auto px-4 h-10 sm:h-9 text-xs"
+                className="relative z-10 ss-btn-secondary w-full sm:w-auto px-4 h-10 sm:h-9 text-xs"
               >
                 Shift Pending +1 Day
               </button>
@@ -529,20 +544,20 @@ export const SmartScheduleView: React.FC = () => {
               })}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5 w-full">
+            <div className="grid grid-cols-2 gap-2 w-full">
               <button
                 type="button"
                 onClick={handleAddDraftRow}
-                className="ss-btn-secondary w-full sm:w-auto px-4 h-10 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-secondary w-full px-3 h-9 text-[12px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <Plus size={14} /> Add Another Row
+                <Plus size={14} className="shrink-0" /> <span className="truncate">Add Row</span>
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="ss-btn-primary w-full sm:w-auto px-6 h-10 text-xs inline-flex items-center justify-center sm:ml-auto"
+                className="ss-btn-primary w-full px-3 h-9 text-[12px] inline-flex items-center justify-center whitespace-nowrap"
               >
-                {submitting ? 'Adding...' : 'Submit Release'}
+                <span className="truncate">{submitting ? 'Adding...' : 'Submit Release'}</span>
               </button>
             </div>
           </form>

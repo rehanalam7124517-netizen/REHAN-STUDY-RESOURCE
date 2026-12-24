@@ -14,6 +14,7 @@ import {
   Play,
   Plus,
   RotateCw,
+  Sparkles,
   Trash2,
   Video,
 } from 'lucide-react';
@@ -25,6 +26,12 @@ import {
   formatShortDate,
   getTodayStr,
 } from '../../data/jeeDefaults';
+import {
+  FORMULA_SUBJECT_META,
+  HIGH_YIELD_FORMULAS,
+  JEE_FORMULAS,
+  type FormulaSubject,
+} from '../../data/jeeFormulas';
 import { computeStudyStreak } from '../../services/backlogEngine';
 import {
   addDailyTask,
@@ -69,11 +76,45 @@ export const DashboardView: React.FC = () => {
     openLecturePlayer,
     openPdfReader,
     openAddLectureWizard,
+    toast,
   } = useApp();
 
   const today = getTodayStr();
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskSubject, setNewTaskSubject] = useState(snapshot.subjects[0]?.id || 'sub_physics');
+  const [formulaTab, setFormulaTab] = useState<'ALL' | FormulaSubject>('ALL');
+  const habitsStorageKey = `studysync_daily_habits_${today}`;
+  const [habits, setHabits] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem(habitsStorageKey);
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const toggleHabit = (key: string) => {
+    setHabits((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem(habitsStorageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      if (next[key]) {
+        try {
+          void confetti({
+            particleCount: 24,
+            spread: 45,
+            origin: { y: 0.78 },
+            colors: ['#2563EB', '#0D9488', '#F59E0B', '#7C3AED', '#E11D48'],
+          });
+        } catch {
+          // ignore
+        }
+      }
+      return next;
+    });
+  };
 
   const isBacklog = modeSummary.mode === 'BACKLOG';
   const hasAnyItems = modeSummary.totalLectures > 0 || modeSummary.totalPracticeSets > 0;
@@ -209,31 +250,40 @@ export const DashboardView: React.FC = () => {
   return (
     <div className="space-y-5 lg:space-y-6">
       {/* Vibrant Decorated Gradient Hero Card */}
-      <section className="ss-hero-surface relative overflow-hidden p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        {/* Subtle decorative academic geometry overlay */}
+      <section className="ss-hero-surface ss-banner-sheen relative overflow-hidden p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 w-full">
+        {/* Full-width multi-layered academic geometry overlay */}
         <svg
           aria-hidden="true"
-          viewBox="0 0 360 220"
-          className="pointer-events-none select-none absolute right-0 top-0 h-full w-auto opacity-[0.16] hidden sm:block"
+          viewBox="0 0 760 220"
+          preserveAspectRatio="xMidYMid slice"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full opacity-[0.18]"
         >
           <g fill="none" stroke="white" strokeWidth="1.2">
-            <ellipse cx="265" cy="110" rx="88" ry="30" transform="rotate(-24 265 110)" />
-            <ellipse cx="265" cy="110" rx="88" ry="30" transform="rotate(24 265 110)" />
-            <ellipse cx="265" cy="110" rx="88" ry="30" transform="rotate(86 265 110)" />
-            <circle cx="265" cy="110" r="9" fill="white" fillOpacity="0.65" />
-            <circle cx="195" cy="52" r="4" fill="#5EEAD4" stroke="none" />
-            <circle cx="328" cy="162" r="3.5" fill="#FDE68A" stroke="none" />
-            <circle cx="155" cy="175" r="22" strokeDasharray="4 5" />
+            {/* Left subtle hexagon molecule */}
+            <polygon points="62,28 88,43 88,73 62,88 36,73 36,43" strokeOpacity="0.4" />
+            <circle cx="62" cy="58" r="12" strokeDasharray="3 3" strokeOpacity="0.4" />
+            {/* Center flowing sine wave */}
+            <path d="M120,175 Q185,120 250,175 T380,175 T510,175 T640,175" stroke="#99F6E4" strokeOpacity="0.45" />
+            {/* Right atom orbital */}
+            <ellipse cx="645" cy="110" rx="92" ry="30" transform="rotate(-24 645 110)" />
+            <ellipse cx="645" cy="110" rx="92" ry="30" transform="rotate(24 645 110)" />
+            <ellipse cx="645" cy="110" rx="92" ry="30" transform="rotate(86 645 110)" />
+            <circle cx="645" cy="110" r="9" fill="white" fillOpacity="0.65" />
+            <circle cx="575" cy="52" r="4" fill="#5EEAD4" stroke="none" />
+            <circle cx="718" cy="162" r="3.5" fill="#FDE68A" stroke="none" />
+            <circle cx="515" cy="175" r="24" strokeDasharray="4 5" />
+            {/* Constellation */}
+            <polyline points="240,36 310,18 390,44 468,20 538,48" strokeDasharray="4 5" strokeOpacity="0.4" />
           </g>
-          <text x="115" y="68" fill="white" fillOpacity="0.55" fontSize="22" fontWeight="600">
-            Σ
-          </text>
-          <text x="315" y="54" fill="#99F6E4" fillOpacity="0.8" fontSize="18" fontWeight="600">
-            π
-          </text>
-          <text x="200" y="198" fill="#FDE68A" fillOpacity="0.7" fontSize="16" fontWeight="600">
-            Δ
-          </text>
+          {/* Sparkles */}
+          <path fill="#FDE68A" fillOpacity="0.8" d="M350 76l2.6 6.4 6.4 2.6-6.4 2.6-2.6 6.4-2.6-6.4-6.4-2.6 6.4-2.6z" />
+          <path fill="white" fillOpacity="0.75" d="M726 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <path fill="#99F6E4" fillOpacity="0.8" d="M180 120l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" />
+          <text x="148" y="42" fill="white" fillOpacity="0.55" fontSize="18" fontWeight="600">∫</text>
+          <text x="455" y="68" fill="white" fillOpacity="0.55" fontSize="22" fontWeight="600">Σ</text>
+          <text x="695" y="58" fill="#99F6E4" fillOpacity="0.8" fontSize="18" fontWeight="600">π</text>
+          <text x="560" y="198" fill="#FDE68A" fillOpacity="0.7" fontSize="16" fontWeight="600">Δ</text>
+          <text x="295" y="198" fill="white" fillOpacity="0.48" fontSize="15" fontWeight="600">E=mc²</text>
         </svg>
 
         <div className="relative z-10 space-y-2.5 max-w-2xl">
@@ -257,7 +307,7 @@ export const DashboardView: React.FC = () => {
             )}
           </div>
 
-          <h2 className="font-display text-[24px] sm:text-[31px] font-bold tracking-tight leading-[1.16] text-white">
+          <h2 className="font-display text-[23px] sm:text-[29px] lg:text-[32px] font-extrabold tracking-tight leading-[1.15] text-white">
             {isBacklog
               ? `${modeSummary.pendingLectures} lectures and ${modeSummary.pendingPracticeSets} practice sets left.`
               : hasAnyItems
@@ -289,21 +339,41 @@ export const DashboardView: React.FC = () => {
           )}
         </div>
 
-        <div className="relative z-10 flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => openAddLectureWizard()}
-            className="w-full sm:w-auto h-11 sm:h-10 px-5 rounded-full bg-white text-[#1E40AF] hover:bg-blue-50 active:scale-[0.98] text-[13.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-md transition whitespace-nowrap"
-          >
-            <Plus size={16} strokeWidth={2.4} /> Add Lecture
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('schedule')}
-            className="w-full sm:w-auto h-11 sm:h-10 px-5 rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 active:scale-[0.98] text-[13.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 backdrop-blur-sm transition whitespace-nowrap"
-          >
-            <CalendarClock size={15} /> Schedule
-          </button>
+        <div className="relative z-10 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 w-full lg:w-auto shrink-0">
+          {/* Frosted mini readiness + countdown cluster filling right side harmoniously */}
+          <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-white/14 border border-white/22 backdrop-blur-md">
+            <div className="relative flex items-center justify-center shrink-0">
+              <MiniRing pct={overallCompletionPct} color="#FDE68A" size={44} stroke={4} />
+              <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-white tabular-nums">
+                {overallCompletionPct}%
+              </span>
+            </div>
+            <div className="tabular-nums leading-tight">
+              <div className="font-display text-[17px] font-bold text-[#FDE68A]">
+                {daysToJee} days
+              </div>
+              <div className="text-[10.5px] text-white/85 font-medium">
+                until JEE {targetExamYear} · {modeSummary.clearSubjectsCount}/{modeSummary.totalSubjectsCount} clear
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => openAddLectureWizard()}
+              className="w-full sm:w-auto h-10 px-5 rounded-full bg-white text-[#1E40AF] hover:bg-blue-50 active:scale-[0.98] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-md transition whitespace-nowrap"
+            >
+              <Plus size={16} strokeWidth={2.4} /> Add Lecture
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('schedule')}
+              className="w-full sm:w-auto h-10 px-5 rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 active:scale-[0.98] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 backdrop-blur-sm transition whitespace-nowrap"
+            >
+              <CalendarClock size={15} /> Schedule
+            </button>
+          </div>
         </div>
       </section>
 
@@ -316,16 +386,24 @@ export const DashboardView: React.FC = () => {
               key={item.label}
               type="button"
               onClick={item.onClick}
-              className="ss-card ss-card-interactive p-3 flex flex-col items-center justify-center gap-2 text-center"
-              style={{ backgroundColor: item.bg }}
+              className="ss-card ss-card-interactive relative overflow-hidden p-3 flex flex-col items-center justify-center gap-2 text-center"
+              style={{
+                background: `linear-gradient(155deg, ${item.bg} 0%, var(--surface-card) 92%)`,
+                borderColor: `color-mix(in srgb, ${item.color} 20%, transparent)`,
+              }}
             >
               <span
-                className="w-9 h-9 rounded-full flex items-center justify-center text-white shadow-sm"
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-4 -top-4 w-12 h-12 rounded-full opacity-20"
+                style={{ backgroundColor: item.color }}
+              />
+              <span
+                className="relative z-10 w-9 h-9 rounded-full flex items-center justify-center text-white shadow-sm"
                 style={{ backgroundColor: item.color }}
               >
                 <Icon size={16} strokeWidth={2.1} />
               </span>
-              <span className="text-[11.5px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+              <span className="relative z-10 text-[11.5px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
                 {item.label}
               </span>
             </button>
@@ -383,7 +461,17 @@ export const DashboardView: React.FC = () => {
               key={kpi.label}
               className={`${kpi.cardClass} relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between gap-3`}
             >
-              <div className="flex items-center justify-between gap-2">
+              {/* Soft decorative corner orb & concentric rings */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 100 100"
+                className="pointer-events-none select-none absolute -right-4 -bottom-4 w-24 h-24 opacity-[0.14]"
+              >
+                <circle cx="62" cy="62" r="34" fill="none" stroke={kpi.hex} strokeWidth="2" strokeDasharray="5 5" />
+                <circle cx="62" cy="62" r="20" fill="none" stroke={kpi.hex} strokeWidth="1.5" />
+                <circle cx="62" cy="62" r="6" fill={kpi.hex} />
+              </svg>
+              <div className="relative z-10 flex items-center justify-between gap-2">
                 <span className="text-[12px] font-semibold text-[var(--text-secondary)] truncate">
                   {kpi.label}
                 </span>
@@ -397,9 +485,9 @@ export const DashboardView: React.FC = () => {
                   </span>
                 </div>
               </div>
-              <div>
+              <div className="relative z-10">
                 <div
-                  className="font-display text-[28px] sm:text-[33px] font-bold leading-none tracking-tight tabular-nums"
+                  className="font-display text-[27px] sm:text-[32px] font-extrabold leading-none tracking-tight tabular-nums"
                   style={{ color: kpi.iconColor }}
                 >
                   {kpi.value}
@@ -507,12 +595,16 @@ export const DashboardView: React.FC = () => {
               return (
                 <div key={badge.days} className="flex flex-col items-center gap-1.5">
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums transition-transform ${
+                    className={`w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-display font-bold tabular-nums transition-transform ${
                       unlocked
-                        ? 'text-white shadow-md scale-105'
+                        ? 'text-white shadow-lg scale-105 ring-2 ring-white/60'
                         : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] border border-[var(--border-hairline)]'
                     }`}
-                    style={unlocked ? { backgroundColor: badge.color } : undefined}
+                    style={
+                      unlocked
+                        ? { backgroundColor: badge.color, boxShadow: `0 6px 18px ${badge.color}55` }
+                        : undefined
+                    }
                   >
                     {badge.days}d
                   </div>
@@ -559,12 +651,17 @@ export const DashboardView: React.FC = () => {
         </section>
       )}
 
-      {/* Subject-wise Progress Grid */}
+      {/* Subject-wise Progress Grid — dynamic columns so zero right-side empty gap */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
-            Subjects
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="font-display text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
+              Subjects
+            </h3>
+            <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
+              · {subjectMetrics.length} core tracks
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => navigate('analytics')}
@@ -574,69 +671,284 @@ export const DashboardView: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {subjectMetrics.map((m) => (
-            <div
-              key={m.subject.id}
-              className="ss-card ss-card-interactive p-4 space-y-3"
-              style={{
-                background: `linear-gradient(160deg, color-mix(in srgb, ${m.subject.color} 11%, var(--surface-card)) 0%, var(--surface-card) 72%)`,
-                borderColor: `color-mix(in srgb, ${m.subject.color} 22%, transparent)`,
-              }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="w-6 h-6 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm"
-                    style={{ backgroundColor: m.subject.color }}
-                  >
-                    {m.subject.shortName[0]}
-                  </span>
-                  <span className="text-[13px] font-semibold truncate text-[var(--text-primary)]">
-                    {m.subject.name}
-                  </span>
-                </div>
-                <span
-                  className={`text-[11px] font-semibold shrink-0 ${
-                    m.isClear ? 'text-[var(--tone-success)]' : 'text-[var(--tone-warning)]'
-                  }`}
+        <div
+          className={`grid gap-3 ${
+            subjectMetrics.length === 3
+              ? 'grid-cols-1 sm:grid-cols-3'
+              : subjectMetrics.length === 2
+                ? 'grid-cols-1 sm:grid-cols-2'
+                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+          }`}
+        >
+          {subjectMetrics.map((m) => {
+            const nameLower = m.subject.name.toLowerCase();
+            const isChem = nameLower.includes('chem');
+            const isMath = nameLower.includes('math');
+            return (
+              <div
+                key={m.subject.id}
+                className="ss-card ss-card-interactive relative overflow-hidden p-4 space-y-3"
+                style={{
+                  background: `linear-gradient(155deg, color-mix(in srgb, ${m.subject.color} 13%, var(--surface-card)) 0%, var(--surface-card) 74%)`,
+                  borderColor: `color-mix(in srgb, ${m.subject.color} 24%, transparent)`,
+                }}
+              >
+                {/* Bespoke subject corner SVG illustration */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 110 90"
+                  className="pointer-events-none select-none absolute -right-2 -top-2 w-24 h-20 opacity-[0.16]"
                 >
-                  {m.isClear ? 'Clear' : 'Active'}
-                </span>
-              </div>
+                  {isChem ? (
+                    <g fill="none" stroke={m.subject.color} strokeWidth="2">
+                      <polygon points="55,10 82,26 82,58 55,74 28,58 28,26" />
+                      <circle cx="55" cy="42" r="14" strokeDasharray="3 3" />
+                      <line x1="82" y1="26" x2="100" y2="16" />
+                      <circle cx="100" cy="16" r="3" fill={m.subject.color} />
+                    </g>
+                  ) : isMath ? (
+                    <g fill="none" stroke={m.subject.color} strokeWidth="2">
+                      <line x1="12" y1="70" x2="102" y2="70" strokeDasharray="3 3" />
+                      <line x1="55" y1="8" x2="55" y2="82" strokeDasharray="3 3" />
+                      <path d="M18,22 Q55,92 92,22" />
+                      <circle cx="55" cy="57" r="3.5" fill={m.subject.color} />
+                    </g>
+                  ) : (
+                    <g fill="none" stroke={m.subject.color} strokeWidth="1.8">
+                      <ellipse cx="58" cy="44" rx="38" ry="13" transform="rotate(-24 58 44)" />
+                      <ellipse cx="58" cy="44" rx="38" ry="13" transform="rotate(34 58 44)" />
+                      <circle cx="58" cy="44" r="5" fill={m.subject.color} />
+                      <circle cx="90" cy="28" r="2.8" fill={m.subject.color} />
+                    </g>
+                  )}
+                </svg>
 
-              <div className="space-y-2">
-                <div>
-                  <div className="flex justify-between text-[11.5px] text-[var(--text-muted)] mb-1 tabular-nums">
-                    <span>Lectures</span>
-                    <span>
-                      {m.pendingLectures} left · {m.lectureProgressPct}%
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-7 h-7 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm"
+                      style={{ backgroundColor: m.subject.color }}
+                    >
+                      {m.subject.shortName[0]}
                     </span>
+                    <div className="min-w-0">
+                      <span className="block text-[13.5px] font-semibold truncate text-[var(--text-primary)] leading-tight">
+                        {m.subject.name}
+                      </span>
+                      <span
+                        className={`text-[10.5px] font-semibold ${
+                          m.isClear ? 'text-[var(--tone-success)]' : 'text-[var(--tone-warning)]'
+                        }`}
+                      >
+                        {m.isClear ? 'All clear' : 'In progress'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{ width: `${m.lectureProgressPct}%`, backgroundColor: m.subject.color }}
-                    />
-                  </div>
+                  <MiniRing pct={Math.round((m.lectureProgressPct + m.practiceProgressPct) / 2)} color={m.subject.color} size={34} stroke={3.5} />
                 </div>
-                <div>
-                  <div className="flex justify-between text-[11.5px] text-[var(--text-muted)] mb-1 tabular-nums">
-                    <span>Practice</span>
-                    <span>
-                      {m.pendingPracticeSets} left · {m.practiceProgressPct}%
-                    </span>
+
+                <div className="relative z-10 space-y-2">
+                  <div>
+                    <div className="flex justify-between text-[11.5px] text-[var(--text-muted)] mb-1 tabular-nums">
+                      <span>Lectures</span>
+                      <span>
+                        {m.pendingLectures} left · {m.lectureProgressPct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{ width: `${m.lectureProgressPct}%`, backgroundColor: m.subject.color }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full opacity-70 transition-all duration-300"
-                      style={{ width: `${m.practiceProgressPct}%`, backgroundColor: m.subject.color }}
-                    />
+                  <div>
+                    <div className="flex justify-between text-[11.5px] text-[var(--text-muted)] mb-1 tabular-nums">
+                      <span>Practice</span>
+                      <span>
+                        {m.pendingPracticeSets} left · {m.practiceProgressPct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full opacity-75 transition-all duration-300"
+                        style={{ width: `${m.practiceProgressPct}%`, backgroundColor: m.subject.color }}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* High-Yield JEE Formula Wall with quick link to full Formula Vault */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+              style={{ backgroundColor: 'var(--hue-violet-bg)', color: 'var(--hue-violet)' }}
+            >
+              <Sparkles size={13} />
+            </span>
+            <h3 className="font-display text-[14.5px] font-semibold tracking-tight text-[var(--text-primary)] truncate">
+              Must-Know JEE Formulas
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('formulas')}
+            className="text-[11.5px] font-semibold text-[var(--accent-text)] inline-flex items-center gap-1 hover:underline whitespace-nowrap shrink-0"
+          >
+            All {JEE_FORMULAS.length} Formulas <ArrowRight size={13} />
+          </button>
+        </div>
+
+        <div className="ss-segment grid grid-cols-4 gap-1 w-full">
+          {(
+            [
+              { id: 'ALL', label: 'All' },
+              { id: 'PHYSICS', label: 'Physics' },
+              { id: 'CHEMISTRY', label: 'Chemistry' },
+              { id: 'MATHS', label: 'Maths' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFormulaTab(tab.id)}
+              className={`ss-segment-btn w-full h-7 text-[11px] font-semibold whitespace-nowrap ${
+                formulaTab === tab.id
+                  ? 'ss-segment-btn-active'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {tab.label}
+            </button>
           ))}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {(formulaTab === 'ALL'
+            ? [
+                ...HIGH_YIELD_FORMULAS.filter((f) => f.subject === 'PHYSICS').slice(0, 4),
+                ...HIGH_YIELD_FORMULAS.filter((f) => f.subject === 'CHEMISTRY').slice(0, 4),
+                ...HIGH_YIELD_FORMULAS.filter((f) => f.subject === 'MATHS').slice(0, 4),
+              ]
+            : HIGH_YIELD_FORMULAS.filter((f) => f.subject === formulaTab)
+          ).map((f) => {
+              const meta = FORMULA_SUBJECT_META[f.subject];
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => {
+                    if (navigator.clipboard?.writeText) {
+                      void navigator.clipboard.writeText(`${f.title}: ${f.expr}`).catch(() => {});
+                    }
+                    toast(`Copied ${f.title}`, 'success');
+                  }}
+                  className="ss-card ss-card-interactive relative overflow-hidden p-2.5 text-left flex flex-col justify-between gap-1"
+                  style={{
+                    background: `linear-gradient(145deg, ${meta.bg} 0%, var(--surface-card) 86%)`,
+                    borderColor: `color-mix(in srgb, ${meta.color} 22%, transparent)`,
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-3 -bottom-3 w-10 h-10 rounded-full opacity-20"
+                    style={{ backgroundColor: meta.color }}
+                  />
+                  <span
+                    className="text-[9px] font-bold tracking-wider uppercase relative z-10 truncate"
+                    style={{ color: meta.color }}
+                  >
+                    {meta.short} · {f.classLevel}th · {f.title}
+                  </span>
+                  <span className="font-display text-[11.5px] font-bold text-[var(--text-primary)] leading-snug tabular-nums relative z-10 line-clamp-2">
+                    {f.expr}
+                  </span>
+                </button>
+              );
+            })}
+        </div>
+      </section>
+
+      {/* Decorated Daily Study Rituals Check-in */}
+      <section
+        className="ss-card relative overflow-hidden p-4 sm:p-5 space-y-3"
+        style={{
+          background:
+            'linear-gradient(135deg, color-mix(in srgb, var(--hue-blue) 7%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-violet) 7%, var(--surface-card)) 50%, color-mix(in srgb, var(--hue-amber) 7%, var(--surface-card)) 100%)',
+        }}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 260 80"
+          className="pointer-events-none select-none absolute right-0 top-0 h-full w-auto opacity-[0.16]"
+        >
+          <path d="M10,60 Q60,12 110,50 T210,36 T260,55" fill="none" stroke="#7C3AED" strokeWidth="1.5" strokeDasharray="4 4" />
+          <circle cx="195" cy="24" r="14" fill="none" stroke="#2563EB" strokeWidth="1.2" />
+          <path fill="#F59E0B" d="M236 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <path fill="#0D9488" d="M148 56l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" />
+        </svg>
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span
+              className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-white"
+              style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #E11D48 100%)' }}
+            >
+              <Award size={13} />
+            </span>
+            <h3 className="font-display text-[14.5px] font-semibold">Daily Study Rituals</h3>
+          </div>
+          <span className="text-[11px] font-semibold tabular-nums text-[var(--accent-text)]">
+            {Object.values(habits).filter(Boolean).length}/4 done today
+          </span>
+        </div>
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {[
+            { id: 'revise', label: 'Revise Notes', sub: '15 min recap', color: '#2563EB', bg: 'var(--hue-blue-bg)' },
+            { id: 'pyq', label: 'Solve PYQs', sub: '10 questions', color: '#7C3AED', bg: 'var(--hue-violet-bg)' },
+            { id: 'formula', label: 'Formula Check', sub: 'Key sheets', color: '#0D9488', bg: 'var(--hue-teal-bg)' },
+            { id: 'hydrate', label: 'Break & Water', sub: 'Stay fresh', color: '#D97706', bg: 'var(--hue-amber-bg)' },
+          ].map((h) => {
+            const done = Boolean(habits[h.id]);
+            return (
+              <button
+                key={h.id}
+                type="button"
+                onClick={() => toggleHabit(h.id)}
+                className="rounded-2xl border p-2.5 flex items-center gap-2.5 text-left transition active:scale-[0.98]"
+                style={{
+                  backgroundColor: done ? h.color : h.bg,
+                  borderColor: done ? 'transparent' : `color-mix(in srgb, ${h.color} 22%, transparent)`,
+                  color: done ? '#FFFFFF' : 'var(--text-primary)',
+                }}
+              >
+                <span
+                  className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 border"
+                  style={{
+                    backgroundColor: done ? 'rgba(255,255,255,0.22)' : 'var(--surface-card)',
+                    borderColor: done ? 'rgba(255,255,255,0.4)' : `color-mix(in srgb, ${h.color} 35%, transparent)`,
+                    color: done ? '#FFFFFF' : h.color,
+                  }}
+                >
+                  <CheckCircle2 size={14} />
+                </span>
+                <div className="min-w-0">
+                  <div className={`text-[12px] font-semibold truncate ${done ? 'line-through opacity-95' : ''}`}>
+                    {h.label}
+                  </div>
+                  <div className={`text-[10px] truncate ${done ? 'text-white/80' : 'text-[var(--text-muted)]'}`}>
+                    {h.sub}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -854,7 +1166,7 @@ export const DashboardView: React.FC = () => {
           </div>
           {recentPdfs.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)] py-8 text-center">
-              Upload modules, DPPs, notes, or PYQs in PDF Library for quick access.
+              Upload DPPs, notes, or PYQs in PDF Library for quick access.
             </p>
           ) : (
             <div className="space-y-1.5">

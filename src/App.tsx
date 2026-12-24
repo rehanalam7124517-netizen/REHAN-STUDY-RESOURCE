@@ -24,6 +24,9 @@ const PdfReaderModal = lazy(() =>
 const AnalyticsView = lazy(() =>
   import('./views/jee/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
 );
+const FormulasView = lazy(() =>
+  import('./views/jee/FormulasView').then((m) => ({ default: m.FormulasView }))
+);
 
 const LazyFallback: React.FC = () => (
   <div className="flex items-center justify-center py-20 text-[var(--text-muted)]">
@@ -81,6 +84,12 @@ const WorkspaceRouter: React.FC = () => {
         return <PracticeSetsView />;
       case 'pdfs':
         return <PdfLibraryView />;
+      case 'formulas':
+        return (
+          <Suspense fallback={<LazyFallback />}>
+            <FormulasView />
+          </Suspense>
+        );
       case 'notes':
         return <JeeNotesView />;
       case 'bookmarks':

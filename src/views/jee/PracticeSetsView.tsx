@@ -15,6 +15,7 @@ import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
 import {
   addPracticeSet,
+  clearAllLecturesAndPracticeSets,
   deletePracticeSet,
   updatePracticeSet,
   uploadPdfFile,
@@ -134,13 +135,14 @@ export const PracticeSetsView: React.FC = () => {
             className="ss-input pl-9 pr-3.5 h-10 text-[13px] w-full"
           />
         </div>
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 w-full lg:w-auto lg:flex-1 lg:max-w-xl">
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="ss-input px-3 h-10 text-[13px] w-full sm:w-44"
+            className="ss-input px-2.5 h-9 text-[12px] flex-1 min-w-0"
+            aria-label="Filter subject"
           >
-            <option value="ALL">All Subjects</option>
+            <option value="ALL">Subjects</option>
             {snapshot.subjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -150,30 +152,61 @@ export const PracticeSetsView: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | PracticeStatus)}
-            className="ss-input px-3 h-10 text-[13px] w-full sm:w-36"
+            className="ss-input px-2.5 h-9 text-[12px] flex-1 min-w-0"
+            aria-label="Filter status"
           >
-            <option value="ALL">All Status</option>
+            <option value="ALL">Status</option>
             <option value="PENDING">Pending</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="COMPLETED">Completed</option>
+            <option value="IN_PROGRESS">Progress</option>
+            <option value="COMPLETED">Done</option>
           </select>
 
           <button
             type="button"
             onClick={() => setShowAdd(true)}
-            className="col-span-2 sm:col-span-1 ss-btn-primary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-primary h-9 px-3 text-[12px] flex-1 min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
           >
-            <Plus size={15} strokeWidth={2.2} /> Add Set
+            <Plus size={14} strokeWidth={2.2} className="shrink-0" /> <span className="truncate">Add</span>
           </button>
+          {snapshot.practiceSets.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                requestConfirm({
+                  title: 'Remove All Lectures & Practice Sets?',
+                  message: `This will remove all ${snapshot.lectures.length} lecture(s) and ${snapshot.practiceSets.length} practice set(s). You can upload fresh ones anytime.`,
+                  confirmLabel: 'Remove All',
+                  danger: true,
+                  onConfirm: async () => {
+                    await clearAllLecturesAndPracticeSets();
+                    toast('All lectures and practice sets removed.', 'info');
+                  },
+                })
+              }
+              className="h-9 px-3 rounded-full bg-[var(--tone-danger-soft)] text-[var(--tone-danger)] hover:bg-[var(--tone-danger)] hover:text-white text-[12px] font-semibold flex-1 min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap transition"
+            >
+              <Trash2 size={13} className="shrink-0" /> <span className="truncate">Clear</span>
+            </button>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {filtered.length === 0 ? (
-          <div className="lg:col-span-2 ss-card p-12 text-center space-y-1.5">
-            <p className="font-display text-sm font-semibold">No practice sets yet</p>
-            <p className="text-xs text-[var(--text-muted)]">
-              Lecture and practice completion are tracked independently.
+          <div className="lg:col-span-2 ss-card relative overflow-hidden p-10 sm:p-12 text-center space-y-2.5">
+            <svg viewBox="0 0 120 80" className="mx-auto w-28 h-20 opacity-90" aria-hidden="true">
+              <circle cx="60" cy="40" r="30" fill="var(--hue-violet-bg)" />
+              <rect x="42" y="18" width="36" height="44" rx="7" fill="#7C3AED" />
+              <line x1="50" y1="30" x2="70" y2="30" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+              <line x1="50" y1="40" x2="66" y2="40" stroke="#DDD6FE" strokeWidth="2.5" strokeLinecap="round" />
+              <line x1="50" y1="50" x2="62" y2="50" stroke="#DDD6FE" strokeWidth="2.5" strokeLinecap="round" />
+              <path fill="#F59E0B" d="M98 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+              <circle cx="22" cy="56" r="4" fill="#0D9488" />
+              <circle cx="24" cy="24" r="3" fill="#E11D48" />
+            </svg>
+            <p className="font-display text-[15px] font-bold">No practice sets yet</p>
+            <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+              Add DPPs or problem sheets here — lecture and practice progress stay cleanly tracked.
             </p>
           </div>
         ) : (

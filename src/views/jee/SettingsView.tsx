@@ -26,6 +26,7 @@ import {
   type RemoteApkRelease,
 } from '../../services/appUpdater';
 import {
+  clearAllLecturesAndPracticeSets,
   exportWorkspaceJson,
   importWorkspaceJson,
   initializeBacklogBundle,
@@ -54,8 +55,8 @@ export const SettingsView: React.FC = () => {
   const settings = snapshot.userSettings;
   const [targetYear, setTargetYear] = useState(settings?.targetExamYear ?? 2028);
   const [dailyHours, setDailyHours] = useState(settings?.dailyStudyTargetHours ?? 8);
-  const [initLec, setInitLec] = useState(settings?.initialBacklogLectures ?? 24);
-  const [initPs, setInitPs] = useState(settings?.initialBacklogPracticeSets ?? 24);
+  const [initLec, setInitLec] = useState(settings?.initialBacklogLectures ?? 0);
+  const [initPs, setInitPs] = useState(settings?.initialBacklogPracticeSets ?? 0);
   const [defaultSpeed, setDefaultSpeed] = useState(settings?.defaultPlaybackSpeed ?? 1);
   const [notifications, setNotifications] = useState(settings?.notificationsEnabled ?? false);
   const [sundayReminder, setSundayReminder] = useState(settings?.sundayReminderEnabled ?? true);
@@ -97,8 +98,8 @@ export const SettingsView: React.FC = () => {
     await updateUserSettings({
       targetExamYear: Number(targetYear) || 2028,
       dailyStudyTargetHours: Math.max(1, Math.min(18, Number(dailyHours) || 8)),
-      initialBacklogLectures: Math.max(0, Number(initLec) || 24),
-      initialBacklogPracticeSets: Math.max(0, Number(initPs) || 24),
+      initialBacklogLectures: Math.max(0, Number(initLec) || 0),
+      initialBacklogPracticeSets: Math.max(0, Number(initPs) || 0),
       defaultPlaybackSpeed: Number(defaultSpeed) || 1,
       notificationsEnabled: notifications,
       sundayReminderEnabled: sundayReminder,
@@ -239,15 +240,15 @@ export const SettingsView: React.FC = () => {
                 </span>
               )}
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-1.5 w-full">
               <button
                 type="button"
                 disabled={checkingUpdate}
                 onClick={() => void handleCheckUpdate()}
-                className="ss-btn-primary px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-primary px-2 h-9 text-[11px] sm:text-xs w-full min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
               >
-                <RefreshCw size={13} className={checkingUpdate ? 'animate-spin' : ''} />
-                {checkingUpdate ? 'Checking...' : 'Check Update'}
+                <RefreshCw size={12} className={`shrink-0 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                <span className="truncate">{checkingUpdate ? 'Wait' : 'Update'}</span>
               </button>
               <a
                 href={
@@ -256,28 +257,30 @@ export const SettingsView: React.FC = () => {
                 }
                 download="StudySync-Duo.apk"
                 rel="noreferrer"
-                className="ss-btn-secondary px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-secondary px-2 h-9 text-[11px] sm:text-xs w-full min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
               >
-                <Download size={13} />
-                {latestRelease?.sizeBytes
-                  ? `APK (${formatFileSizeMb(latestRelease.sizeBytes)})`
-                  : 'Download APK'}
+                <Download size={12} className="shrink-0" />
+                <span className="truncate">
+                  {latestRelease?.sizeBytes
+                    ? `APK ${formatFileSizeMb(latestRelease.sizeBytes)}`
+                    : 'APK'}
+                </span>
               </a>
               <button
                 type="button"
                 onClick={() => void handleCopyUrl()}
-                className="ss-btn-secondary px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-secondary px-2 h-9 text-[11px] sm:text-xs w-full min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
               >
-                {copiedUrl ? <Check size={14} className="text-[var(--tone-success)]" /> : <Copy size={14} />}
-                {copiedUrl ? 'Copied' : 'Copy URL'}
+                {copiedUrl ? <Check size={12} className="shrink-0 text-[var(--tone-success)]" /> : <Copy size={12} className="shrink-0" />}
+                <span className="truncate">{copiedUrl ? 'Copied' : 'Copy'}</span>
               </button>
               <a
                 href="https://www.pwabuilder.com/"
                 target="_blank"
                 rel="noreferrer"
-                className="ss-btn-secondary px-3 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-secondary px-2 h-9 text-[11px] sm:text-xs w-full min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
               >
-                PWABuilder <ExternalLink size={13} />
+                <span className="truncate">PWA</span> <ExternalLink size={12} className="shrink-0" />
               </a>
             </div>
           </div>
@@ -546,6 +549,31 @@ export const SettingsView: React.FC = () => {
               className="ss-btn-secondary px-3 h-10 text-xs inline-flex items-center justify-center gap-1.5"
             >
               <DatabaseBackup size={14} /> Import v1
+            </button>
+          </div>
+
+          <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-[var(--text-muted)]">
+              Remove all lectures ({snapshot.lectures.length}) and practice sets ({snapshot.practiceSets.length}) while keeping subjects, PDFs, and notes.
+            </p>
+            <button
+              type="button"
+              disabled={snapshot.lectures.length === 0 && snapshot.practiceSets.length === 0}
+              onClick={() =>
+                requestConfirm({
+                  title: 'Clear All Lectures & Practice Sets?',
+                  message: `This removes ${snapshot.lectures.length} lecture(s) and ${snapshot.practiceSets.length} practice set(s) so you can upload fresh ones later.`,
+                  confirmLabel: 'Remove All',
+                  danger: true,
+                  onConfirm: async () => {
+                    await clearAllLecturesAndPracticeSets();
+                    toast('All lectures and practice sets removed.', 'info');
+                  },
+                })
+              }
+              className="w-full sm:w-auto px-5 h-10 sm:h-9 rounded-full bg-[var(--tone-warning-soft)] text-[var(--tone-warning)] hover:bg-[var(--tone-warning)] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shrink-0 disabled:opacity-40"
+            >
+              <Trash2 size={14} /> Clear Lectures &amp; Sets
             </button>
           </div>
 

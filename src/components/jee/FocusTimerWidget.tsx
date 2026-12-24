@@ -76,10 +76,20 @@ export const FocusTimerWidget: React.FC = () => {
         className="ss-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 lg:col-span-2 relative overflow-hidden"
         style={{
           background:
-            'linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 7%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-violet) 7%, var(--surface-card)) 52%, color-mix(in srgb, var(--hue-teal) 8%, var(--surface-card)) 100%)',
+            'linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 9%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-violet) 8%, var(--surface-card)) 52%, color-mix(in srgb, var(--hue-teal) 9%, var(--surface-card)) 100%)',
         }}
       >
-        <div className="flex items-center gap-4 min-w-0">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 180 120"
+          className="pointer-events-none select-none absolute right-0 top-0 h-full w-auto opacity-[0.15]"
+        >
+          <circle cx="150" cy="60" r="46" fill="none" stroke="#2563EB" strokeWidth="1.2" strokeDasharray="5 5" />
+          <circle cx="150" cy="60" r="30" fill="none" stroke="#7C3AED" strokeWidth="1.1" />
+          <path fill="#0D9488" d="M84 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <circle cx="110" cy="96" r="3" fill="#F59E0B" />
+        </svg>
+        <div className="relative z-10 flex items-center gap-4 min-w-0">
           <div className="relative shrink-0" style={{ width: size, height: size }}>
             <svg width={size} height={size} className="-rotate-90">
               <circle
@@ -171,11 +181,20 @@ export const FocusTimerWidget: React.FC = () => {
         className="ss-card p-4 sm:p-5 flex flex-col justify-between gap-3 relative overflow-hidden"
         style={{
           background:
-            'linear-gradient(145deg, color-mix(in srgb, var(--hue-amber) 11%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-rose) 9%, var(--surface-card)) 100%)',
+            'linear-gradient(145deg, color-mix(in srgb, var(--hue-amber) 13%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-rose) 10%, var(--surface-card)) 100%)',
           borderColor: 'var(--hue-amber-border)',
         }}
       >
-        <div className="flex items-start justify-between gap-2">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 120 100"
+          className="pointer-events-none select-none absolute -right-2 -bottom-2 w-24 h-20 opacity-[0.18]"
+        >
+          <path fill="#D97706" d="M88 18l2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5z" />
+          <circle cx="96" cy="72" r="24" fill="none" stroke="#E11D48" strokeWidth="1.2" strokeDasharray="4 4" />
+          <circle cx="48" cy="84" r="3" fill="#D97706" />
+        </svg>
+        <div className="relative z-10 flex items-start justify-between gap-2">
           <span
             className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
             style={{ backgroundColor: 'rgba(217, 119, 6, 0.16)', color: 'var(--hue-amber)' }}

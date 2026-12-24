@@ -151,13 +151,14 @@ export const JeeNotesView: React.FC = () => {
             className="ss-input pl-9 pr-3.5 h-10 text-[13px] w-full"
           />
         </div>
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+        <div className="grid grid-cols-3 gap-1.5 w-full lg:w-auto lg:flex-1 lg:max-w-xl">
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="ss-input px-3 h-10 text-[13px] w-full sm:w-44"
+            className="ss-input px-2.5 h-9 text-[12px] w-full min-w-0"
+            aria-label="Filter subject"
           >
-            <option value="ALL">All Subjects</option>
+            <option value="ALL">Subjects</option>
             {snapshot.subjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -167,9 +168,10 @@ export const JeeNotesView: React.FC = () => {
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'ALL' | JeeNoteType)}
-            className="ss-input px-3 h-10 text-[13px] w-full sm:w-36"
+            className="ss-input px-2.5 h-9 text-[12px] w-full min-w-0"
+            aria-label="Filter note type"
           >
-            <option value="ALL">All Types</option>
+            <option value="ALL">Types</option>
             {NOTE_TYPES.map((t) => (
               <option key={t} value={t}>
                 {t.charAt(0) + t.slice(1).toLowerCase()}
@@ -180,16 +182,33 @@ export const JeeNotesView: React.FC = () => {
           <button
             type="button"
             onClick={openNew}
-            className="col-span-2 sm:col-span-1 ss-btn-primary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-primary h-9 px-3 text-[12px] w-full min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
           >
-            <Plus size={15} strokeWidth={2.2} /> New Note
+            <Plus size={14} strokeWidth={2.2} className="shrink-0" /> <span className="truncate">New Note</span>
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.length === 0 ? (
-          <div className="md:col-span-2 lg:col-span-3 ss-card p-12 text-center space-y-1.5">
+          <div className="md:col-span-2 lg:col-span-3 ss-card p-10 text-center space-y-2 relative overflow-hidden">
+            <svg viewBox="0 0 120 74" className="w-24 h-16 mx-auto opacity-90" aria-hidden="true">
+              <defs>
+                <linearGradient id="notesEmptyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#10B981" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#0D9488" stopOpacity="0.1" />
+                </linearGradient>
+              </defs>
+              <ellipse cx="60" cy="40" rx="44" ry="26" fill="url(#notesEmptyGrad)" />
+              <rect x="38" y="16" width="44" height="44" rx="8" fill="none" stroke="#10B981" strokeWidth="2.2" />
+              <line x1="48" y1="29" x2="72" y2="29" stroke="#10B981" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
+              <line x1="48" y1="38" x2="68" y2="38" stroke="#0D9488" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+              <line x1="48" y1="47" x2="62" y2="47" stroke="#14B8A6" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+              <path d="M92 18 L94 23 L99 25 L94 27 L92 32 L90 27 L85 25 L90 23 Z" fill="#F59E0B" />
+              <circle cx="28" cy="24" r="3" fill="#3B82F6" opacity="0.65" />
+              <circle cx="24" cy="48" r="2.2" fill="#EC4899" opacity="0.6" />
+              <circle cx="96" cy="50" r="2.6" fill="#7C3AED" opacity="0.6" />
+            </svg>
             <p className="font-display text-sm font-semibold">No notes saved yet</p>
             <p className="text-xs text-[var(--text-muted)]">
               Capture chapter notes, key formulas, and mistakes to revise later.

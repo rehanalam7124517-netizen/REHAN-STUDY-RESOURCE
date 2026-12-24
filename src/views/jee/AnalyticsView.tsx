@@ -99,30 +99,29 @@ export const AnalyticsView: React.FC = () => {
             {modeSummary.completedPracticeSets}/{modeSummary.totalPracticeSets} practice sets
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-4 gap-1.5 w-full">
           <select
             value={sessionSubject}
             onChange={(e) => setSessionSubject(e.target.value)}
-            className="ss-input w-full px-3 h-10 text-xs"
+            className="ss-input w-full px-2 h-9 text-[12px] min-w-0"
             aria-label="Subject"
           >
             {snapshot.subjects.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {s.shortName}
               </option>
             ))}
           </select>
           <select
             value={sessionType}
             onChange={(e) => setSessionType(e.target.value as StudySessionType)}
-            className="ss-input w-full px-3 h-10 text-xs"
+            className="ss-input w-full px-2 h-9 text-[12px] min-w-0"
             aria-label="Session type"
           >
             <option value="LECTURE">Lecture</option>
             <option value="PRACTICE">Practice</option>
             <option value="REVISION">Revision</option>
-            <option value="MOCK_TEST">Mock Test</option>
-            <option value="SELF_STUDY">Self Study</option>
+            <option value="SELF_STUDY">Self</option>
           </select>
           <input
             type="number"
@@ -130,15 +129,15 @@ export const AnalyticsView: React.FC = () => {
             max={720}
             value={sessionMinutes}
             onChange={(e) => setSessionMinutes(Number(e.target.value))}
-            className="ss-input w-full px-3 h-10 text-xs tabular-nums"
+            className="ss-input w-full px-2 h-9 text-[12px] tabular-nums min-w-0"
             aria-label="Minutes"
-            placeholder="Minutes"
+            placeholder="Min"
           />
           <button
             type="submit"
-            className="ss-btn-primary w-full px-4 h-10 text-xs inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-primary w-full px-2 h-9 text-[12px] inline-flex items-center justify-center gap-1 whitespace-nowrap min-w-0"
           >
-            <Plus size={15} /> Log Session
+            <Plus size={14} className="shrink-0" /> <span>Log</span>
           </button>
         </div>
       </form>

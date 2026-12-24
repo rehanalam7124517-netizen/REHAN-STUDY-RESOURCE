@@ -17,9 +17,14 @@ import {
   updatePdf,
   uploadPdfFile,
 } from '../../services/jeeStore';
-import { PDF_CATEGORY_LABELS, type PdfCategory, type PdfDocument } from '../../types/jee';
+import {
+  PDF_CATEGORY_LABELS,
+  VISIBLE_PDF_CATEGORIES,
+  type PdfCategory,
+  type PdfDocument,
+} from '../../types/jee';
 
-const CATEGORIES = Object.keys(PDF_CATEGORY_LABELS) as PdfCategory[];
+const CATEGORIES = VISIBLE_PDF_CATEGORIES;
 
 export const PdfLibraryView: React.FC = () => {
   const { snapshot, openPdfReader, requestConfirm, toast } = useApp();
@@ -28,7 +33,7 @@ export const PdfLibraryView: React.FC = () => {
   const [showUrlModal, setShowUrlModal] = useState(false);
   const [editingPdf, setEditingPdf] = useState<PdfDocument | null>(null);
 
-  const [uploadCategory, setUploadCategory] = useState<PdfCategory>('PHYSICS_MODULES');
+  const [uploadCategory, setUploadCategory] = useState<PdfCategory>('DPP');
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -97,7 +102,7 @@ export const PdfLibraryView: React.FC = () => {
         tone="amber"
         icon={FileText}
         title="PDF Library"
-        subtitle="Keep modules, DPPs, PYQs, and formula sheets organized in one crisp reader."
+        subtitle="Keep DPPs, notes, PYQs, and formula sheets organized in one crisp reader."
         statValue={String(snapshot.pdfs.length)}
         statLabel="Documents"
         secondaryStatValue={String(bookmarkedCount)}
@@ -122,51 +127,49 @@ export const PdfLibraryView: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search modules, DPPs, PYQs..."
+            placeholder="Search DPPs, notes, PYQs..."
             className="ss-input pl-9 pr-3.5 h-10 text-[13px] w-full"
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+        <div className="grid grid-cols-3 gap-1.5 w-full lg:w-auto lg:flex-1 lg:max-w-xl">
           <select
             value={uploadCategory}
             onChange={(e) => setUploadCategory(e.target.value as PdfCategory)}
-            className="ss-input px-3 h-10 text-[13px] w-full sm:w-52"
+            className="ss-input px-2.5 h-9 text-[12px] w-full min-w-0"
             aria-label="Category for new upload"
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                Upload as: {PDF_CATEGORY_LABELS[c]}
+                {PDF_CATEGORY_LABELS[c]}
               </option>
             ))}
           </select>
 
-          <div className="grid grid-cols-2 gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowUrlModal(true)}
-              className="ss-btn-secondary px-4 h-10 text-xs inline-flex items-center justify-center gap-1.5"
-            >
-              <Link2 size={14} /> Add Link
-            </button>
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-              className="ss-btn-primary px-4 h-10 text-xs inline-flex items-center justify-center gap-1.5"
-            >
-              <Upload size={14} /> {uploading ? 'Uploading...' : 'Upload PDF'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowUrlModal(true)}
+            className="ss-btn-secondary px-2.5 h-9 text-[12px] w-full min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
+          >
+            <Link2 size={13} className="shrink-0" /> <span className="truncate">Link</span>
+          </button>
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => fileRef.current?.click()}
+            className="ss-btn-primary px-2.5 h-9 text-[12px] w-full min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
+          >
+            <Upload size={13} className="shrink-0" /> <span className="truncate">{uploading ? 'Saving...' : 'Upload'}</span>
+          </button>
         </div>
       </div>
 
-      {/* Category Filter Strip */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      {/* Category Filter Strip (Full-Width Single Line) */}
+      <div className="grid grid-cols-5 gap-1.5 w-full">
         <button
           type="button"
           onClick={() => setCategoryFilter('ALL')}
-          className={`px-4 h-8 rounded-full text-xs font-semibold shrink-0 transition-all border whitespace-nowrap ${
+          className={`w-full px-1.5 h-8 rounded-full text-[11px] sm:text-xs font-semibold transition-all border whitespace-nowrap truncate ${
             categoryFilter === 'ALL'
               ? 'ss-active-pill border-transparent'
               : 'bg-[var(--surface-card)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -178,19 +181,20 @@ export const PdfLibraryView: React.FC = () => {
           const count = snapshot.pdfs.filter((p) => p.category === cat).length;
           const active = categoryFilter === cat;
           const chipColor = pdfColors[idx % pdfColors.length];
+          const shortLabel = cat === 'OTHER' ? 'Other' : PDF_CATEGORY_LABELS[cat];
           return (
             <button
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`px-4 h-8 rounded-full text-xs font-semibold shrink-0 transition-all border whitespace-nowrap ${
+              className={`w-full px-1.5 h-8 rounded-full text-[11px] sm:text-xs font-semibold transition-all border whitespace-nowrap truncate ${
                 active
                   ? 'text-white border-transparent shadow-sm'
                   : 'bg-[var(--surface-card)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
               }`}
               style={active ? { backgroundColor: chipColor } : undefined}
             >
-              {PDF_CATEGORY_LABELS[cat]} · {count}
+              {shortLabel} · {count}
             </button>
           );
         })}
@@ -199,10 +203,20 @@ export const PdfLibraryView: React.FC = () => {
       {/* PDF Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.length === 0 ? (
-          <div className="sm:col-span-2 lg:col-span-3 ss-card p-12 text-center space-y-1.5">
-            <p className="font-display text-sm font-semibold">No PDFs in this category</p>
-            <p className="text-xs text-[var(--text-muted)]">
-              Upload PDFs (max 25 MB) or attach external module links.
+          <div className="sm:col-span-2 lg:col-span-3 ss-card relative overflow-hidden p-10 sm:p-12 text-center space-y-2.5">
+            <svg viewBox="0 0 120 80" className="mx-auto w-28 h-20 opacity-90" aria-hidden="true">
+              <circle cx="60" cy="40" r="30" fill="var(--hue-amber-bg)" />
+              <rect x="40" y="18" width="38" height="46" rx="6" fill="#D97706" />
+              <polygon points="66,18 78,30 66,30" fill="#FDE68A" />
+              <line x1="48" y1="38" x2="70" y2="38" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+              <line x1="48" y1="47" x2="64" y2="47" stroke="#FEF3C7" strokeWidth="2.5" strokeLinecap="round" />
+              <path fill="#2563EB" d="M22 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+              <circle cx="98" cy="56" r="4" fill="#E11D48" />
+              <circle cx="96" cy="24" r="3" fill="#0D9488" />
+            </svg>
+            <p className="font-display text-[15px] font-bold">No PDFs in this category</p>
+            <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+              Upload DPPs, notes, or PYQs (max 25 MB), or attach an external PDF link.
             </p>
           </div>
         ) : (
@@ -323,7 +337,7 @@ export const PdfLibraryView: React.FC = () => {
             <input
               type="url"
               required
-              placeholder="https://example.com/module.pdf"
+              placeholder="https://example.com/dpp.pdf"
               value={urlLink}
               onChange={(e) => setUrlLink(e.target.value)}
               className="ss-input px-3.5 h-10 text-xs w-full"

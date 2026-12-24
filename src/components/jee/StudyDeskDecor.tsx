@@ -1,0 +1,414 @@
+import React from 'react';
+
+interface FloatingGlyph {
+  text: string;
+  top: string;
+  left?: string;
+  right?: string;
+  size: string;
+  rotate: number;
+  color: string;
+  opacity: number;
+  anim: 'slow' | 'mid' | 'none';
+  delay?: string;
+}
+
+const GLYPHS: FloatingGlyph[] = [
+  // Left & upper-left
+  { text: '∫', top: '5%', left: '1.5%', size: '26px', rotate: -14, color: '#2563EB', opacity: 0.16, anim: 'slow' },
+  { text: 'F = ma', top: '12%', left: '6%', size: '11px', rotate: -6, color: '#4F46E5', opacity: 0.14, anim: 'mid', delay: '0.6s' },
+  { text: 'K = ½mv²', top: '20%', left: '2.5%', size: '10px', rotate: 8, color: '#0284C7', opacity: 0.13, anim: 'none' },
+  { text: 'Δ', top: '27%', left: '1%', size: '22px', rotate: 14, color: '#0D9488', opacity: 0.16, anim: 'slow', delay: '1.2s' },
+  { text: 'pH = -log[H⁺]', top: '34%', left: '3%', size: '10px', rotate: 5, color: '#059669', opacity: 0.13, anim: 'none' },
+  { text: 'τ = r × F', top: '41%', left: '6%', size: '10px', rotate: -7, color: '#D97706', opacity: 0.13, anim: 'mid', delay: '0.8s' },
+  { text: 'λ', top: '47%', left: '1.5%', size: '24px', rotate: -10, color: '#7C3AED', opacity: 0.15, anim: 'mid', delay: '0.4s' },
+  { text: 'θ', top: '55%', left: '4.5%', size: '20px', rotate: 11, color: '#D97706', opacity: 0.15, anim: 'slow', delay: '1.8s' },
+  { text: 'Q = mcΔT', top: '61%', left: '1.5%', size: '10px', rotate: 6, color: '#E11D48', opacity: 0.13, anim: 'none' },
+  { text: 'v² = u² + 2as', top: '67%', left: '2.5%', size: '10px', rotate: -4, color: '#2563EB', opacity: 0.13, anim: 'none' },
+  { text: 'Σ', top: '74%', left: '2%', size: '25px', rotate: -8, color: '#E11D48', opacity: 0.14, anim: 'mid', delay: '1.0s' },
+  { text: 'nCr', top: '80%', left: '6%', size: '11px', rotate: 9, color: '#7C3AED', opacity: 0.13, anim: 'none' },
+  { text: 'π', top: '86%', left: '1.8%', size: '26px', rotate: 12, color: '#0284C7', opacity: 0.16, anim: 'slow', delay: '2.2s' },
+  { text: 'α + β = -b/a', top: '93%', left: '5%', size: '10px', rotate: -5, color: '#7C3AED', opacity: 0.13, anim: 'none' },
+
+  // Center ambient layer
+  { text: '∞', top: '9%', left: '36%', size: '22px', rotate: 8, color: '#0D9488', opacity: 0.11, anim: 'slow', delay: '0.9s' },
+  { text: 'î · ĵ · k̂', top: '17%', left: '52%', size: '11px', rotate: -5, color: '#2563EB', opacity: 0.11, anim: 'none' },
+  { text: 'ω', top: '26%', left: '60%', size: '20px', rotate: -11, color: '#4F46E5', opacity: 0.11, anim: 'mid', delay: '1.5s' },
+  { text: 'lim sinx/x = 1', top: '36%', left: '32%', size: '10px', rotate: 3, color: '#059669', opacity: 0.09, anim: 'none' },
+  { text: 'eⁱπ + 1 = 0', top: '44%', left: '48%', size: '11px', rotate: -3, color: '#7C3AED', opacity: 0.10, anim: 'none' },
+  { text: 'ε₀', top: '53%', left: '38%', size: '18px', rotate: 9, color: '#0284C7', opacity: 0.10, anim: 'slow', delay: '1.1s' },
+  { text: '∇', top: '62%', left: '44%', size: '20px', rotate: 16, color: '#2563EB', opacity: 0.11, anim: 'slow', delay: '0.3s' },
+  { text: '∂y/∂x', top: '71%', left: '35%', size: '11px', rotate: -6, color: '#E11D48', opacity: 0.10, anim: 'none' },
+  { text: 'σ', top: '79%', left: '53%', size: '20px', rotate: -9, color: '#D97706', opacity: 0.11, anim: 'mid', delay: '2.0s' },
+  { text: '∏', top: '87%', left: '60%', size: '20px', rotate: 5, color: '#0D9488', opacity: 0.10, anim: 'none' },
+  { text: 'ψ', top: '92%', left: '40%', size: '22px', rotate: 7, color: '#E11D48', opacity: 0.11, anim: 'slow', delay: '1.1s' },
+
+  // Right & edge-balance layer
+  { text: 'E = mc²', top: '5%', right: '3%', size: '12px', rotate: 7, color: '#2563EB', opacity: 0.17, anim: 'mid', delay: '0.2s' },
+  { text: 'π', top: '12%', right: '1.5%', size: '27px', rotate: 14, color: '#7C3AED', opacity: 0.17, anim: 'slow', delay: '1.3s' },
+  { text: 'E = hν', top: '18%', right: '6%', size: '10.5px', rotate: -8, color: '#D97706', opacity: 0.15, anim: 'none' },
+  { text: 'PV = nRT', top: '24%', right: '2.5%', size: '10.5px', rotate: -6, color: '#059669', opacity: 0.15, anim: 'none' },
+  { text: 'Ω', top: '31%', right: '1.5%', size: '23px', rotate: -10, color: '#D97706', opacity: 0.16, anim: 'slow', delay: '0.7s' },
+  { text: 'ΔG = ΔH − TΔS', top: '39%', right: '2%', size: '10px', rotate: 4, color: '#0D9488', opacity: 0.14, anim: 'none' },
+  { text: 'ρ', top: '45%', right: '6%', size: '20px', rotate: 12, color: '#E11D48', opacity: 0.14, anim: 'slow', delay: '0.9s' },
+  { text: '∫ eˣ dx', top: '51%', right: '1.5%', size: '12px', rotate: -9, color: '#4F46E5', opacity: 0.15, anim: 'mid', delay: '1.6s' },
+  { text: 'Φ', top: '59%', right: '3%', size: '23px', rotate: 11, color: '#E11D48', opacity: 0.15, anim: 'slow', delay: '0.5s' },
+  { text: 'B = μ₀I/2πr', top: '65%', right: '1.5%', size: '10px', rotate: -5, color: '#0284C7', opacity: 0.14, anim: 'none' },
+  { text: 'λ = h/p', top: '71%', right: '5%', size: '11px', rotate: 6, color: '#0284C7', opacity: 0.15, anim: 'none' },
+  { text: 'ħ', top: '78%', right: '3.5%', size: '25px', rotate: -12, color: '#7C3AED', opacity: 0.16, anim: 'mid', delay: '1.9s' },
+  { text: 'μ', top: '86%', right: '1.8%', size: '22px', rotate: 9, color: '#0D9488', opacity: 0.16, anim: 'slow', delay: '0.8s' },
+  { text: 'det(A)', top: '91%', right: '8%', size: '10.5px', rotate: 7, color: '#4F46E5', opacity: 0.13, anim: 'none' },
+  { text: '√(a² + b²)', top: '95%', right: '3%', size: '10.5px', rotate: -4, color: '#2563EB', opacity: 0.14, anim: 'none' },
+];
+
+const SPARKLES: { top: string; left?: string; right?: string; size: number; color: string; delay: string }[] = [
+  { top: '4%', left: '14%', size: 13, color: '#F59E0B', delay: '0s' },
+  { top: '8%', left: '46%', size: 9, color: '#0D9488', delay: '1.2s' },
+  { top: '11%', right: '14%', size: 14, color: '#7C3AED', delay: '0.9s' },
+  { top: '16%', left: '26%', size: 10, color: '#E11D48', delay: '1.4s' },
+  { top: '21%', right: '9%', size: 12, color: '#2563EB', delay: '0.4s' },
+  { top: '29%', left: '10%', size: 10, color: '#F59E0B', delay: '1.9s' },
+  { top: '33%', right: '19%', size: 11, color: '#E11D48', delay: '1.8s' },
+  { top: '38%', left: '20%', size: 12, color: '#0D9488', delay: '1.1s' },
+  { top: '43%', right: '5%', size: 10, color: '#7C3AED', delay: '0.6s' },
+  { top: '49%', right: '11%', size: 13, color: '#0D9488', delay: '0.2s' },
+  { top: '54%', left: '12%', size: 11, color: '#4F46E5', delay: '2.1s' },
+  { top: '60%', right: '22%', size: 9, color: '#F59E0B', delay: '1.6s' },
+  { top: '64%', right: '14%', size: 13, color: '#F59E0B', delay: '0.7s' },
+  { top: '69%', left: '18%', size: 11, color: '#0284C7', delay: '0.3s' },
+  { top: '73%', left: '28%', size: 10, color: '#E11D48', delay: '1.5s' },
+  { top: '77%', right: '9%', size: 12, color: '#2563EB', delay: '2.4s' },
+  { top: '83%', left: '14%', size: 13, color: '#7C3AED', delay: '0.6s' },
+  { top: '88%', right: '18%', size: 11, color: '#0D9488', delay: '1.2s' },
+  { top: '92%', left: '26%', size: 9, color: '#F59E0B', delay: '2.0s' },
+  { top: '95%', right: '3%', size: 14, color: '#E11D48', delay: '0.3s' },
+];
+
+const DOT_CONFETTI: { top: string; left?: string; right?: string; size: number; color: string }[] = [
+  { top: '3%', left: '34%', size: 5, color: '#2563EB' },
+  { top: '7%', left: '62%', size: 4, color: '#E11D48' },
+  { top: '9%', right: '28%', size: 6, color: '#F59E0B' },
+  { top: '14%', left: '18%', size: 5, color: '#7C3AED' },
+  { top: '15%', left: '68%', size: 4, color: '#0D9488' },
+  { top: '21%', right: '4%', size: 6, color: '#E11D48' },
+  { top: '25%', left: '42%', size: 4, color: '#2563EB' },
+  { top: '29%', left: '9%', size: 5, color: '#7C3AED' },
+  { top: '35%', right: '1%', size: 6, color: '#2563EB' },
+  { top: '37%', left: '56%', size: 4, color: '#059669' },
+  { top: '42%', left: '72%', size: 5, color: '#F59E0B' },
+  { top: '46%', left: '30%', size: 4, color: '#E11D48' },
+  { top: '49%', left: '8%', size: 5, color: '#0D9488' },
+  { top: '53%', right: '26%', size: 5, color: '#7C3AED' },
+  { top: '58%', right: '8%', size: 4, color: '#0284C7' },
+  { top: '60%', left: '3%', size: 6, color: '#E11D48' },
+  { top: '66%', right: '7%', size: 5, color: '#059669' },
+  { top: '70%', left: '50%', size: 4, color: '#7C3AED' },
+  { top: '74%', right: '24%', size: 5, color: '#2563EB' },
+  { top: '79%', left: '11%', size: 4, color: '#D97706' },
+  { top: '81%', left: '30%', size: 5, color: '#F59E0B' },
+  { top: '85%', right: '3%', size: 5, color: '#E11D48' },
+  { top: '88%', right: '12%', size: 6, color: '#7C3AED' },
+  { top: '92%', left: '1%', size: 5, color: '#0D9488' },
+  { top: '96%', left: '66%', size: 4, color: '#E11D48' },
+  { top: '97%', left: '22%', size: 5, color: '#2563EB' },
+];
+
+const CROSSHAIRS: { top: string; left?: string; right?: string; color: string }[] = [
+  { top: '13%', left: '44%', color: '#2563EB' },
+  { top: '28%', right: '13%', color: '#0D9488' },
+  { top: '48%', left: '22%', color: '#7C3AED' },
+  { top: '64%', right: '28%', color: '#D97706' },
+  { top: '82%', left: '48%', color: '#E11D48' },
+];
+
+/**
+ * Rich ambient full-viewport JEE study desk decoration layer.
+ * Uses pure lightweight SVG + CSS compositor animations across left, center, and right edges.
+ */
+export const StudyDeskDecor: React.FC = () => {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none select-none fixed inset-0 z-0 overflow-hidden"
+    >
+      {/* Fine engineering graph paper micro-grid */}
+      <div className="ss-grid-pattern absolute inset-0 opacity-65 dark:opacity-45" />
+
+      {/* Soft vibrant aurora orbs on all edges */}
+      <div
+        className="absolute -top-24 -left-24 w-72 h-72 rounded-full blur-3xl opacity-25 dark:opacity-30 ss-float-slow"
+        style={{ background: 'radial-gradient(circle, #2563EB 0%, transparent 70%)' }}
+      />
+      <div
+        className="absolute top-[10%] -right-24 w-80 h-80 rounded-full blur-3xl opacity-25 dark:opacity-28 ss-float-mid"
+        style={{ background: 'radial-gradient(circle, #0D9488 0%, transparent 70%)' }}
+      />
+      <div
+        className="absolute top-[42%] left-[25%] w-72 h-72 rounded-full blur-3xl opacity-14 dark:opacity-18 ss-float-slow"
+        style={{ background: 'radial-gradient(circle, #EC4899 0%, transparent 70%)' }}
+      />
+      <div
+        className="absolute top-[48%] -right-20 w-72 h-72 rounded-full blur-3xl opacity-22 dark:opacity-26 ss-float-slow"
+        style={{ background: 'radial-gradient(circle, #7C3AED 0%, transparent 70%)' }}
+      />
+      <div
+        className="absolute bottom-[8%] -right-16 w-64 h-64 rounded-full blur-3xl opacity-24 dark:opacity-24 ss-float-mid"
+        style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
+      />
+      <div
+        className="absolute bottom-[10%] -left-20 w-72 h-72 rounded-full blur-3xl opacity-22 dark:opacity-24 ss-float-slow"
+        style={{ background: 'radial-gradient(circle, #E11D48 0%, transparent 70%)' }}
+      />
+
+      {/* Right-edge Atom Illustration */}
+      <svg
+        viewBox="0 0 180 180"
+        className="absolute top-[14%] -right-10 w-36 h-36 sm:w-52 sm:h-52 opacity-[0.14] dark:opacity-[0.18] ss-float-slow"
+      >
+        <g fill="none" stroke="#2563EB" strokeWidth="1.3">
+          <ellipse cx="90" cy="90" rx="72" ry="26" transform="rotate(-28 90 90)" />
+          <ellipse cx="90" cy="90" rx="72" ry="26" transform="rotate(32 90 90)" />
+          <ellipse cx="90" cy="90" rx="72" ry="26" transform="rotate(90 90 90)" />
+          <circle cx="90" cy="90" r="8" fill="#4F46E5" fillOpacity="0.6" />
+          <circle cx="152" cy="57" r="4" fill="#0D9488" stroke="none" />
+          <circle cx="28" cy="122" r="3.5" fill="#F59E0B" stroke="none" />
+          <circle cx="90" cy="18" r="3.5" fill="#E11D48" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Upper-right Prism Dispersion Optics Beam */}
+      <svg
+        viewBox="0 0 180 110"
+        className="absolute top-[3%] right-[12%] w-32 h-20 sm:w-44 sm:h-24 opacity-[0.13] dark:opacity-[0.17] hidden sm:block"
+      >
+        <line x1="8" y1="62" x2="72" y2="52" stroke="#64748B" strokeWidth="1.6" />
+        <polygon points="90,18 124,86 56,86" fill="none" stroke="#2563EB" strokeWidth="1.5" />
+        <line x1="108" y1="54" x2="174" y2="30" stroke="#E11D48" strokeWidth="1.4" />
+        <line x1="111" y1="60" x2="174" y2="48" stroke="#F59E0B" strokeWidth="1.4" />
+        <line x1="114" y1="66" x2="174" y2="66" stroke="#10B981" strokeWidth="1.4" />
+        <line x1="117" y1="72" x2="174" y2="84" stroke="#2563EB" strokeWidth="1.4" />
+        <line x1="119" y1="76" x2="174" y2="98" stroke="#7C3AED" strokeWidth="1.4" />
+      </svg>
+
+      {/* Left-edge Benzene Hexagon Chain */}
+      <svg
+        viewBox="0 0 200 200"
+        className="absolute top-[36%] -left-10 w-36 h-36 sm:w-48 sm:h-48 opacity-[0.13] dark:opacity-[0.17] ss-float-mid"
+      >
+        <g fill="none" stroke="#0D9488" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+          <polygon points="74,26 116,50 116,98 74,122 32,98 32,50" />
+          <polygon points="74,40 104,57 104,91 74,108 44,91 44,57" strokeDasharray="4 4" />
+          <circle cx="74" cy="74" r="15" stroke="#10B981" strokeWidth="1.1" />
+          <polygon points="116,98 158,122 158,170 116,194 74,170 74,122" stroke="#2563EB" strokeOpacity="0.65" />
+          <line x1="116" y1="50" x2="146" y2="33" />
+          <circle cx="146" cy="33" r="4.5" fill="#0D9488" fillOpacity="0.55" />
+          <circle cx="158" cy="122" r="4" fill="#7C3AED" fillOpacity="0.55" />
+        </g>
+      </svg>
+
+      {/* Mid-left DNA Double Helix */}
+      <svg
+        viewBox="0 0 90 190"
+        className="absolute top-[60%] left-[4%] w-16 h-32 sm:w-20 sm:h-40 opacity-[0.12] dark:opacity-[0.16] hidden sm:block ss-float-slow"
+      >
+        <g fill="none" strokeWidth="1.5">
+          <path d="M22,12 C68,42 22,72 68,102 C22,132 68,162 22,182" stroke="#0D9488" />
+          <path d="M68,12 C22,42 68,72 22,102 C68,132 22,162 68,182" stroke="#7C3AED" />
+          <line x1="31" y1="28" x2="59" y2="28" stroke="#F59E0B" />
+          <line x1="40" y1="58" x2="50" y2="58" stroke="#2563EB" />
+          <line x1="29" y1="88" x2="61" y2="88" stroke="#E11D48" />
+          <line x1="30" y1="118" x2="60" y2="118" stroke="#0D9488" />
+          <line x1="38" y1="148" x2="52" y2="148" stroke="#7C3AED" />
+          <circle cx="22" cy="12" r="3" fill="#0D9488" />
+          <circle cx="68" cy="12" r="3" fill="#7C3AED" />
+        </g>
+      </svg>
+
+      {/* Mid-right 3D Cube Wireframe (Vector Geometry) */}
+      <svg
+        viewBox="0 0 120 120"
+        className="absolute top-[42%] -right-4 w-24 h-24 sm:w-32 sm:h-32 opacity-[0.12] dark:opacity-[0.16] ss-float-mid"
+      >
+        <g fill="none" stroke="#4F46E5" strokeWidth="1.3">
+          <polygon points="60,14 102,38 102,84 60,108 18,84 18,38" />
+          <line x1="60" y1="14" x2="60" y2="60" strokeDasharray="3 3" />
+          <line x1="102" y1="38" x2="60" y2="60" />
+          <line x1="18" y1="38" x2="60" y2="60" />
+          <line x1="60" y1="60" x2="60" y2="108" />
+          <circle cx="60" cy="60" r="3.5" fill="#E11D48" stroke="none" />
+          <circle cx="60" cy="14" r="3" fill="#2563EB" stroke="none" />
+          <circle cx="102" cy="84" r="3" fill="#0D9488" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Upper-left Pendulum Arc */}
+      <svg
+        viewBox="0 0 120 120"
+        className="absolute top-[8%] left-[12%] w-24 h-24 opacity-[0.11] dark:opacity-[0.15] hidden sm:block"
+      >
+        <g fill="none" stroke="#D97706" strokeWidth="1.3">
+          <line x1="20" y1="14" x2="100" y2="14" strokeWidth="2" />
+          <line x1="60" y1="14" x2="36" y2="82" strokeDasharray="3 3" />
+          <line x1="60" y1="14" x2="88" y2="82" />
+          <path d="M26,76 Q60,104 98,74" stroke="#E11D48" strokeDasharray="4 4" />
+          <circle cx="36" cy="82" r="7" fill="#D97706" fillOpacity="0.3" />
+          <circle cx="88" cy="82" r="7" fill="#D97706" fillOpacity="0.7" />
+        </g>
+      </svg>
+
+      {/* Lower-right Sine Wave + Coordinate Axes */}
+      <svg
+        viewBox="0 0 220 120"
+        className="absolute bottom-[20%] -right-6 w-40 h-24 sm:w-56 sm:h-28 opacity-[0.13] dark:opacity-[0.17]"
+      >
+        <g fill="none" strokeWidth="1.3">
+          <line x1="12" y1="60" x2="210" y2="60" stroke="#7C3AED" strokeDasharray="4 4" />
+          <line x1="110" y1="10" x2="110" y2="110" stroke="#7C3AED" strokeDasharray="4 4" />
+          <path
+            d="M12,60 Q37,12 62,60 T112,60 T162,60 T210,60"
+            stroke="#2563EB"
+            strokeWidth="1.8"
+          />
+          <path
+            d="M12,60 Q37,108 62,60 T112,60 T162,60 T210,60"
+            stroke="#E11D48"
+            strokeWidth="1.2"
+            strokeDasharray="3 4"
+          />
+          <circle cx="62" cy="60" r="3" fill="#F59E0B" />
+          <circle cx="162" cy="60" r="3" fill="#0D9488" />
+        </g>
+      </svg>
+
+      {/* Bottom-center Parabola + Tangent */}
+      <svg
+        viewBox="0 0 180 100"
+        className="absolute bottom-[3%] left-[38%] w-36 h-20 opacity-[0.10] dark:opacity-[0.14] hidden sm:block"
+      >
+        <g fill="none" strokeWidth="1.3">
+          <line x1="10" y1="84" x2="170" y2="84" stroke="#64748B" strokeDasharray="3 3" />
+          <line x1="90" y1="10" x2="90" y2="94" stroke="#64748B" strokeDasharray="3 3" />
+          <path d="M22,18 Q90,130 158,18" stroke="#7C3AED" strokeWidth="1.7" />
+          <line x1="96" y1="90" x2="164" y2="28" stroke="#0D9488" strokeDasharray="4 3" />
+          <circle cx="130" cy="59" r="3.5" fill="#F59E0B" />
+        </g>
+      </svg>
+
+      {/* Top-center Geometric Constellation Arc */}
+      <svg
+        viewBox="0 0 260 110"
+        className="absolute top-[2%] left-[24%] w-48 h-20 opacity-[0.12] dark:opacity-[0.16] hidden sm:block"
+      >
+        <g fill="none" stroke="#4F46E5" strokeWidth="1.1">
+          <polyline points="18,74 62,34 118,52 164,18 228,44" strokeDasharray="4 5" />
+          <circle cx="18" cy="74" r="3.5" fill="#2563EB" stroke="none" />
+          <circle cx="62" cy="34" r="4" fill="#0D9488" stroke="none" />
+          <circle cx="118" cy="52" r="3.5" fill="#F59E0B" stroke="none" />
+          <circle cx="164" cy="18" r="4.5" fill="#7C3AED" stroke="none" />
+          <circle cx="228" cy="44" r="3.5" fill="#E11D48" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Bottom-left Protractor / Compass Triangle */}
+      <svg
+        viewBox="0 0 160 140"
+        className="absolute bottom-[6%] left-[10%] w-28 h-24 sm:w-36 sm:h-32 opacity-[0.13] dark:opacity-[0.16]"
+      >
+        <g fill="none" stroke="#D97706" strokeWidth="1.3">
+          <polygon points="20,120 140,120 20,26" strokeDasharray="5 4" />
+          <path d="M52,120 A32,32 0 0,0 44,97" stroke="#E11D48" />
+          <rect x="20" y="106" width="14" height="14" stroke="#2563EB" />
+          <circle cx="140" cy="120" r="3.5" fill="#D97706" stroke="none" />
+          <circle cx="20" cy="26" r="3.5" fill="#0D9488" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Magnetic Field Dipole Loops (lower-right edge accent) */}
+      <svg
+        viewBox="0 0 150 110"
+        className="absolute bottom-[2%] right-[14%] w-28 h-20 opacity-[0.11] dark:opacity-[0.15] hidden sm:block"
+      >
+        <g fill="none" stroke="#0284C7" strokeWidth="1.1">
+          <rect x="55" y="47" width="40" height="16" rx="3" stroke="#E11D48" fill="#E11D48" fillOpacity="0.1" />
+          <ellipse cx="75" cy="55" rx="44" ry="26" strokeDasharray="4 4" />
+          <ellipse cx="75" cy="55" rx="64" ry="42" stroke="#0D9488" strokeDasharray="5 5" />
+        </g>
+      </svg>
+
+      {/* Subtle Plus/Crosshair Drafting Marks */}
+      {CROSSHAIRS.map((c, i) => (
+        <svg
+          key={`ch-${i}`}
+          viewBox="0 0 16 16"
+          className="absolute w-3.5 h-3.5 opacity-25"
+          style={{ top: c.top, left: c.left, right: c.right, color: c.color }}
+        >
+          <path d="M8 1v14M1 8h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      ))}
+
+      {/* Floating Academic Symbols & Formulas */}
+      {GLYPHS.map((g, i) => (
+        <span
+          key={i}
+          className={`absolute font-display font-bold whitespace-nowrap ${
+            g.anim === 'slow' ? 'ss-float-slow' : g.anim === 'mid' ? 'ss-float-mid' : ''
+          }`}
+          style={{
+            top: g.top,
+            left: g.left,
+            right: g.right,
+            fontSize: g.size,
+            color: g.color,
+            opacity: g.opacity,
+            transform: `rotate(${g.rotate}deg)`,
+            animationDelay: g.delay,
+          }}
+        >
+          {g.text}
+        </span>
+      ))}
+
+      {/* Twinkling 4-point Sparkles */}
+      {SPARKLES.map((s, i) => (
+        <svg
+          key={`sp-${i}`}
+          viewBox="0 0 24 24"
+          className="absolute ss-twinkle"
+          style={{
+            top: s.top,
+            left: s.left,
+            right: s.right,
+            width: s.size,
+            height: s.size,
+            color: s.color,
+            opacity: 0.32,
+            animationDelay: s.delay,
+          }}
+        >
+          <path
+            fill="currentColor"
+            d="M12 1l2.6 7.4L22 11l-7.4 2.6L12 21l-2.6-7.4L2 11l7.4-2.6L12 1z"
+          />
+        </svg>
+      ))}
+
+      {/* Micro Confetti Accent Dots */}
+      {DOT_CONFETTI.map((d, i) => (
+        <span
+          key={`dt-${i}`}
+          className="absolute rounded-full"
+          style={{
+            top: d.top,
+            left: d.left,
+            right: d.right,
+            width: d.size,
+            height: d.size,
+            backgroundColor: d.color,
+            opacity: 0.22,
+          }}
+        />
+      ))}
+    </div>
+  );
+};

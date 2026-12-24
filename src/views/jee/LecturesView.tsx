@@ -11,7 +11,11 @@ import {
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
 import { formatSeconds, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
-import { deleteLecture, updateLecture } from '../../services/jeeStore';
+import {
+  clearAllLecturesAndPracticeSets,
+  deleteLecture,
+  updateLecture,
+} from '../../services/jeeStore';
 import { sortLectureQueue } from '../../services/backlogEngine';
 import type { LectureStatus } from '../../types/jee';
 
@@ -66,14 +70,14 @@ export const LecturesView: React.FC = () => {
           />
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 w-full lg:w-auto lg:flex-1 lg:max-w-xl">
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
-            className="ss-input px-3 h-10 text-[13px] w-full sm:w-44"
+            className="ss-input px-2.5 h-9 text-[12px] flex-1 min-w-0"
             aria-label="Filter subject"
           >
-            <option value="ALL">All Subjects</option>
+            <option value="ALL">Subjects</option>
             {snapshot.subjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -84,34 +88,63 @@ export const LecturesView: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | LectureStatus)}
-            className="ss-input px-3 h-10 text-[13px] w-full sm:w-36"
+            className="ss-input px-2.5 h-9 text-[12px] flex-1 min-w-0"
             aria-label="Filter status"
           >
-            <option value="ALL">All Status</option>
+            <option value="ALL">Status</option>
             <option value="PENDING">Pending</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="COMPLETED">Completed</option>
+            <option value="IN_PROGRESS">Progress</option>
+            <option value="COMPLETED">Done</option>
           </select>
 
           <button
             type="button"
             onClick={() => openAddLectureWizard(subjectFilter !== 'ALL' ? subjectFilter : undefined)}
-            className="col-span-2 sm:col-span-1 ss-btn-primary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-primary h-9 px-3 text-[12px] flex-1 min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"
           >
-            <Plus size={15} strokeWidth={2.2} /> Add Lecture
+            <Plus size={14} strokeWidth={2.2} className="shrink-0" /> <span className="truncate">Add</span>
           </button>
+          {snapshot.lectures.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                requestConfirm({
+                  title: 'Remove All Lectures & Practice Sets?',
+                  message: `This will remove all ${snapshot.lectures.length} lecture(s) and ${snapshot.practiceSets.length} practice set(s). You can upload fresh ones anytime.`,
+                  confirmLabel: 'Remove All',
+                  danger: true,
+                  onConfirm: async () => {
+                    await clearAllLecturesAndPracticeSets();
+                    toast('All lectures and practice sets removed.', 'info');
+                  },
+                })
+              }
+              className="h-9 px-3 rounded-full bg-[var(--tone-danger-soft)] text-[var(--tone-danger)] hover:bg-[var(--tone-danger)] hover:text-white text-[12px] font-semibold flex-1 min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap transition"
+            >
+              <Trash2 size={13} className="shrink-0" /> <span className="truncate">Clear</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Lectures List */}
       <div className="ss-group">
         {filtered.length === 0 ? (
-          <div className="p-12 text-center space-y-2">
-            <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
+          <div className="relative overflow-hidden p-10 sm:p-12 text-center space-y-2.5">
+            <svg viewBox="0 0 120 80" className="mx-auto w-28 h-20 opacity-90" aria-hidden="true">
+              <circle cx="60" cy="40" r="30" fill="var(--hue-blue-bg)" />
+              <ellipse cx="60" cy="40" rx="46" ry="15" fill="none" stroke="#2563EB" strokeWidth="1.2" strokeDasharray="4 4" transform="rotate(-14 60 40)" />
+              <circle cx="60" cy="40" r="18" fill="#2563EB" />
+              <polygon points="56,32 70,40 56,48" fill="white" />
+              <path fill="#F59E0B" d="M98 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+              <circle cx="20" cy="54" r="3.5" fill="#0D9488" />
+              <circle cx="102" cy="58" r="3" fill="#7C3AED" />
+            </svg>
+            <p className="font-display text-[15px] font-bold text-[var(--text-primary)]">
               No lectures found
             </p>
-            <p className="text-xs text-[var(--text-muted)]">
-              Try adjusting your filters or click &ldquo;Add Lecture&rdquo; to queue a new session.
+            <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+              Try adjusting your filters or tap &ldquo;Add&rdquo; above to queue your next lecture.
             </p>
           </div>
         ) : (

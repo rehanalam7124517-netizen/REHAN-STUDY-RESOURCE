@@ -23,14 +23,14 @@ interface PageBannerProps {
 }
 
 const SYMBOLS: Record<BannerTone, string[]> = {
-  blue: ['∫', 'v', 'Δ'],
-  violet: ['Σ', 'x²', 'λ'],
-  teal: ['θ', 't', 'ω'],
-  amber: ['π', 'p', 'μ'],
-  rose: ['f(x)', 'e', '∞'],
-  indigo: ['∇', 'ħ', 'ψ'],
-  emerald: ['α', 'β', 'γ'],
-  sky: ['%', 'σ', 'n'],
+  blue: ['∫', 'v', 'Δ', 'F=ma', 'ω', 'π'],
+  violet: ['Σ', 'x²', 'λ', 'eˣ', '∞', 'θ'],
+  teal: ['θ', 't', 'ω', 'PV=nRT', 'Δ', 'α'],
+  amber: ['π', 'p', 'μ', 'hν', 'σ', 'Ω'],
+  rose: ['f(x)', 'e', '∞', '∂', '∇', 'β'],
+  indigo: ['∇', 'ħ', 'ψ', 'E=mc²', 'λ', 'Φ'],
+  emerald: ['α', 'β', 'γ', 'pH', 'ΔG', 'K'],
+  sky: ['%', 'σ', 'n', 'Σx', 'r²', 'π'],
 };
 
 export const PageBanner: React.FC<PageBannerProps> = ({
@@ -44,73 +44,118 @@ export const PageBanner: React.FC<PageBannerProps> = ({
   secondaryStatValue,
   action,
 }) => {
-  const [symA, symB, symC] = SYMBOLS[tone];
+  const [symA, symB, symC, symD, symE, symF] = SYMBOLS[tone];
 
   return (
     <section
-      className={`ss-banner ss-banner-${tone} relative overflow-hidden rounded-[22px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-white`}
+      className={`ss-banner ss-banner-${tone} ss-banner-sheen relative overflow-hidden rounded-[16px] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-white w-full`}
     >
-      {/* Decorative geometric academic SVG art */}
+      {/* Full-width multi-layered academic geometric SVG collage */}
       <svg
         aria-hidden="true"
-        viewBox="0 0 320 140"
-        className="pointer-events-none select-none absolute right-0 top-0 h-full w-auto opacity-[0.18]"
+        viewBox="0 0 680 150"
+        preserveAspectRatio="xMidYMid slice"
+        className="pointer-events-none select-none absolute inset-0 w-full h-full opacity-[0.22]"
       >
-        <g fill="none" stroke="white" strokeWidth="1.2">
-          <circle cx="260" cy="70" r="56" strokeDasharray="5 6" />
-          <circle cx="260" cy="70" r="34" />
-          <ellipse cx="260" cy="70" rx="74" ry="22" transform="rotate(-18 260 70)" />
-          <circle cx="195" cy="30" r="14" />
-          <circle cx="305" cy="112" r="4" fill="white" fillOpacity="0.85" stroke="none" />
-          <circle cx="188" cy="112" r="3" fill="#FDE68A" fillOpacity="0.9" stroke="none" />
+        <g fill="none" stroke="white" strokeWidth="1.05">
+          {/* Fine background coordinate ticks */}
+          <line x1="0" y1="75" x2="680" y2="75" strokeDasharray="3 8" strokeOpacity="0.35" />
+          <line x1="220" y1="0" x2="220" y2="150" strokeDasharray="3 8" strokeOpacity="0.25" />
+          <line x1="480" y1="0" x2="480" y2="150" strokeDasharray="3 8" strokeOpacity="0.25" />
+
+          {/* Left subtle benzene hexagon */}
+          <polygon points="48,18 68,29 68,53 48,64 28,53 28,29" strokeOpacity="0.45" />
+          <circle cx="48" cy="41" r="9" strokeOpacity="0.4" strokeDasharray="2 3" />
+
+          {/* Center-left flowing sine wave */}
+          <path
+            d="M110,118 Q155,74 200,118 T290,118 T380,118 T470,118"
+            stroke="#99F6E4"
+            strokeOpacity="0.55"
+            strokeWidth="1.2"
+          />
+
+          {/* Constellation polygon */}
+          <polyline
+            points="160,34 218,18 286,44 352,22 418,52"
+            strokeDasharray="4 5"
+            strokeOpacity="0.45"
+          />
+
+          {/* Right-side orbital atom cluster */}
+          <circle cx="595" cy="75" r="56" strokeDasharray="5 6" />
+          <circle cx="595" cy="75" r="34" />
+          <ellipse cx="595" cy="75" rx="76" ry="22" transform="rotate(-18 595 75)" />
+          <ellipse cx="595" cy="75" rx="76" ry="22" transform="rotate(28 595 75)" strokeOpacity="0.65" />
+          <circle cx="520" cy="30" r="14" strokeOpacity="0.6" />
+          <polygon points="478,94 504,132 456,132" strokeOpacity="0.5" strokeDasharray="3 3" />
+
+          {/* Glowing nodes */}
+          <circle cx="645" cy="116" r="4" fill="white" fillOpacity="0.9" stroke="none" />
+          <circle cx="516" cy="116" r="3" fill="#FDE68A" fillOpacity="0.95" stroke="none" />
+          <circle cx="218" cy="18" r="3" fill="#FDE68A" fillOpacity="0.85" stroke="none" />
+          <circle cx="352" cy="22" r="3.5" fill="#99F6E4" fillOpacity="0.85" stroke="none" />
+          <circle cx="160" cy="34" r="2.5" fill="white" fillOpacity="0.8" stroke="none" />
+          <circle cx="418" cy="52" r="2.5" fill="#F9A8D4" fillOpacity="0.85" stroke="none" />
         </g>
-        <text x="148" y="46" fill="white" fillOpacity="0.7" fontSize="18" fontWeight="600">
-          {symA}
-        </text>
-        <text x="292" y="34" fill="#FDE68A" fillOpacity="0.85" fontSize="16" fontWeight="600">
-          {symB}
-        </text>
-        <text x="218" y="126" fill="#99F6E4" fillOpacity="0.8" fontSize="15" fontWeight="600">
-          {symC}
-        </text>
+
+        {/* 4-point sparkles */}
+        <path fill="#FDE68A" fillOpacity="0.85" d="M312 62l2.2 5.8 5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8-5.8-2.2 5.8-2.2z" />
+        <path fill="white" fillOpacity="0.85" d="M642 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+        <path fill="#99F6E4" fillOpacity="0.85" d="M92 98l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" />
+        <path fill="#F9A8D4" fillOpacity="0.85" d="M446 28l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" />
+
+        {/* Academic symbols spanning full width */}
+        <text x="128" y="34" fill="white" fillOpacity="0.65" fontSize="15" fontWeight="700">{symA}</text>
+        <text x="276" y="132" fill="#FDE68A" fillOpacity="0.72" fontSize="13" fontWeight="700">{symD}</text>
+        <text x="386" y="128" fill="white" fillOpacity="0.58" fontSize="16" fontWeight="700">{symE}</text>
+        <text x="488" y="42" fill="white" fillOpacity="0.72" fontSize="17" fontWeight="700">{symF}</text>
+        <text x="628" y="44" fill="#FDE68A" fillOpacity="0.9" fontSize="15" fontWeight="700">{symB}</text>
+        <text x="546" y="132" fill="#99F6E4" fillOpacity="0.85" fontSize="15" fontWeight="700">{symC}</text>
       </svg>
 
-      <div className="relative z-10 flex items-center gap-4 min-w-0">
-        <div className="w-12 h-12 rounded-full bg-white/18 border border-white/28 backdrop-blur-sm flex items-center justify-center shrink-0 shadow-sm">
-          <Icon size={22} strokeWidth={2.1} className="text-white" />
+      {/* Soft edge radial shimmer on right so right side glows brightly */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 -bottom-12 w-40 h-40 rounded-full bg-white/15 blur-2xl"
+      />
+
+      <div className="relative z-10 flex items-center gap-3 min-w-0">
+        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/20 border border-white/35 backdrop-blur-sm flex items-center justify-center shrink-0 shadow-md">
+          <Icon size={19} strokeWidth={2.15} className="text-white" />
         </div>
-        <div className="min-w-0 space-y-1">
-          <h2 className="font-display text-[20px] sm:text-[23px] font-bold tracking-tight leading-tight text-white">
+        <div className="min-w-0 space-y-0.5">
+          <h2 className="font-display text-[17.5px] sm:text-[20px] font-bold tracking-tight leading-tight text-white">
             {title}
           </h2>
-          <p className="text-[12.5px] sm:text-[13px] text-white/85 leading-snug max-w-xl">
+          <p className="text-[12px] sm:text-[12.5px] text-white/88 leading-snug max-w-xl">
             {subtitle}
           </p>
         </div>
       </div>
 
-      <div className="relative z-10 flex items-center flex-wrap gap-3 sm:gap-5 shrink-0">
+      <div className="relative z-10 flex items-center flex-wrap gap-2.5 sm:gap-3.5 shrink-0">
         {(statValue || secondaryStatValue) && (
-          <div className="flex items-center gap-4 tabular-nums">
+          <div className="flex items-center gap-3.5 tabular-nums px-3.5 py-2 rounded-2xl bg-white/14 border border-white/24 backdrop-blur-md shadow-sm">
             {statValue && (
               <div className="text-left sm:text-right">
-                <div className="font-display text-[22px] font-bold leading-none text-white">
+                <div className="font-display text-[18px] sm:text-[21px] font-bold leading-none text-white">
                   {statValue}
                 </div>
                 {statLabel && (
-                  <div className="text-[11px] font-medium text-white/80 mt-0.5 whitespace-nowrap">
+                  <div className="text-[10px] font-medium text-white/85 mt-1 whitespace-nowrap">
                     {statLabel}
                   </div>
                 )}
               </div>
             )}
             {secondaryStatValue && (
-              <div className="text-left sm:text-right pl-4 border-l border-white/25">
-                <div className="font-display text-[22px] font-bold leading-none text-[#FDE68A]">
+              <div className="text-left sm:text-right pl-3.5 border-l border-white/28">
+                <div className="font-display text-[18px] sm:text-[21px] font-bold leading-none text-[#FDE68A]">
                   {secondaryStatValue}
                 </div>
                 {secondaryStatLabel && (
-                  <div className="text-[11px] font-medium text-white/80 mt-0.5 whitespace-nowrap">
+                  <div className="text-[10px] font-medium text-white/85 mt-1 whitespace-nowrap">
                     {secondaryStatLabel}
                   </div>
                 )}
