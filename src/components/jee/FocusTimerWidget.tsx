@@ -73,7 +73,7 @@ export const FocusTimerWidget: React.FC = () => {
     <section className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
       {/* Working Focus Timer */}
       <div
-        className="ss-card p-4 sm:p-5 flex items-center justify-between gap-4 lg:col-span-2 relative overflow-hidden"
+        className="ss-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 lg:col-span-2 relative overflow-hidden"
         style={{
           background:
             'linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 7%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-violet) 7%, var(--surface-card)) 52%, color-mix(in srgb, var(--hue-teal) 8%, var(--surface-card)) 100%)',
@@ -142,15 +142,15 @@ export const FocusTimerWidget: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setRunning((r) => !r)}
             aria-label={running ? 'Pause focus timer' : 'Start focus timer'}
-            className="ss-btn-primary h-10 px-4 text-xs inline-flex items-center gap-1.5"
+            className="ss-btn-primary flex-1 sm:flex-none h-11 sm:h-10 px-5 text-xs inline-flex items-center justify-center gap-1.5"
           >
             {running ? <Pause size={14} /> : <Play size={14} />}
-            <span className="hidden sm:inline">{running ? 'Pause' : 'Start'}</span>
+            <span>{running ? 'Pause' : 'Start Focus'}</span>
           </button>
           <button
             type="button"
@@ -159,7 +159,7 @@ export const FocusTimerWidget: React.FC = () => {
               setSecondsLeft(totalSeconds);
             }}
             aria-label="Reset focus timer"
-            className="ss-btn-secondary w-10 h-10 flex items-center justify-center shrink-0"
+            className="ss-btn-secondary w-11 sm:w-10 h-11 sm:h-10 flex items-center justify-center shrink-0"
           >
             <RotateCcw size={14} />
           </button>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -35,18 +35,20 @@ export const NAV_ITEMS: {
   label: string;
   shortLabel: string;
   group: 'study' | 'tools';
+  color: string;
+  bg: string;
   icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 }[] = [
-  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', group: 'study', icon: LayoutDashboard },
-  { id: 'schedule', label: 'Smart Schedule', shortLabel: 'Schedule', group: 'study', icon: CalendarClock },
-  { id: 'lectures', label: 'Lectures', shortLabel: 'Lectures', group: 'study', icon: Video },
-  { id: 'practice', label: 'Practice Sets', shortLabel: 'Practice', group: 'study', icon: ClipboardList },
-  { id: 'pdfs', label: 'PDF Library', shortLabel: 'PDFs', group: 'study', icon: FileText },
-  { id: 'notes', label: 'Notes', shortLabel: 'Notes', group: 'tools', icon: BookOpen },
-  { id: 'bookmarks', label: 'Bookmarks', shortLabel: 'Saved', group: 'tools', icon: Bookmark },
-  { id: 'revision', label: 'Revision', shortLabel: 'Revise', group: 'tools', icon: RotateCw },
-  { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', group: 'tools', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', shortLabel: 'Settings', group: 'tools', icon: Settings },
+  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', group: 'study', color: '#2563EB', bg: 'var(--hue-blue-bg)', icon: LayoutDashboard },
+  { id: 'schedule', label: 'Smart Schedule', shortLabel: 'Schedule', group: 'study', color: '#0D9488', bg: 'var(--hue-teal-bg)', icon: CalendarClock },
+  { id: 'lectures', label: 'Lectures', shortLabel: 'Lectures', group: 'study', color: '#4F46E5', bg: 'var(--hue-violet-bg)', icon: Video },
+  { id: 'practice', label: 'Practice Sets', shortLabel: 'Practice', group: 'study', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: ClipboardList },
+  { id: 'pdfs', label: 'PDF Library', shortLabel: 'PDFs', group: 'study', color: '#D97706', bg: 'var(--hue-amber-bg)', icon: FileText },
+  { id: 'notes', label: 'Notes', shortLabel: 'Notes', group: 'tools', color: '#059669', bg: 'var(--hue-teal-bg)', icon: BookOpen },
+  { id: 'bookmarks', label: 'Bookmarks', shortLabel: 'Saved', group: 'tools', color: '#E11D48', bg: 'var(--hue-rose-bg)', icon: Bookmark },
+  { id: 'revision', label: 'Revision', shortLabel: 'Revise', group: 'tools', color: '#6D28D9', bg: 'var(--hue-violet-bg)', icon: RotateCw },
+  { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', group: 'tools', color: '#0284C7', bg: 'var(--hue-blue-bg)', icon: BarChart3 },
+  { id: 'settings', label: 'Settings', shortLabel: 'Settings', group: 'tools', color: '#475569', bg: 'var(--surface-subtle)', icon: Settings },
 ];
 
 const PRIMARY_TABS: NavSection[] = ['dashboard', 'schedule', 'lectures', 'practice', 'pdfs'];
@@ -67,6 +69,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     snapshot,
   } = useApp();
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sheetOpen]);
 
   const activeNav = NAV_ITEMS.find((n) => n.id === activeSection) || NAV_ITEMS[0];
   const isBacklog = modeSummary.mode === 'BACKLOG';
@@ -134,13 +150,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             key={item.id}
             type="button"
             onClick={() => navigate(item.id)}
-            className={`w-full h-9 px-3.5 rounded-full flex items-center gap-2.5 text-[13px] transition-all whitespace-nowrap ${
+            className={`w-full h-10 px-2.5 rounded-full flex items-center gap-2.5 text-[13px] transition-all whitespace-nowrap ${
               active
                 ? 'ss-active-pill font-semibold'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] font-medium'
             }`}
           >
-            <Icon size={16} strokeWidth={active ? 2.15 : 1.75} className="shrink-0" />
+            <span
+              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                active ? 'bg-white/22 text-white' : ''
+              }`}
+              style={!active ? { backgroundColor: item.bg, color: item.color } : undefined}
+            >
+              <Icon size={14} strokeWidth={active ? 2.25 : 2} />
+            </span>
             <span className="flex-1 text-left truncate">{item.label}</span>
             {count > 0 && (
               <span
@@ -250,9 +273,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean Slim Top Bar */}
-        <header className="sticky top-0 z-20 px-4 sm:px-6 lg:px-8 border-b border-[var(--border-hairline)] ss-glass safe-top">
-          <div className="max-w-7xl mx-auto w-full h-14 flex items-center justify-between gap-4">
+        {/* Clean Slim Top Bar with slim colorful accent ribbon */}
+        <header className="sticky top-0 z-20 border-b border-[var(--border-hairline)] ss-glass safe-top">
+          <div className="ss-top-ribbon" aria-hidden="true" />
+          <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
@@ -321,10 +345,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </div>
 
       {/* Mobile Floating Bottom Navigation Dock with subtle fade floor */}
-      <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-30 px-3 sm:px-6 pt-5 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/85 to-transparent safe-bottom">
+      <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-30 px-2.5 sm:px-6 pt-5 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/85 to-transparent safe-bottom">
         <nav
           aria-label="Main navigation"
-          className="pointer-events-auto max-w-lg mx-auto w-full h-[60px] mb-3 rounded-full ss-ios-tabbar p-1.5"
+          className="pointer-events-auto w-full h-[62px] mb-2.5 rounded-full ss-ios-tabbar p-1.5"
         >
           <div className="w-full h-full grid grid-cols-5 items-center gap-1">
             {PRIMARY_TABS.map((id) => {
@@ -366,101 +390,185 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </nav>
       </div>
 
-      {/* Mobile Bottom Sheet Menu */}
+      {/* Mobile Full-Screen Menu */}
       {sheetOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-end justify-center"
-          onClick={() => setSheetOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="StudySync Menu"
+          className="lg:hidden fixed inset-0 z-50 bg-[var(--surface-canvas)] flex flex-col ss-page-enter"
         >
-          <div
-            className="w-full max-w-lg rounded-t-3xl bg-[var(--surface-canvas)] border-t border-[var(--border-hairline)] p-4 pb-8 space-y-4 shadow-2xl max-h-[88vh] overflow-y-auto safe-bottom"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="w-10 h-1 rounded-full bg-[var(--text-muted)]/30 mx-auto" />
-            <div className="flex items-center justify-between px-1">
-              <h2 className="font-display text-lg font-bold tracking-tight">More</h2>
-              <button
-                type="button"
-                onClick={() => setSheetOpen(false)}
-                aria-label="Close menu"
-                className="ss-icon-btn w-9 h-9 bg-[var(--surface-subtle)] flex items-center justify-center"
-              >
-                <X size={18} />
-              </button>
+          <div className="shrink-0 bg-[var(--surface-sidebar)] border-b border-[var(--border-hairline)] safe-top">
+            <div className="ss-top-ribbon" aria-hidden="true" />
+            <div className="h-14 px-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src="./apple-touch-icon.png"
+                  alt="StudySync Duo"
+                  className="w-7 h-7 rounded-lg shrink-0"
+                />
+                <div className="min-w-0">
+                  <h2 className="font-display text-[17px] font-bold tracking-tight leading-none truncate">
+                    StudySync Duo
+                  </h2>
+                  <p className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums">
+                    JEE {snapshot.userSettings?.targetExamYear || 2028}
+                    {isBacklog ? ` · ${totalPending} pending` : ' · All clear'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label="Toggle theme"
+                  className="ss-icon-btn w-9 h-9 bg-[var(--surface-subtle)] flex items-center justify-center"
+                >
+                  {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSheetOpen(false)}
+                  aria-label="Close menu"
+                  className="ss-icon-btn w-9 h-9 bg-[var(--surface-subtle)] flex items-center justify-center"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             </div>
+          </div>
 
-            <div className="ss-group">
-              {NAV_ITEMS.filter((n) => !PRIMARY_TABS.includes(n.id)).map((item) => {
-                const Icon = item.icon;
-                const active = activeSection === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      navigate(item.id);
-                      setSheetOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-3.5 px-4 h-14 text-left text-[15px] font-medium transition active:bg-[var(--surface-subtle)] ${
-                      active
-                        ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
-                        : 'text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]/70'
-                    }`}
-                  >
-                    <Icon size={18} className="shrink-0 opacity-85" />
-                    <span className="flex-1 truncate">{item.label}</span>
-                    <ChevronRight size={17} className="text-[var(--text-muted)] shrink-0" />
-                  </button>
-                );
-              })}
+          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
+            <div className="space-y-2.5">
+              <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">
+                Study Workspace
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {NAV_ITEMS.filter((n) => n.group === 'study').map((item) => {
+                  const Icon = item.icon;
+                  const active = activeSection === item.id;
+                  const count = getItemCount(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        navigate(item.id);
+                        setSheetOpen(false);
+                      }}
+                      className={`p-3.5 rounded-2xl border flex items-center gap-3 text-left transition active:scale-[0.98] ${
+                        active
+                          ? 'ss-active-pill border-transparent'
+                          : 'bg-[var(--surface-card)] border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <span
+                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                          active ? 'bg-white/22 text-white' : ''
+                        }`}
+                        style={!active ? { backgroundColor: item.bg, color: item.color } : undefined}
+                      >
+                        <Icon size={17} strokeWidth={2.1} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold truncate">{item.shortLabel}</div>
+                        {count > 0 ? (
+                          <div className={`text-[11px] tabular-nums ${active ? 'text-white/85' : 'text-[var(--text-muted)]'}`}>
+                            {count} left
+                          </div>
+                        ) : (
+                          <div className={`text-[11px] truncate ${active ? 'text-white/80' : 'text-[var(--text-muted)]'}`}>
+                            Open
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="space-y-2.5">
-              <PWAInstallButton />
-              {user ? (
-                <div className="ss-card p-4 space-y-3">
-                  <div className="flex items-center gap-3">
-                    {user.photoURL ? (
-                      <img
-                        src={user.photoURL}
-                        alt={user.displayName || 'User'}
-                        referrerPolicy="no-referrer"
-                        className="w-10 h-10 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center text-sm font-bold">
-                        {(user.displayName || 'J')[0].toUpperCase()}
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold truncate">{user.displayName || 'Student'}</div>
-                      <div className="text-xs text-[var(--text-muted)] truncate">{user.email}</div>
-                    </div>
+              <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">
+                Review &amp; Tools
+              </div>
+              <div className="ss-group">
+                {NAV_ITEMS.filter((n) => n.group === 'tools').map((item) => {
+                  const Icon = item.icon;
+                  const active = activeSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        navigate(item.id);
+                        setSheetOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-3.5 px-4 h-14 text-left text-[15px] font-medium transition active:bg-[var(--surface-subtle)] ${
+                        active
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
+                          : 'text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]/70'
+                      }`}
+                    >
+                      <span
+                        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: item.bg, color: item.color }}
+                      >
+                        <Icon size={17} strokeWidth={2.1} />
+                      </span>
+                      <span className="flex-1 truncate">{item.label}</span>
+                      <ChevronRight size={17} className="text-[var(--text-muted)] shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <PWAInstallButton />
+          </div>
+
+          <div className="shrink-0 p-4 border-t border-[var(--border-hairline)] bg-[var(--surface-sidebar)] safe-bottom">
+            {user ? (
+              <div className="flex items-center gap-3">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'User'}
+                    referrerPolicy="no-referrer"
+                    className="w-10 h-10 rounded-full object-cover shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center text-sm font-bold shrink-0">
+                    {(user.displayName || 'J')[0].toUpperCase()}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void signOutUser();
-                      setSheetOpen(false);
-                    }}
-                    className="w-full ss-btn-secondary h-11 text-sm inline-flex items-center justify-center gap-2 text-[var(--tone-danger)]"
-                  >
-                    <LogOut size={16} /> Sign Out
-                  </button>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold truncate">{user.displayName || 'Student'}</div>
+                  <div className="text-xs text-[var(--text-muted)] truncate">{user.email}</div>
                 </div>
-              ) : (
                 <button
                   type="button"
                   onClick={() => {
-                    openAuthModal();
+                    void signOutUser();
                     setSheetOpen(false);
                   }}
-                  className="w-full ss-btn-primary h-11 text-sm inline-flex items-center justify-center gap-2"
+                  className="ss-btn-secondary px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5 text-[var(--tone-danger)] shrink-0"
                 >
-                  <LogIn size={16} /> Sign In / Create Account
+                  <LogOut size={14} /> Sign Out
                 </button>
-              )}
-            </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  openAuthModal();
+                  setSheetOpen(false);
+                }}
+                className="w-full ss-btn-primary h-11 text-sm inline-flex items-center justify-center gap-2"
+              >
+                <LogIn size={16} /> Sign In / Create Account
+              </button>
+            )}
           </div>
         </div>
       )}

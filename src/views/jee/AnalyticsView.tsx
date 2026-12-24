@@ -11,8 +11,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Award, Plus } from 'lucide-react';
+import { Award, BarChart3, Plus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PageBanner } from '../../components/jee/PageBanner';
 import { addDays, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
 import { computeBacklogTrend } from '../../services/backlogEngine';
 import { logStudySession } from '../../services/jeeStore';
@@ -73,8 +74,22 @@ export const AnalyticsView: React.FC = () => {
     toast(`Logged ${mins} min study session.`, 'success');
   };
 
+  const totalHoursAllTime = Math.round(
+    (snapshot.studySessions.reduce((sum, s) => sum + (s.durationMinutes || 0), 0) / 60) * 10
+  ) / 10;
+
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="sky"
+        icon={BarChart3}
+        title="Study Analytics"
+        subtitle="Track backlog burn-down, daily focus hours, and subject mastery visually."
+        statValue={`${totalHoursAllTime}h`}
+        statLabel="Total logged"
+        secondaryStatValue={`${modeSummary.completedLectures + modeSummary.completedPracticeSets}`}
+        secondaryStatLabel="Completed"
+      />
       {/* Quick Study Log */}
       <form onSubmit={(e) => void handleLogSession(e)} className="ss-card p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -185,8 +200,8 @@ export const AnalyticsView: React.FC = () => {
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="Hours" name="Studied (hrs)" fill="#16A34A" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="Target" name="Target (hrs)" fill="#94A3B8" fillOpacity={0.35} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Hours" name="Studied (hrs)" fill="#0D9488" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="Target" name="Target (hrs)" fill="#7C3AED" fillOpacity={0.28} radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -208,10 +223,10 @@ export const AnalyticsView: React.FC = () => {
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="LecturesDone" name="Lectures Done" stackId="lec" fill="#1D4ED8" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="LecturesPending" name="Lectures Pending" stackId="lec" fill="#93C5FD" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="PracticeDone" name="Practice Done" stackId="ps" fill="#0D9488" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="PracticePending" name="Practice Pending" stackId="ps" fill="#99F6E4" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="LecturesDone" name="Lectures Done" stackId="lec" fill="#2563EB" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="LecturesPending" name="Lectures Pending" stackId="lec" fill="#93C5FD" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="PracticeDone" name="Practice Done" stackId="ps" fill="#7C3AED" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="PracticePending" name="Practice Pending" stackId="ps" fill="#DDD6FE" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

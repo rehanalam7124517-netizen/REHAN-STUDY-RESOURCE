@@ -38,30 +38,43 @@ export const AppUpdateBanner: React.FC = () => {
   const sizeLabel = formatFileSizeMb(update.sizeBytes);
 
   return (
-    <div className="ss-card mb-4 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[var(--accent-primary)]/25">
-      <div className="flex items-center gap-3 min-w-0">
-        <span className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
-          <ArrowUpCircle size={18} />
-        </span>
-        <div className="min-w-0">
-          <div className="font-display text-sm font-semibold truncate">
-            Update Available · v{update.versionName}
-          </div>
-          <div className="text-xs text-[var(--text-muted)] truncate">
-            {sizeLabel ? `${sizeLabel} · ` : ''}
-            {update.signedRelease ? 'In-place update ready' : 'Download latest APK'}
+    <div className="ss-card mb-4 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[var(--accent-primary)]/25">
+      <div className="flex items-center justify-between gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-10 h-10 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+            <ArrowUpCircle size={19} />
+          </span>
+          <div className="min-w-0">
+            <div className="font-display text-sm font-semibold truncate">
+              Update Available · v{update.versionName}
+            </div>
+            <div className="text-xs text-[var(--text-muted)] truncate">
+              {sizeLabel ? `${sizeLabel} · ` : ''}
+              {update.signedRelease ? 'In-place update ready' : 'Download latest APK'}
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={() => {
             dismissUpdateVersion(update.versionCode);
             setUpdate(null);
           }}
-          className="ss-btn-secondary px-3.5 h-9 text-xs"
+          aria-label="Dismiss update"
+          className="sm:hidden ss-icon-btn w-8 h-8 flex items-center justify-center shrink-0"
+        >
+          <X size={16} />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            dismissUpdateVersion(update.versionCode);
+            setUpdate(null);
+          }}
+          className="ss-btn-secondary w-full sm:w-auto px-4 h-10 sm:h-9 text-xs"
         >
           Later
         </button>
@@ -69,7 +82,7 @@ export const AppUpdateBanner: React.FC = () => {
           href={update.downloadUrl}
           download="StudySync-Duo.apk"
           rel="noreferrer"
-          className="ss-btn-primary px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+          className="ss-btn-primary w-full sm:w-auto px-4 h-10 sm:h-9 text-xs inline-flex items-center justify-center gap-1.5"
         >
           <Download size={14} /> Update Now
         </a>
@@ -80,7 +93,7 @@ export const AppUpdateBanner: React.FC = () => {
             setUpdate(null);
           }}
           aria-label="Dismiss update"
-          className="ss-icon-btn w-8 h-8 flex items-center justify-center shrink-0"
+          className="hidden sm:flex ss-icon-btn w-8 h-8 items-center justify-center shrink-0"
         >
           <X size={15} />
         </button>

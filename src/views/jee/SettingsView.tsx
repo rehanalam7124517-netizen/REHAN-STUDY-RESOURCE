@@ -10,12 +10,14 @@ import {
   LogOut,
   Moon,
   RefreshCw,
+  Settings,
   Smartphone,
   Sun,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PageBanner } from '../../components/jee/PageBanner';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import {
   checkForAppUpdate,
@@ -162,6 +164,14 @@ export const SettingsView: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      <PageBanner
+        tone="blue"
+        icon={Settings}
+        title="Settings & Sync"
+        subtitle="Manage Android APK updates, cloud sync, appearance, targets, and backups."
+        statValue={`v${installedVersion.versionName}`}
+        statLabel="Version"
+      />
       <input
         ref={importRef}
         type="file"
@@ -282,8 +292,11 @@ export const SettingsView: React.FC = () => {
         <div className="ss-group">
           <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
-                <Cloud size={19} />
+              <div
+                className="w-10 h-10 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm"
+                style={{ background: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)' }}
+              >
+                <Cloud size={18} />
               </div>
               <div className="min-w-0">
                 <h4 className="font-display text-sm font-semibold">Cloud Sync (Firebase)</h4>
@@ -295,20 +308,20 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
               {user ? (
                 <>
                   <button
                     type="button"
                     onClick={() => void syncNow()}
-                    className="ss-btn-secondary px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                    className="ss-btn-secondary w-full sm:w-auto px-4 h-10 sm:h-9 text-xs inline-flex items-center justify-center gap-1.5"
                   >
                     <RefreshCw size={13} /> Sync Now
                   </button>
                   <button
                     type="button"
                     onClick={() => void signOutUser()}
-                    className="ss-btn-secondary px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5 text-[var(--tone-danger)]"
+                    className="ss-btn-secondary w-full sm:w-auto px-4 h-10 sm:h-9 text-xs inline-flex items-center justify-center gap-1.5 text-[var(--tone-danger)]"
                   >
                     <LogOut size={13} /> Sign Out
                   </button>
@@ -317,7 +330,7 @@ export const SettingsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={openAuthModal}
-                  className="ss-btn-primary w-full sm:w-auto px-5 h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                  className="col-span-2 ss-btn-primary w-full sm:w-auto px-5 h-10 sm:h-9 text-xs inline-flex items-center justify-center gap-1.5"
                 >
                   <LogIn size={14} /> Sign In / Create Account
                 </button>
@@ -383,7 +396,7 @@ export const SettingsView: React.FC = () => {
           <button
             type="button"
             onClick={toggleTheme}
-            className="ss-btn-secondary px-4 h-9 text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
+            className="ss-btn-secondary w-full sm:w-auto px-4 h-10 sm:h-9 text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
           >
             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             {theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -555,7 +568,7 @@ export const SettingsView: React.FC = () => {
                   },
                 })
               }
-              className="px-4 h-9 rounded-xl bg-[var(--tone-danger-soft)] text-[var(--tone-danger)] hover:bg-[var(--tone-danger)] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shrink-0"
+              className="w-full sm:w-auto px-5 h-10 sm:h-9 rounded-full bg-[var(--tone-danger-soft)] text-[var(--tone-danger)] hover:bg-[var(--tone-danger)] hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shrink-0"
             >
               <Trash2 size={14} /> Reset Local Data
             </button>

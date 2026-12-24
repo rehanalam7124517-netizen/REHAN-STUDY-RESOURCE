@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   ArrowRight,
+  Award,
   BarChart3,
   BookOpen,
   CalendarClock,
@@ -113,6 +114,30 @@ export const DashboardView: React.FC = () => {
     [snapshot.studySessions, snapshot.dailyTasks, snapshot.lectures, today]
   );
 
+  const last7Days = useMemo(() => {
+    const barColors = ['#2563EB', '#4F46E5', '#7C3AED', '#0D9488', '#0284C7', '#D97706', '#E11D48'];
+    const items: { label: string; date: string; minutes: number; color: string; isToday: boolean }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const date = addDays(today, -i);
+      const minutes = snapshot.studySessions
+        .filter((s) => s.date === date)
+        .reduce((sum, s) => sum + (s.durationMinutes || 0), 0);
+      const [y, m, d] = date.split('-').map(Number);
+      const label = new Intl.DateTimeFormat('en-IN', { weekday: 'short' })
+        .format(new Date(y, m - 1, d))
+        .slice(0, 2);
+      items.push({ label, date, minutes, color: barColors[6 - i], isToday: i === 0 });
+    }
+    return items;
+  }, [snapshot.studySessions, today]);
+
+  const greeting = useMemo(() => {
+    const hr = new Date().getHours();
+    if (hr < 12) return 'Good morning';
+    if (hr < 17) return 'Good afternoon';
+    return 'Good evening';
+  }, []);
+
   const continueWatching = useMemo(
     () =>
       snapshot.lectures
@@ -213,6 +238,8 @@ export const DashboardView: React.FC = () => {
 
         <div className="relative z-10 space-y-2.5 max-w-2xl">
           <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs font-medium text-white/90 tabular-nums">
+            <span className="text-white font-semibold">{greeting}</span>
+            <span aria-hidden="true" className="text-white/45">·</span>
             <span className={isBacklog ? 'text-[#FDE68A] font-semibold' : 'text-[#99F6E4] font-semibold'}>
               {isBacklog ? 'Backlog Recovery' : 'On Track'}
             </span>
@@ -262,18 +289,18 @@ export const DashboardView: React.FC = () => {
           )}
         </div>
 
-        <div className="relative z-10 grid grid-cols-2 sm:flex sm:flex-row gap-2.5 shrink-0">
+        <div className="relative z-10 flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto shrink-0">
           <button
             type="button"
             onClick={() => openAddLectureWizard()}
-            className="h-10 px-4 sm:px-5 rounded-full bg-white text-[#1E40AF] hover:bg-blue-50 active:scale-[0.97] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-md transition whitespace-nowrap"
+            className="w-full sm:w-auto h-11 sm:h-10 px-5 rounded-full bg-white text-[#1E40AF] hover:bg-blue-50 active:scale-[0.98] text-[13.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-md transition whitespace-nowrap"
           >
             <Plus size={16} strokeWidth={2.4} /> Add Lecture
           </button>
           <button
             type="button"
             onClick={() => navigate('schedule')}
-            className="h-10 px-4 sm:px-5 rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 active:scale-[0.97] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 backdrop-blur-sm transition whitespace-nowrap"
+            className="w-full sm:w-auto h-11 sm:h-10 px-5 rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 active:scale-[0.98] text-[13.5px] sm:text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 backdrop-blur-sm transition whitespace-nowrap"
           >
             <CalendarClock size={15} /> Schedule
           </button>
@@ -389,6 +416,120 @@ export const DashboardView: React.FC = () => {
       {/* Working Focus Timer & Daily Quote */}
       <FocusTimerWidget />
 
+      {/* 7-Day Colorful Study Activity + Streak Milestones */}
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
+        <div
+          className="ss-card p-5 space-y-4 lg:col-span-2"
+          style={{
+            background:
+              'linear-gradient(155deg, color-mix(in srgb, var(--hue-blue) 5%, var(--surface-card)) 0%, var(--surface-card) 60%, color-mix(in srgb, var(--hue-teal) 6%, var(--surface-card)) 100%)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--hue-blue-bg)', color: 'var(--hue-blue)' }}
+              >
+                <BarChart3 size={14} />
+              </span>
+              <h3 className="font-display text-[15px] font-semibold">7-Day Study Rhythm</h3>
+            </div>
+            <span className="text-xs font-semibold text-[var(--accent-text)] tabular-nums">
+              {weeklyProgress.hours}h this week
+            </span>
+          </div>
+
+          <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
+            {last7Days.map((day) => {
+              const maxMins = Math.max(60, ...last7Days.map((d) => d.minutes));
+              const pct = day.minutes > 0 ? Math.max(14, Math.round((day.minutes / maxMins) * 100)) : 8;
+              return (
+                <div key={day.date} className="flex flex-col items-center gap-1.5 h-full justify-end">
+                  <span className="text-[10px] font-semibold text-[var(--text-muted)] tabular-nums leading-none">
+                    {day.minutes > 0 ? `${(day.minutes / 60).toFixed(1)}h` : '—'}
+                  </span>
+                  <div className="w-full max-w-[34px] flex-1 flex items-end justify-center rounded-full bg-[var(--surface-subtle)] p-0.5 overflow-hidden">
+                    <div
+                      className="w-full rounded-full transition-all duration-300"
+                      style={{
+                        height: `${pct}%`,
+                        backgroundColor: day.minutes > 0 ? day.color : 'var(--surface-hover)',
+                        opacity: day.minutes > 0 ? 1 : 0.65,
+                      }}
+                    />
+                  </div>
+                  <span
+                    className={`text-[10.5px] font-semibold leading-none ${
+                      day.isToday ? 'text-[var(--accent-text)]' : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {day.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          className="ss-card p-5 flex flex-col justify-between gap-4"
+          style={{
+            background:
+              'linear-gradient(155deg, color-mix(in srgb, var(--hue-violet) 7%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-amber) 7%, var(--surface-card)) 100%)',
+            borderColor: 'var(--hue-violet-border)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--hue-violet-bg)', color: 'var(--hue-violet)' }}
+              >
+                <Award size={14} />
+              </span>
+              <h3 className="font-display text-[15px] font-semibold">Streak Badges</h3>
+            </div>
+            <span className="text-xs font-semibold text-[var(--hue-amber)] tabular-nums">
+              {streak}d streak
+            </span>
+          </div>
+
+          <div className="grid grid-cols-5 gap-2">
+            {[
+              { days: 1, color: '#0D9488' },
+              { days: 3, color: '#2563EB' },
+              { days: 7, color: '#7C3AED' },
+              { days: 14, color: '#D97706' },
+              { days: 30, color: '#E11D48' },
+            ].map((badge) => {
+              const unlocked = streak >= badge.days;
+              return (
+                <div key={badge.days} className="flex flex-col items-center gap-1.5">
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums transition-transform ${
+                      unlocked
+                        ? 'text-white shadow-md scale-105'
+                        : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] border border-[var(--border-hairline)]'
+                    }`}
+                    style={unlocked ? { backgroundColor: badge.color } : undefined}
+                  >
+                    {badge.days}d
+                  </div>
+                  <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                    {unlocked ? 'Won' : 'Next'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="text-[11.5px] text-[var(--text-muted)] leading-snug">
+            Complete a lecture, target, or study session daily to unlock the next circular badge.
+          </p>
+        </div>
+      </section>
+
       {/* Colorful First-Queue Prompt */}
       {!hasAnyItems && (
         <section className="ss-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[var(--hue-blue-border)]">
@@ -411,7 +552,7 @@ export const DashboardView: React.FC = () => {
           <button
             type="button"
             onClick={() => openAddLectureWizard()}
-            className="ss-btn-primary h-10 px-5 text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
+            className="ss-btn-primary w-full sm:w-auto h-11 sm:h-10 px-5 text-[13px] sm:text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
           >
             <Plus size={14} strokeWidth={2.2} /> Add First Lecture
           </button>
@@ -641,8 +782,11 @@ export const DashboardView: React.FC = () => {
                       onClick={() => openLecturePlayer(lec.id)}
                       className="ss-row w-full text-left px-3 py-2.5 flex items-center gap-3"
                     >
-                      <div className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
-                        <Play size={14} />
+                      <div
+                        className="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm"
+                        style={{ backgroundColor: sub?.color || '#2563EB' }}
+                      >
+                        <Play size={14} className="ml-0.5" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="text-[13px] font-semibold truncate">{lec.title}</div>
@@ -714,25 +858,31 @@ export const DashboardView: React.FC = () => {
             </p>
           ) : (
             <div className="space-y-1.5">
-              {recentPdfs.map((pdf) => (
-                <button
-                  key={pdf.id}
-                  type="button"
-                  onClick={() => openPdfReader(pdf.id, pdf.lastReadPage)}
-                  className="ss-row w-full text-left px-3 py-2.5 flex items-center gap-3"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-[var(--surface-card)] border border-[var(--border-hairline)] text-[var(--text-secondary)] flex items-center justify-center shrink-0">
-                    <FileText size={15} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-semibold truncate">{pdf.title}</div>
-                    <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums">
-                      Page {pdf.lastReadPage}
-                      {pdf.totalPages ? ` / ${pdf.totalPages}` : ''} · {pdf.sourceType}
+              {recentPdfs.map((pdf) => {
+                const sub = snapshot.subjects.find((s) => s.id === pdf.subjectId);
+                return (
+                  <button
+                    key={pdf.id}
+                    type="button"
+                    onClick={() => openPdfReader(pdf.id, pdf.lastReadPage)}
+                    className="ss-row w-full text-left px-3 py-2.5 flex items-center gap-3"
+                  >
+                    <div
+                      className="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm"
+                      style={{ backgroundColor: sub?.color || '#D97706' }}
+                    >
+                      <FileText size={15} />
                     </div>
-                  </div>
-                </button>
-              ))}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-semibold truncate">{pdf.title}</div>
+                      <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums">
+                        Page {pdf.lastReadPage}
+                        {pdf.totalPages ? ` / ${pdf.totalPages}` : ''} · {pdf.sourceType}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

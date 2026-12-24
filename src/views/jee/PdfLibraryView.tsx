@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PageBanner } from '../../components/jee/PageBanner';
 import {
   addExternalPdf,
   deletePdf,
@@ -87,8 +88,21 @@ export const PdfLibraryView: React.FC = () => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  const bookmarkedCount = snapshot.pdfs.filter((p) => p.isBookmarked).length;
+  const pdfColors = ['#D97706', '#2563EB', '#7C3AED', '#0D9488', '#E11D48', '#0284C7'];
+
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="amber"
+        icon={FileText}
+        title="PDF Library"
+        subtitle="Keep modules, DPPs, PYQs, and formula sheets organized in one crisp reader."
+        statValue={String(snapshot.pdfs.length)}
+        statLabel="Documents"
+        secondaryStatValue={String(bookmarkedCount)}
+        secondaryStatLabel="Pinned"
+      />
       <input
         ref={fileRef}
         type="file"
@@ -152,27 +166,29 @@ export const PdfLibraryView: React.FC = () => {
         <button
           type="button"
           onClick={() => setCategoryFilter('ALL')}
-          className={`px-3.5 h-8 rounded-lg text-xs font-medium shrink-0 transition-colors border whitespace-nowrap ${
+          className={`px-4 h-8 rounded-full text-xs font-semibold shrink-0 transition-all border whitespace-nowrap ${
             categoryFilter === 'ALL'
-              ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white font-semibold'
+              ? 'ss-active-pill border-transparent'
               : 'bg-[var(--surface-card)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
           }`}
         >
           All · {snapshot.pdfs.length}
         </button>
-        {CATEGORIES.map((cat) => {
+        {CATEGORIES.map((cat, idx) => {
           const count = snapshot.pdfs.filter((p) => p.category === cat).length;
           const active = categoryFilter === cat;
+          const chipColor = pdfColors[idx % pdfColors.length];
           return (
             <button
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`px-3.5 h-8 rounded-lg text-xs font-medium shrink-0 transition-colors border whitespace-nowrap ${
+              className={`px-4 h-8 rounded-full text-xs font-semibold shrink-0 transition-all border whitespace-nowrap ${
                 active
-                  ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white font-semibold'
+                  ? 'text-white border-transparent shadow-sm'
                   : 'bg-[var(--surface-card)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
               }`}
+              style={active ? { backgroundColor: chipColor } : undefined}
             >
               {PDF_CATEGORY_LABELS[cat]} · {count}
             </button>
@@ -190,11 +206,24 @@ export const PdfLibraryView: React.FC = () => {
             </p>
           </div>
         ) : (
-          filtered.map((pdf) => (
-            <div key={pdf.id} className="ss-card ss-card-interactive p-5 flex flex-col gap-4">
+          filtered.map((pdf) => {
+            const catIdx = Math.max(0, CATEGORIES.indexOf(pdf.category));
+            const pdfColor = pdfColors[catIdx % pdfColors.length];
+            return (
+            <div
+              key={pdf.id}
+              className="ss-card ss-card-interactive p-5 flex flex-col gap-4"
+              style={{
+                background: `linear-gradient(155deg, color-mix(in srgb, ${pdfColor} 9%, var(--surface-card)) 0%, var(--surface-card) 68%)`,
+                borderColor: `color-mix(in srgb, ${pdfColor} 20%, transparent)`,
+              }}
+            >
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
-                  <FileText size={19} />
+                <div
+                  className="w-10 h-10 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm"
+                  style={{ backgroundColor: pdfColor }}
+                >
+                  <FileText size={18} />
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <h4 className="text-[14.5px] font-semibold truncate">{pdf.title}</h4>
@@ -256,7 +285,8 @@ export const PdfLibraryView: React.FC = () => {
                 </button>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
 

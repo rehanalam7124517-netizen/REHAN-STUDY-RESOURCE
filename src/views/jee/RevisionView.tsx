@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import confetti from 'canvas-confetti';
 import { CheckCircle2, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PageBanner } from '../../components/jee/PageBanner';
 import { addDays, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
 import {
   addRevisionTask,
@@ -55,11 +57,34 @@ export const RevisionView: React.FC = () => {
       dueDate: addDays(today, nextGap),
       priority: task.priority,
     });
+    try {
+      void confetti({
+        particleCount: 40,
+        spread: 58,
+        origin: { y: 0.72 },
+        colors: ['#4338CA', '#7C3AED', '#0D9488', '#F59E0B', '#EC4899'],
+      });
+    } catch {
+      // ignore
+    }
     toast(`Completed! Next revision scheduled in ${nextGap} days.`, 'success');
   };
 
+  const dueCount = snapshot.revisionTasks.filter((r) => !r.completed && r.dueDate <= today).length;
+  const doneCount = snapshot.revisionTasks.filter((r) => r.completed).length;
+
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="indigo"
+        icon={RotateCw}
+        title="Spaced Revision"
+        subtitle="Lock in tough concepts using repeating 1, 3, 7, and 14-day revision cycles."
+        statValue={String(dueCount)}
+        statLabel="Due now"
+        secondaryStatValue={String(doneCount)}
+        secondaryStatLabel="Revised"
+      />
       <form onSubmit={(e) => void handleAdd(e)} className="ss-card p-5 space-y-3">
         <div className="font-display text-[15px] font-semibold">Schedule Revision Topic</div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
@@ -135,10 +160,16 @@ export const RevisionView: React.FC = () => {
                 className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-subtle)]/50 transition-colors"
               >
                 <div className="flex items-start gap-3.5 min-w-0">
+                  <span
+                    className="w-8 h-8 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm mt-0.5"
+                    style={{ backgroundColor: sub?.color || '#4F46E5' }}
+                  >
+                    {(sub?.shortName || 'R')[0]}
+                  </span>
                   <button
                     type="button"
                     onClick={() => void updateRevisionTask({ ...task, completed: !task.completed })}
-                    className={`mt-0.5 shrink-0 transition-colors ${
+                    className={`mt-1.5 shrink-0 transition-colors ${
                       task.completed
                         ? 'text-[var(--tone-success)]'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -181,12 +212,12 @@ export const RevisionView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 pl-8 sm:pl-0">
+                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-1 sm:pt-0">
                   {!task.completed && (
                     <button
                       type="button"
                       onClick={() => void handleScheduleNextCycle(task.id)}
-                      className="ss-btn-secondary px-3.5 h-8 text-xs inline-flex items-center gap-1.5"
+                      className="ss-btn-secondary flex-1 sm:flex-none px-4 h-10 sm:h-8 text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <RotateCw size={12} /> Done &amp; Repeat
                     </button>

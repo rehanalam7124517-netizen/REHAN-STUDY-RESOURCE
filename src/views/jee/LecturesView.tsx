@@ -6,8 +6,10 @@ import {
   Plus,
   Search,
   Trash2,
+  Video,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PageBanner } from '../../components/jee/PageBanner';
 import { formatSeconds, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
 import { deleteLecture, updateLecture } from '../../services/jeeStore';
 import { sortLectureQueue } from '../../services/backlogEngine';
@@ -32,8 +34,22 @@ export const LecturesView: React.FC = () => {
     });
   }, [snapshot.lectures, snapshot.chapters, subjectFilter, statusFilter, search]);
 
+  const pendingCount = snapshot.lectures.filter((l) => l.status !== 'COMPLETED').length;
+  const doneCount = snapshot.lectures.filter((l) => l.status === 'COMPLETED').length;
+
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="blue"
+        icon={Video}
+        title="Lecture Queue"
+        subtitle="Stay ahead across Physics, Chemistry, and Maths with auto-resuming video playback."
+        statValue={String(pendingCount)}
+        statLabel="Pending"
+        secondaryStatValue={String(doneCount)}
+        secondaryStatLabel="Done"
+      />
+
       {/* Unified Responsive Toolbar */}
       <div className="ss-card p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
         <div className="relative flex-1 min-w-0">
@@ -109,6 +125,12 @@ export const LecturesView: React.FC = () => {
                 className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-subtle)]/50 transition-colors"
               >
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                  <span
+                    className="w-8 h-8 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm mt-0.5"
+                    style={{ backgroundColor: sub?.color || '#2563EB' }}
+                  >
+                    {(sub?.shortName || 'L')[0]}
+                  </span>
                   <button
                     type="button"
                     onClick={() =>
@@ -118,7 +140,7 @@ export const LecturesView: React.FC = () => {
                         actualStudyDate: isDone ? lec.actualStudyDate : getTodayStr(),
                       })
                     }
-                    className={`mt-0.5 shrink-0 transition-colors ${
+                    className={`mt-1.5 shrink-0 transition-colors ${
                       isDone
                         ? 'text-[var(--tone-success)]'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -178,11 +200,11 @@ export const LecturesView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 pl-8 sm:pl-0">
+                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-1 sm:pt-0">
                   <button
                     type="button"
                     onClick={() => openLecturePlayer(lec.id)}
-                    className="ss-btn-primary px-3.5 h-9 text-xs inline-flex items-center gap-1.5"
+                    className="ss-btn-primary flex-1 sm:flex-none px-4 h-10 sm:h-9 text-xs inline-flex items-center justify-center gap-1.5"
                   >
                     <Play size={13} /> {lec.lastWatchedSeconds > 0 ? 'Resume' : 'Play'}
                   </button>

@@ -459,6 +459,111 @@
   background: rgba(37, 99, 235, 0.45);
 }
 
+/* Slim rainbow accent stripe along the sticky top header */
+.ss-top-ribbon {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, #2563EB 0%, #7C3AED 26%, #0D9488 52%, #F59E0B 78%, #E11D48 100%);
+}
+
+/* Reusable colorful gradient PageBanner surfaces */
+.ss-banner {
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+.dark .ss-banner {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+}
+
+.ss-banner-blue {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(56, 189, 248, 0.36), transparent 65%),
+    linear-gradient(125deg, #1D4ED8 0%, #2563EB 52%, #4F46E5 100%);
+}
+.dark .ss-banner-blue {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(56, 189, 248, 0.26), transparent 65%),
+    linear-gradient(125deg, #1E3A8A 0%, #1D4ED8 54%, #4338CA 100%);
+}
+
+.ss-banner-violet {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(232, 121, 249, 0.34), transparent 65%),
+    linear-gradient(125deg, #5B21B6 0%, #7C3AED 54%, #A21CAF 100%);
+}
+.dark .ss-banner-violet {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(217, 70, 239, 0.24), transparent 65%),
+    linear-gradient(125deg, #3B0764 0%, #5B21B6 55%, #86198F 100%);
+}
+
+.ss-banner-teal {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(94, 234, 212, 0.34), transparent 65%),
+    linear-gradient(125deg, #0F766E 0%, #0D9488 50%, #0284C7 100%);
+}
+.dark .ss-banner-teal {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(45, 212, 191, 0.24), transparent 65%),
+    linear-gradient(125deg, #134E4A 0%, #0F766E 52%, #0369A1 100%);
+}
+
+.ss-banner-amber {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(253, 224, 71, 0.32), transparent 65%),
+    linear-gradient(125deg, #B45309 0%, #D97706 52%, #EA580C 100%);
+}
+.dark .ss-banner-amber {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(251, 191, 36, 0.24), transparent 65%),
+    linear-gradient(125deg, #78350F 0%, #B45309 55%, #C2410C 100%);
+}
+
+.ss-banner-rose {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(251, 113, 133, 0.34), transparent 65%),
+    linear-gradient(125deg, #9F1239 0%, #E11D48 52%, #9333EA 100%);
+}
+.dark .ss-banner-rose {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(244, 63, 94, 0.26), transparent 65%),
+    linear-gradient(125deg, #881337 0%, #BE123C 52%, #7E22CE 100%);
+}
+
+.ss-banner-indigo {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(167, 139, 250, 0.34), transparent 65%),
+    linear-gradient(125deg, #312E81 0%, #4338CA 52%, #7C3AED 100%);
+}
+.dark .ss-banner-indigo {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(129, 140, 248, 0.26), transparent 65%),
+    linear-gradient(125deg, #1E1B4B 0%, #3730A3 54%, #6D28D9 100%);
+}
+
+.ss-banner-emerald {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(110, 231, 183, 0.34), transparent 65%),
+    linear-gradient(125deg, #065F46 0%, #059669 52%, #0D9488 100%);
+}
+.dark .ss-banner-emerald {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(52, 211, 153, 0.24), transparent 65%),
+    linear-gradient(125deg, #064E3B 0%, #047857 54%, #0F766E 100%);
+}
+
+.ss-banner-sky {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(125, 211, 252, 0.36), transparent 65%),
+    linear-gradient(125deg, #0369A1 0%, #0284C7 50%, #4F46E5 100%);
+}
+.dark .ss-banner-sky {
+  background:
+    radial-gradient(380px 200px at 90% 10%, rgba(56, 189, 248, 0.26), transparent 65%),
+    linear-gradient(125deg, #0C4A6E 0%, #0369A1 52%, #4338CA 100%);
+}
+
 /* Smooth page enter */
 @keyframes ssFadeUp {
   from {

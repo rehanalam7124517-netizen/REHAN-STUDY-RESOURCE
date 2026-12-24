@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  BookOpen,
   Pin,
   Plus,
   RotateCw,
@@ -8,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PageBanner } from '../../components/jee/PageBanner';
 import { addDays, getTodayStr } from '../../data/jeeDefaults';
 import { addRevisionTask, deleteNote, saveNote } from '../../services/jeeStore';
 import type { JeeNote, JeeNoteType } from '../../types/jee';
@@ -117,8 +119,27 @@ export const JeeNotesView: React.FC = () => {
     toast('Added to Revision schedule for tomorrow.', 'success');
   };
 
+  const pinnedCount = snapshot.notes.filter((n) => n.isPinned).length;
+  const typeColors: Record<JeeNoteType, string> = {
+    NORMAL: '#2563EB',
+    IMPORTANT: '#D97706',
+    FORMULA: '#7C3AED',
+    MISTAKE: '#E11D48',
+    REVISION: '#0D9488',
+  };
+
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="emerald"
+        icon={BookOpen}
+        title="Study Notes"
+        subtitle="Capture key concepts, formulas, and mistake logs with instant revision scheduling."
+        statValue={String(snapshot.notes.length)}
+        statLabel="Notes"
+        secondaryStatValue={String(pinnedCount)}
+        secondaryStatLabel="Pinned"
+      />
       <div className="ss-card p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
         <div className="relative flex-1 min-w-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -178,8 +199,16 @@ export const JeeNotesView: React.FC = () => {
           filtered.map((note) => {
             const sub = snapshot.subjects.find((s) => s.id === note.subjectId);
             const ch = snapshot.chapters.find((c) => c.id === note.chapterId);
+            const noteColor = typeColors[note.noteType] || '#2563EB';
             return (
-              <div key={note.id} className="ss-card ss-card-interactive p-5 flex flex-col gap-3">
+              <div
+                key={note.id}
+                className="ss-card ss-card-interactive p-5 flex flex-col gap-3"
+                style={{
+                  background: `linear-gradient(155deg, color-mix(in srgb, ${noteColor} 10%, var(--surface-card)) 0%, var(--surface-card) 70%)`,
+                  borderColor: `color-mix(in srgb, ${noteColor} 22%, transparent)`,
+                }}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)]">
                     <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { FileText, Play, Search, Trash2 } from 'lucide-react';
+import { Bookmark, FileText, Play, Search, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PageBanner } from '../../components/jee/PageBanner';
 import { formatSeconds } from '../../data/jeeDefaults';
 import { deleteBookmark } from '../../services/jeeStore';
 
@@ -20,8 +21,21 @@ export const BookmarksView: React.FC = () => {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [snapshot.bookmarks, filter, search]);
 
+  const videoCount = snapshot.bookmarks.filter((b) => b.targetType === 'LECTURE').length;
+  const pdfCount = snapshot.bookmarks.filter((b) => b.targetType === 'PDF').length;
+
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="rose"
+        icon={Bookmark}
+        title="Saved Bookmarks"
+        subtitle="Jump straight back to exact lecture timestamps and highlighted PDF pages."
+        statValue={String(videoCount)}
+        statLabel="Videos"
+        secondaryStatValue={String(pdfCount)}
+        secondaryStatLabel="PDF pages"
+      />
       <div className="ss-card p-4 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="relative flex-1 min-w-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -64,7 +78,19 @@ export const BookmarksView: React.FC = () => {
             const pdf = bm.targetType === 'PDF' ? snapshot.pdfs.find((p) => p.id === bm.targetId) : null;
 
             return (
-              <div key={bm.id} className="ss-card ss-card-interactive p-5 flex items-start justify-between gap-4">
+              <div
+                key={bm.id}
+                className="ss-card ss-card-interactive p-5 flex items-start justify-between gap-4"
+                style={{
+                  background: `linear-gradient(155deg, color-mix(in srgb, ${bm.targetType === 'LECTURE' ? '#2563EB' : '#E11D48'} 8%, var(--surface-card)) 0%, var(--surface-card) 70%)`,
+                }}
+              >
+                <span
+                  className="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5"
+                  style={{ backgroundColor: bm.targetType === 'LECTURE' ? '#2563EB' : '#E11D48' }}
+                >
+                  {bm.targetType === 'LECTURE' ? <Play size={14} className="ml-0.5" /> : <FileText size={15} />}
+                </span>
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)] tabular-nums">
                     <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-text)]">

@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
+import confetti from 'canvas-confetti';
 import {
   CheckCircle2,
+  ClipboardList,
   FileText,
   Plus,
   Search,
@@ -10,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PageBanner } from '../../components/jee/PageBanner';
 import {
   addPracticeSet,
   deletePracticeSet,
@@ -91,8 +94,21 @@ export const PracticeSetsView: React.FC = () => {
     }
   };
 
+  const pendingSets = snapshot.practiceSets.filter((p) => p.status !== 'COMPLETED').length;
+  const doneSets = snapshot.practiceSets.filter((p) => p.status === 'COMPLETED').length;
+
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="violet"
+        icon={ClipboardList}
+        title="Practice Sets & DPPs"
+        subtitle="Track solved questions, attach PDFs, and celebrate every finished problem sheet."
+        statValue={String(pendingSets)}
+        statLabel="Pending"
+        secondaryStatValue={String(doneSets)}
+        secondaryStatLabel="Solved"
+      />
       <input
         ref={fileInputRef}
         type="file"
@@ -169,10 +185,24 @@ export const PracticeSetsView: React.FC = () => {
             const hasPdf = Boolean(ps.pdfId || ps.pdfUrl);
 
             return (
-              <div key={ps.id} className="ss-card ss-card-interactive p-5 space-y-4">
+              <div
+                key={ps.id}
+                className="ss-card ss-card-interactive p-5 space-y-4"
+                style={{
+                  background: `linear-gradient(155deg, color-mix(in srgb, ${sub?.color || '#7C3AED'} 9%, var(--surface-card)) 0%, var(--surface-card) 68%)`,
+                  borderColor: `color-mix(in srgb, ${sub?.color || '#7C3AED'} 20%, transparent)`,
+                }}
+              >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 space-y-1">
-                    <h4 className="text-[15px] font-semibold truncate">{ps.title}</h4>
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span
+                      className="w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm mt-0.5"
+                      style={{ backgroundColor: sub?.color || '#7C3AED' }}
+                    >
+                      {(sub?.shortName || 'P')[0]}
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <h4 className="text-[15px] font-semibold truncate">{ps.title}</h4>
                     <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)] tabular-nums">
                       <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
                         <span
@@ -200,6 +230,7 @@ export const PracticeSetsView: React.FC = () => {
                         </>
                       )}
                     </div>
+                  </div>
                   </div>
                   <button
                     type="button"
@@ -315,12 +346,25 @@ export const PracticeSetsView: React.FC = () => {
                         status: completing ? 'COMPLETED' : 'PENDING',
                         completedQuestions: completing ? ps.totalQuestions : 0,
                       });
+                      if (completing) {
+                        try {
+                          void confetti({
+                            particleCount: 45,
+                            spread: 60,
+                            origin: { y: 0.72 },
+                            colors: ['#7C3AED', '#2563EB', '#0D9488', '#F59E0B', '#EC4899'],
+                          });
+                        } catch {
+                          // ignore
+                        }
+                      }
                     }}
-                    className={`ml-auto px-3 h-8 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                    className={`ml-auto px-3.5 h-8 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                       ps.status === 'COMPLETED'
-                        ? 'text-[var(--tone-success)] bg-[var(--tone-success-soft)]'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]'
+                        ? 'text-white shadow-sm'
+                        : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
                     }`}
+                    style={ps.status === 'COMPLETED' ? { backgroundColor: '#0D9488' } : undefined}
                   >
                     <CheckCircle2 size={14} /> {ps.status === 'COMPLETED' ? 'Done' : 'Complete'}
                   </button>

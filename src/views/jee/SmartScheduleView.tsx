@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { PageBanner } from '../../components/jee/PageBanner';
 import { formatShortDate, getTodayStr, isSunday } from '../../data/jeeDefaults';
 import {
   addSundayRecoveryBatch,
@@ -151,8 +152,21 @@ export const SmartScheduleView: React.FC = () => {
     }
   };
 
+  const clearSubjects = subjectMetrics.filter((m) => m.isClear).length;
+  const pendingTotal = subjectMetrics.reduce((s, m) => s + m.pendingLectures, 0);
+
   return (
     <div className="space-y-5">
+      <PageBanner
+        tone="teal"
+        icon={CalendarClock}
+        title="Smart Schedule"
+        subtitle="Manage subject queues, shift pending classes cleanly, and log Sunday releases."
+        statValue={`${clearSubjects}/${subjectMetrics.length}`}
+        statLabel="Subjects clear"
+        secondaryStatValue={String(pendingTotal)}
+        secondaryStatLabel="Queued"
+      />
       {/* Segmented Control */}
       <div className="ss-segment grid grid-cols-3 gap-1 max-w-md">
         {[
@@ -188,18 +202,21 @@ export const SmartScheduleView: React.FC = () => {
                   key={m.subject.id}
                   type="button"
                   onClick={() => setSelectedSubject(m.subject.id)}
-                  className={`px-3.5 h-9 rounded-xl text-[13px] font-medium border transition-colors inline-flex items-center gap-2 shrink-0 whitespace-nowrap ${
+                  className={`px-4 h-9 rounded-full text-[13px] font-semibold border transition-all inline-flex items-center gap-2 shrink-0 whitespace-nowrap ${
                     active
-                      ? 'bg-[var(--surface-card)] border-[var(--accent-primary)] text-[var(--accent-text)] font-semibold shadow-sm'
+                      ? 'text-white border-transparent shadow-md'
                       : 'bg-[var(--surface-card)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   }`}
+                  style={active ? { backgroundColor: m.subject.color } : undefined}
                 >
                   <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: m.subject.color }}
+                    className={`w-2 h-2 rounded-full shrink-0 ${active ? 'bg-white' : ''}`}
+                    style={!active ? { backgroundColor: m.subject.color } : undefined}
                   />
                   {m.subject.name}
-                  <span className="tabular-nums text-[var(--text-muted)]">{m.pendingLectures}</span>
+                  <span className={`tabular-nums ${active ? 'text-white/90' : 'text-[var(--text-muted)]'}`}>
+                    {m.pendingLectures}
+                  </span>
                 </button>
               );
             })}
@@ -233,7 +250,7 @@ export const SmartScheduleView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleShiftSubject()}
-                className="ss-btn-secondary px-4 h-9 text-xs"
+                className="ss-btn-secondary w-full sm:w-auto px-4 h-10 sm:h-9 text-xs"
               >
                 Shift Pending +1 Day
               </button>
@@ -299,18 +316,18 @@ export const SmartScheduleView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                       <input
                         type="date"
                         value={lec.scheduledDate}
                         onChange={(e) => void handleReschedule(lec.id, e.target.value)}
                         aria-label="Reschedule date"
-                        className="ss-input px-3 h-9 text-xs"
+                        className="ss-input px-3 h-10 sm:h-9 text-xs flex-1 sm:flex-none"
                       />
                       <button
                         type="button"
                         onClick={() => openLecturePlayer(lec.id)}
-                        className="ss-btn-primary px-3.5 h-9 text-xs inline-flex items-center gap-1.5"
+                        className="ss-btn-primary flex-1 sm:flex-none px-4 h-10 sm:h-9 text-xs inline-flex items-center justify-center gap-1.5"
                       >
                         <Play size={13} /> Watch
                       </button>
