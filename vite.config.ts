@@ -22,8 +22,8 @@ export default defineConfig(() => {
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
         manifest: {
           id: './',
-          name: 'StudySync Duo — JEE 2028',
-          short_name: 'StudySync',
+          name: 'Rehan Study Point — JEE 2028',
+          short_name: 'Study Point',
           description:
             'Unified JEE 2028 Study Management Platform for lectures, PDFs, practice sets, notes, revision, backlog recovery, and analytics.',
           theme_color: '#1E50E2',

@@ -2,10 +2,12 @@
 @import "@fontsource/plus-jakarta-sans/500.css";
 @import "@fontsource/plus-jakarta-sans/600.css";
 @import "@fontsource/plus-jakarta-sans/700.css";
-@import "@fontsource/sora/500.css";
-@import "@fontsource/sora/600.css";
-@import "@fontsource/sora/700.css";
-@import "@fontsource/sora/800.css";
+@import "@fontsource/bricolage-grotesque/600.css";
+@import "@fontsource/bricolage-grotesque/700.css";
+@import "@fontsource/bricolage-grotesque/800.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "@fontsource/jetbrains-mono/700.css";
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -37,8 +39,9 @@
   }
 
   :root {
-    --font-display: 'Sora', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
     /* Vibrant Daylight Sapphire Palette */
     --surface-canvas: #F3F6FC;
@@ -222,6 +225,14 @@
 
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: -0.026em;
+}
+
+.font-math {
+  font-family: var(--font-mono);
+  font-feature-settings: "liga" 1, "calt" 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
 }
 
 .tabular-nums {
@@ -725,6 +736,56 @@
   pointer-events: none;
   background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.14) 50%, transparent 100%);
   animation: ssSheenSlide 8s ease-in-out infinite;
+}
+
+@keyframes ssSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ssPulseSoft {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.ss-spin-slow {
+  animation: ssSpinSlow 42s linear infinite;
+  transform-origin: center;
+}
+
+.ss-pulse-soft {
+  animation: ssPulseSoft 3.8s ease-in-out infinite;
+}
+
+.ss-dock-rim {
+  background:
+    linear-gradient(var(--surface-glass-strong), var(--surface-glass-strong)) padding-box,
+    linear-gradient(90deg, rgba(37,99,235,0.45), rgba(124,58,237,0.45), rgba(13,148,136,0.45), rgba(245,158,11,0.45), rgba(225,29,72,0.45)) border-box;
+  border: 1.5px solid transparent;
+}
+
+.ss-section-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ss-section-divider::before,
+.ss-section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(79,70,229,0.28), transparent);
 }
 
 /* Mobile touch devices: avoid scrollbar gutter leaving an empty right strip */

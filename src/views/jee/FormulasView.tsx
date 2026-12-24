@@ -124,11 +124,12 @@ export const FormulasView: React.FC = () => {
   );
 
   const countByClassAndExam = useMemo(() => {
+    const c10 = JEE_FORMULAS.filter((f) => f.classLevel === '10').length;
     const c11 = JEE_FORMULAS.filter((f) => f.classLevel === '11').length;
     const c12 = JEE_FORMULAS.filter((f) => f.classLevel === '12').length;
     const main = JEE_FORMULAS.filter((f) => f.examLevel === 'MAIN').length;
     const adv = JEE_FORMULAS.filter((f) => f.examLevel === 'ADVANCED').length;
-    return { c11, c12, main, adv };
+    return { c10, c11, c12, main, adv };
   }, []);
 
   return (
@@ -137,7 +138,7 @@ export const FormulasView: React.FC = () => {
         tone="violet"
         icon={Sigma}
         title="Formula Vault"
-        subtitle="Class 11, Class 12, JEE Main & Advanced formula handbook — tap any card to copy or bookmark."
+        subtitle="Class 10 Bridge, Class 11, Class 12, JEE Main & Advanced formula handbook — tap any card to copy."
         statValue={String(JEE_FORMULAS.length)}
         statLabel="Formulas"
         secondaryStatValue={`${revisedIds.size}/${JEE_FORMULAS.length}`}
@@ -145,10 +146,18 @@ export const FormulasView: React.FC = () => {
       />
 
       {/* Quick Class / Exam Summary Strip */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
         {[
           {
-            label: 'Class 11th',
+            label: '10th',
+            value: countByClassAndExam.c10,
+            color: '#059669',
+            bg: 'var(--hue-teal-bg)',
+            active: classFilter === '10',
+            onClick: () => setClassFilter((v) => (v === '10' ? 'ALL' : '10')),
+          },
+          {
+            label: '11th',
             value: countByClassAndExam.c11,
             color: '#2563EB',
             bg: 'var(--hue-blue-bg)',
@@ -156,7 +165,7 @@ export const FormulasView: React.FC = () => {
             onClick: () => setClassFilter((v) => (v === '11' ? 'ALL' : '11')),
           },
           {
-            label: 'Class 12th',
+            label: '12th',
             value: countByClassAndExam.c12,
             color: '#0D9488',
             bg: 'var(--hue-teal-bg)',
@@ -232,6 +241,7 @@ export const FormulasView: React.FC = () => {
             aria-label="Filter class"
           >
             <option value="ALL">All Class</option>
+            <option value="10">Class 10th</option>
             <option value="11">Class 11th</option>
             <option value="12">Class 12th</option>
           </select>
@@ -344,23 +354,53 @@ export const FormulasView: React.FC = () => {
             const meta = FORMULA_SUBJECT_META[group.subject];
             return (
               <section key={`${group.subject}-${group.chapter}`} className="space-y-2">
-                <div className="flex items-center justify-between gap-2 px-0.5">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div
+                  className="relative overflow-hidden rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 border"
+                  style={{
+                    background: `linear-gradient(90deg, ${meta.bg} 0%, transparent 90%)`,
+                    borderColor: `color-mix(in srgb, ${meta.color} 20%, transparent)`,
+                  }}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 80 28"
+                    className="pointer-events-none absolute right-2 top-0 h-full w-auto opacity-20"
+                    style={{ color: meta.color }}
+                  >
+                    {group.subject === 'PHYSICS' ? (
+                      <g fill="none" stroke="currentColor" strokeWidth="1.2">
+                        <ellipse cx="52" cy="14" rx="22" ry="7" transform="rotate(-14 52 14)" />
+                        <ellipse cx="52" cy="14" rx="22" ry="7" transform="rotate(14 52 14)" />
+                        <circle cx="52" cy="14" r="2.2" fill="currentColor" stroke="none" />
+                      </g>
+                    ) : group.subject === 'CHEMISTRY' ? (
+                      <g fill="none" stroke="currentColor" strokeWidth="1.2">
+                        <polygon points="52,3 63,9 63,21 52,27 41,21 41,9" />
+                        <circle cx="52" cy="15" r="4" strokeDasharray="2 2" />
+                      </g>
+                    ) : (
+                      <g fill="none" stroke="currentColor" strokeWidth="1.3">
+                        <path d="M22,22 Q36,4 50,18 T76,8" />
+                        <circle cx="50" cy="18" r="2.2" fill="currentColor" stroke="none" />
+                      </g>
+                    )}
+                  </svg>
+                  <div className="relative z-10 flex items-center gap-2 min-w-0">
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs"
                       style={{ backgroundColor: meta.color }}
                     />
-                    <h3 className="font-display text-[13.5px] font-bold tracking-tight text-[var(--text-primary)] truncate">
+                    <h3 className="font-display text-[13px] font-bold tracking-tight text-[var(--text-primary)] truncate">
                       {group.chapter}
                     </h3>
                     <span
-                      className="text-[10px] font-bold uppercase tracking-wide shrink-0"
+                      className="text-[9.5px] font-bold uppercase tracking-wider shrink-0"
                       style={{ color: meta.color }}
                     >
                       {meta.short}
                     </span>
                   </div>
-                  <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums shrink-0">
+                  <span className="relative z-10 text-[11px] font-semibold text-[var(--text-muted)] tabular-nums shrink-0">
                     {group.items.length}
                   </span>
                 </div>
@@ -458,7 +498,7 @@ export const FormulasView: React.FC = () => {
                               />
                             )}
                           </div>
-                          <div className="font-display text-[13.5px] font-bold text-[var(--text-primary)] leading-snug tabular-nums break-words">
+                          <div className="font-math text-[12px] sm:text-[12.5px] font-semibold text-[var(--text-primary)] leading-snug break-words">
                             {f.expr}
                           </div>
                           {f.note && (

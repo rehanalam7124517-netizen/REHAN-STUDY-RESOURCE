@@ -67,7 +67,7 @@ jobs:
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
-          echo "Building StudySync Duo v${VERSION_NAME} (code ${VERSION_CODE}, ${SHORT_SHA})"
+          echo "Building Rehan Study Point v${VERSION_NAME} (code ${VERSION_CODE}, ${SHORT_SHA})"
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps
@@ -237,7 +237,7 @@ jobs:
               "$SDKMANAGER" "platform-tools" "platforms;android-${COMPILE_SDK}" || true
           fi
 
-      - name: Apply StudySync Duo app icons
+      - name: Apply Rehan Study Point app icons
         run: |
           node --input-type=module << 'EOF'
           import fs from 'node:fs';
@@ -710,12 +710,12 @@ jobs:
           if gh release view latest-apk >/dev/null 2>&1; then
             gh release upload latest-apk StudySync-Duo.apk version.json --clobber
             gh release edit latest-apk \
-              --title "StudySync Duo Android APK (v${{ steps.version.outputs.name }})" \
+              --title "Rehan Study Point Android APK (v${{ steps.version.outputs.name }})" \
               --notes-file release-notes.md \
               --latest
           else
             gh release create latest-apk StudySync-Duo.apk version.json \
-              --title "StudySync Duo Android APK (v${{ steps.version.outputs.name }})" \
+              --title "Rehan Study Point Android APK (v${{ steps.version.outputs.name }})" \
               --notes-file release-notes.md \
               --latest
           fi

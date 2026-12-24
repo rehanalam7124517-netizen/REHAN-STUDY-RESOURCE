@@ -347,6 +347,113 @@ export const StudyDeskDecor: React.FC = () => {
         </svg>
       ))}
 
+      {/* Chemistry Erlenmeyer Flask with rising bubbles (mid-right) */}
+      <svg
+        viewBox="0 0 110 130"
+        className="absolute top-[52%] right-[5%] w-20 h-24 sm:w-24 sm:h-28 opacity-[0.14] dark:opacity-[0.18] ss-float-slow"
+      >
+        <g fill="none" stroke="#059669" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M40,20 H70 M45,20 V50 L20,104 Q17,112 26,112 H84 Q93,112 90,104 L65,50 V20" />
+          <path d="M29,88 Q42,81 55,88 T81,88 L87,104 Q88,108 82,108 H28 Q22,108 23,104 Z" fill="#10B981" fillOpacity="0.22" stroke="#0D9488" />
+          <circle cx="46" cy="96" r="3" fill="#0D9488" fillOpacity="0.5" stroke="none" />
+          <circle cx="63" cy="99" r="2.2" fill="#2563EB" fillOpacity="0.5" stroke="none" />
+          <circle cx="52" cy="70" r="2.8" stroke="#0D9488" />
+          <circle cx="58" cy="57" r="2" stroke="#7C3AED" />
+          <circle cx="54" cy="36" r="3.2" fill="#F59E0B" fillOpacity="0.45" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Physics Resistor / Wheatstone Diamond Circuit (upper-mid-left) */}
+      <svg
+        viewBox="0 0 160 110"
+        className="absolute top-[22%] left-[8%] w-28 h-20 opacity-[0.11] dark:opacity-[0.15] hidden sm:block"
+      >
+        <g fill="none" stroke="#2563EB" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="8" y1="55" x2="36" y2="55" />
+          <polygon points="36,55 80,14 124,55 80,96" strokeDasharray="5 3" />
+          <line x1="124" y1="55" x2="152" y2="55" />
+          <line x1="80" y1="14" x2="80" y2="96" stroke="#E11D48" strokeOpacity="0.7" />
+          <circle cx="80" cy="55" r="9" fill="none" stroke="#7C3AED" />
+          <text x="76" y="59" fontSize="10" fill="#7C3AED" fontWeight="700" stroke="none">G</text>
+          <circle cx="36" cy="55" r="3" fill="#2563EB" stroke="none" />
+          <circle cx="124" cy="55" r="3" fill="#0D9488" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Maths Unit Circle with Trig Projections (top-center-right) */}
+      <svg
+        viewBox="0 0 130 130"
+        className="absolute top-[15%] right-[22%] w-24 h-24 sm:w-28 sm:h-28 opacity-[0.11] dark:opacity-[0.15] hidden md:block"
+      >
+        <g fill="none" strokeWidth="1.2">
+          <line x1="10" y1="65" x2="120" y2="65" stroke="#64748B" strokeDasharray="3 3" />
+          <line x1="65" y1="10" x2="65" y2="120" stroke="#64748B" strokeDasharray="3 3" />
+          <circle cx="65" cy="65" r="44" stroke="#7C3AED" strokeWidth="1.4" />
+          <line x1="65" y1="65" x2="96" y2="34" stroke="#2563EB" strokeWidth="1.7" />
+          <line x1="96" y1="34" x2="96" y2="65" stroke="#E11D48" strokeDasharray="3 2" />
+          <path d="M80,65 A15,15 0 0,0 76,54" stroke="#F59E0B" strokeWidth="1.5" />
+          <circle cx="96" cy="34" r="3.5" fill="#E11D48" stroke="none" />
+          <circle cx="65" cy="65" r="2.8" fill="#7C3AED" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Wave Optics Double-Slit Interference Ripples (bottom-left-center) */}
+      <svg
+        viewBox="0 0 160 120"
+        className="absolute bottom-[16%] left-[20%] w-32 h-24 opacity-[0.10] dark:opacity-[0.14] hidden md:block"
+      >
+        <g fill="none" strokeWidth="1.1">
+          <circle cx="24" cy="40" r="18" stroke="#2563EB" strokeDasharray="4 4" />
+          <circle cx="24" cy="40" r="36" stroke="#2563EB" strokeOpacity="0.65" />
+          <circle cx="24" cy="40" r="56" stroke="#0D9488" strokeOpacity="0.5" />
+          <circle cx="24" cy="80" r="18" stroke="#7C3AED" strokeDasharray="4 4" />
+          <circle cx="24" cy="80" r="36" stroke="#7C3AED" strokeOpacity="0.65" />
+          <circle cx="24" cy="80" r="56" stroke="#E11D48" strokeOpacity="0.45" />
+        </g>
+      </svg>
+
+      {/* Statistics Normal Bell Curve (lower-mid-center) */}
+      <svg
+        viewBox="0 0 180 90"
+        className="absolute bottom-[28%] left-[44%] w-36 h-18 opacity-[0.09] dark:opacity-[0.13] hidden lg:block"
+      >
+        <g fill="none" strokeWidth="1.4">
+          <line x1="12" y1="76" x2="168" y2="76" stroke="#64748B" />
+          <path d="M16,76 C48,76 62,14 90,14 C118,14 132,76 164,76" stroke="#0284C7" fill="#0284C7" fillOpacity="0.1" />
+          <line x1="90" y1="14" x2="90" y2="76" stroke="#F59E0B" strokeDasharray="3 3" />
+          <circle cx="90" cy="14" r="3" fill="#F59E0B" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Tiny Geometric Hollow Shapes (diamonds, rings, triangles) for lush rhythm */}
+      <svg viewBox="0 0 24 24" className="absolute top-[19%] left-[29%] w-4 h-4 text-[#7C3AED] opacity-25 ss-float-mid">
+        <polygon points="12,2 22,12 12,22 2,12" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+      <svg viewBox="0 0 24 24" className="absolute top-[37%] right-[11%] w-4 h-4 text-[#0D9488] opacity-28 ss-float-slow">
+        <polygon points="12,3 22,20 2,20" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+      <svg viewBox="0 0 24 24" className="absolute top-[74%] left-[42%] w-4 h-4 text-[#F59E0B] opacity-26 ss-float-mid">
+        <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="4 3" />
+      </svg>
+      <svg viewBox="0 0 24 24" className="absolute top-[63%] right-[31%] w-4 h-4 text-[#E11D48] opacity-25 ss-float-slow">
+        <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+      <svg viewBox="0 0 24 24" className="absolute top-[9%] right-[40%] w-3.5 h-3.5 text-[#2563EB] opacity-28 ss-twinkle">
+        <polygon points="12,2 22,12 12,22 2,12" fill="currentColor" />
+      </svg>
+
+      {/* Slowly Rotating Celestial Orbit Accent (bottom-right) */}
+      <svg
+        viewBox="0 0 180 180"
+        className="absolute -bottom-16 -right-16 w-48 h-48 sm:w-64 sm:h-64 opacity-[0.11] dark:opacity-[0.15] ss-spin-slow"
+      >
+        <circle cx="90" cy="90" r="78" fill="none" stroke="#4F46E5" strokeWidth="1.2" strokeDasharray="6 8" />
+        <circle cx="90" cy="90" r="56" fill="none" stroke="#0D9488" strokeWidth="1" strokeDasharray="3 6" />
+        <circle cx="168" cy="90" r="4" fill="#F59E0B" />
+        <circle cx="12" cy="90" r="3.5" fill="#E11D48" />
+        <circle cx="90" cy="12" r="3.5" fill="#2563EB" />
+      </svg>
+
       {/* Floating Academic Symbols & Formulas */}
       {GLYPHS.map((g, i) => (
         <span
@@ -382,7 +489,7 @@ export const StudyDeskDecor: React.FC = () => {
             width: s.size,
             height: s.size,
             color: s.color,
-            opacity: 0.32,
+            opacity: 0.34,
             animationDelay: s.delay,
           }}
         >
@@ -405,7 +512,7 @@ export const StudyDeskDecor: React.FC = () => {
             width: d.size,
             height: d.size,
             backgroundColor: d.color,
-            opacity: 0.22,
+            opacity: 0.24,
           }}
         />
       ))}

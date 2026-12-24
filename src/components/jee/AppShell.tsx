@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Atom,
   BarChart3,
   Bookmark,
   BookOpen,
@@ -11,6 +12,7 @@ import {
   Cloud,
   CloudOff,
   FileText,
+  Layers,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -46,7 +48,9 @@ export const NAV_ITEMS: {
   { id: 'lectures', label: 'Lectures', shortLabel: 'Lectures', group: 'study', color: '#4F46E5', bg: 'var(--hue-violet-bg)', icon: Video },
   { id: 'practice', label: 'Practice Sets', shortLabel: 'Practice', group: 'study', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: ClipboardList },
   { id: 'pdfs', label: 'PDF Library', shortLabel: 'PDFs', group: 'study', color: '#D97706', bg: 'var(--hue-amber-bg)', icon: FileText },
+  { id: 'foundation', label: '10th Bridge', shortLabel: '10th Base', group: 'tools', color: '#0D9488', bg: 'var(--hue-teal-bg)', icon: Layers },
   { id: 'formulas', label: 'Formula Vault', shortLabel: 'Formulas', group: 'tools', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: Sigma },
+  { id: 'reference', label: 'Reference Hub', shortLabel: 'Reference', group: 'tools', color: '#0284C7', bg: 'var(--hue-blue-bg)', icon: Atom },
   { id: 'notes', label: 'Notes', shortLabel: 'Notes', group: 'tools', color: '#059669', bg: 'var(--hue-teal-bg)', icon: BookOpen },
   { id: 'bookmarks', label: 'Bookmarks', shortLabel: 'Saved', group: 'tools', color: '#E11D48', bg: 'var(--hue-rose-bg)', icon: Bookmark },
   { id: 'revision', label: 'Revision', shortLabel: 'Revise', group: 'tools', color: '#6D28D9', bg: 'var(--hue-violet-bg)', icon: RotateCw },
@@ -195,19 +199,29 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <OfflinePill />
 
       {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex relative z-10 flex-col w-[224px] shrink-0 sticky top-0 h-screen bg-[var(--surface-sidebar)]/95 backdrop-blur-md border-r border-[var(--border-hairline)]">
-        <div className="h-[52px] px-4 flex items-center gap-2 border-b border-[var(--border-hairline)] shrink-0">
+      <aside className="hidden lg:flex relative z-10 flex-col w-[224px] shrink-0 sticky top-0 h-screen bg-[var(--surface-sidebar)]/95 backdrop-blur-md border-r border-[var(--border-hairline)] overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 -left-10 w-36 h-36 rounded-full blur-2xl opacity-18"
+          style={{ background: 'radial-gradient(circle, #7C3AED 0%, transparent 70%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-28 -right-10 w-36 h-36 rounded-full blur-2xl opacity-16"
+          style={{ background: 'radial-gradient(circle, #0D9488 0%, transparent 70%)' }}
+        />
+        <div className="relative z-10 h-[52px] px-4 flex items-center gap-2 border-b border-[var(--border-hairline)] shrink-0">
           <img
             src="./apple-touch-icon.png"
-            alt="StudySync Duo"
+            alt="Rehan Study Point"
             className="w-6 h-6 rounded-lg shrink-0"
           />
           <button
             type="button"
             onClick={() => navigate('dashboard')}
-            className="font-display text-[15px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
+            className="font-display text-[14.5px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 truncate"
           >
-            StudySync Duo
+            Rehan Study Point
           </button>
         </div>
 
@@ -391,11 +405,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </main>
       </div>
 
-      {/* Mobile Floating Bottom Navigation Dock with subtle fade floor */}
+      {/* Mobile Floating Bottom Navigation Dock with subtle fade floor & luminous rim */}
       <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-[60] px-1.5 sm:px-2.5 pt-2 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/88 to-transparent safe-bottom">
         <nav
           aria-label="Main navigation"
-          className="pointer-events-auto w-full h-[50px] mb-1.5 rounded-full ss-ios-tabbar p-1"
+          className="pointer-events-auto w-full h-[50px] mb-1.5 rounded-full ss-ios-tabbar ss-dock-rim p-1"
         >
           <div className="w-full h-full grid grid-cols-5 items-center gap-0.5">
             {PRIMARY_TABS.map((id) => {
@@ -446,20 +460,44 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           role="dialog"
           aria-modal="true"
           aria-label="StudySync Menu"
-          className="lg:hidden fixed inset-0 z-40 bg-[var(--surface-canvas)] flex flex-col ss-page-enter"
+          className="lg:hidden fixed inset-0 z-40 bg-[var(--surface-canvas)] flex flex-col ss-page-enter overflow-hidden"
         >
-          <div className="shrink-0 bg-[var(--surface-sidebar)] border-b border-[var(--border-hairline)] safe-top">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-20 -right-16 w-56 h-56 rounded-full blur-3xl opacity-22"
+            style={{ background: 'radial-gradient(circle, #7C3AED 0%, transparent 70%)' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-28 -left-16 w-56 h-56 rounded-full blur-3xl opacity-20"
+            style={{ background: 'radial-gradient(circle, #0D9488 0%, transparent 70%)' }}
+          />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 240 200"
+            className="pointer-events-none absolute right-2 bottom-24 w-48 h-40 opacity-[0.12]"
+          >
+            <g fill="none" stroke="#4F46E5" strokeWidth="1.2">
+              <circle cx="150" cy="110" r="56" strokeDasharray="4 6" />
+              <ellipse cx="150" cy="110" rx="70" ry="22" transform="rotate(-22 150 110)" />
+              <circle cx="150" cy="110" r="5" fill="#7C3AED" stroke="none" />
+              <path fill="#F59E0B" stroke="none" d="M62 42l2.2 5.8 5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8-5.8-2.2 5.8-2.2z" />
+              <text x="165" y="42" fill="#2563EB" stroke="none" fontSize="18" fontWeight="800">∑</text>
+              <text x="48" y="156" fill="#0D9488" stroke="none" fontSize="18" fontWeight="800">∫</text>
+            </g>
+          </svg>
+          <div className="relative z-10 shrink-0 bg-[var(--surface-sidebar)] border-b border-[var(--border-hairline)] safe-top">
             <div className="ss-top-ribbon h-[3px]" aria-hidden="true" />
             <div className="h-14 px-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
                   src="./apple-touch-icon.png"
-                  alt="StudySync Duo"
+                  alt="Rehan Study Point"
                   className="w-7 h-7 rounded-lg shrink-0"
                 />
                 <div className="min-w-0">
-                  <h2 className="font-display text-[17px] font-bold tracking-tight leading-none truncate">
-                    StudySync Duo
+                  <h2 className="font-display text-[16.5px] font-bold tracking-tight leading-none truncate">
+                    Rehan Study Point
                   </h2>
                   <p className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums">
                     JEE {snapshot.userSettings?.targetExamYear || 2028}

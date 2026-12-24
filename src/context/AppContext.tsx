@@ -51,23 +51,26 @@ export interface ConfirmOptions {
   onConfirm: () => void | Promise<void>;
 }
 
-const VALID_SECTIONS: NavSection[] = [
-  'dashboard',
-  'schedule',
-  'lectures',
-  'practice',
-  'pdfs',
-  'notes',
-  'bookmarks',
-  'revision',
-  'analytics',
-  'settings',
-];
+const VALID_SECTION_MAP: Record<NavSection, true> = {
+  dashboard: true,
+  schedule: true,
+  lectures: true,
+  practice: true,
+  pdfs: true,
+  foundation: true,
+  formulas: true,
+  reference: true,
+  notes: true,
+  bookmarks: true,
+  revision: true,
+  analytics: true,
+  settings: true,
+};
 
 function parseSectionFromHash(): NavSection {
   if (typeof window === 'undefined') return 'dashboard';
   const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
-  return VALID_SECTIONS.includes(raw as NavSection) ? (raw as NavSection) : 'dashboard';
+  return raw in VALID_SECTION_MAP ? (raw as NavSection) : 'dashboard';
 }
 
 interface AppContextValue {

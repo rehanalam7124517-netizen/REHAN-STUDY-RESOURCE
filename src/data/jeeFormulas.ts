@@ -1,5 +1,5 @@
 export type FormulaSubject = 'PHYSICS' | 'CHEMISTRY' | 'MATHS';
-export type FormulaClass = '11' | '12';
+export type FormulaClass = '10' | '11' | '12';
 export type FormulaExam = 'MAIN' | 'ADVANCED';
 
 export interface JeeFormula {
@@ -39,6 +39,20 @@ export const FORMULA_SUBJECT_META: Record<
 };
 
 export const JEE_FORMULAS: JeeFormula[] = [
+  // =========================================================================
+  // CLASS 10 BRIDGE ESSENTIALS (Used heavily in 11th, 12th & JEE)
+  // =========================================================================
+  { id: 'p10_1', subject: 'PHYSICS', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: 'Ohm’s Law & Resistivity', expr: 'V = IR,  R = ρL/A', note: 'Wire stretched n× ⇒ R becomes n²R' },
+  { id: 'p10_2', subject: 'PHYSICS', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: 'Electrical Power & Heat', expr: 'P = VI = I²R = V²/R,  H = I²Rt', note: 'Used in 12th Current & AC' },
+  { id: 'p10_3', subject: 'PHYSICS', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: 'Mirror & Lens Power', expr: '1/v+1/u=1/f,  m=−v/u,  P=1/f(m)', note: 'Base for 12th Ray Optics' },
+  { id: 'p10_4', subject: 'PHYSICS', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: 'Snell’s Law (Refraction)', expr: 'n = sin i / sin r = c / v', note: 'Upgrades to n₁sinθ₁ = n₂sinθ₂' },
+  { id: 'c10_1', subject: 'CHEMISTRY', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: 'Hydrocarbon General Formulas', expr: 'Alkane: CₙH₂ₙ₊₂ | Alkene: CₙH₂ₙ | Alkyne: CₙH₂ₙ₋₂', note: 'Organic foundation for 11th GOC' },
+  { id: 'c10_2', subject: 'CHEMISTRY', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: 'pH & Neutralization Base', expr: 'pH = −log₁₀[H⁺]  (0–14 scale)', note: 'Neutral = 7 at 298 K' },
+  { id: 'm10_1', subject: 'MATHS', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: 'Arithmetic Progression (AP)', expr: 'aₙ = a+(n−1)d,  Sₙ = n/2[2a+(n−1)d]', note: 'Core of 11th Series & JEE Main' },
+  { id: 'm10_2', subject: 'MATHS', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: 'Distance & Section Formula', expr: 'd = √[(x₂−x₁)²+(y₂−y₁)²],  P=(mx₂+nx₁)/(m+n)', note: 'Base for 11th Conics & 12th 3D' },
+  { id: 'm10_3', subject: 'MATHS', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: 'Trig Fundamental Identities', expr: 'sin²θ+cos²θ=1,  1+tan²θ=sec²θ,  1+cot²θ=cosec²θ', note: 'Used daily across all 3 subjects' },
+  { id: 'm10_4', subject: 'MATHS', classLevel: '10', examLevel: 'MAIN', chapter: 'Class 10 Bridge (Base for 11/12)', title: '3D Mensuration Base', expr: 'Vₛₚₕ=⁴⁄₃πr³,  Vᶜᵒⁿᵉ=⅓πr²h,  Vᶜʸˡ=πr²h', note: 'Essential for 12th AOD maxima/minima' },
+
   // =========================================================================
   // PHYSICS — CLASS 11
   // =========================================================================

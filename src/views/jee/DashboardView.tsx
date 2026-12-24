@@ -867,13 +867,149 @@ export const DashboardView: React.FC = () => {
                   >
                     {meta.short} · {f.classLevel}th · {f.title}
                   </span>
-                  <span className="font-display text-[11.5px] font-bold text-[var(--text-primary)] leading-snug tabular-nums relative z-10 line-clamp-2">
+                  <span className="font-math text-[10.5px] font-semibold text-[var(--text-primary)] leading-snug relative z-10 line-clamp-2">
                     {f.expr}
                   </span>
                 </button>
               );
             })}
         </div>
+      </section>
+
+      {/* Ornamental Sparkle Divider */}
+      <div className="ss-section-divider py-0.5" aria-hidden="true">
+        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-widest uppercase text-[var(--accent-text)] opacity-80">
+          <Sparkles size={11} className="ss-pulse-soft text-amber-500" />
+          Daily Boost
+          <Sparkles size={11} className="ss-pulse-soft text-violet-500" />
+        </span>
+      </div>
+
+      {/* Decorated JEE Mission Crest Strip */}
+      <section className="ss-banner ss-banner-indigo ss-banner-sheen relative overflow-hidden rounded-[16px] p-3.5 sm:p-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 360 90"
+          preserveAspectRatio="xMaxYMid slice"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full opacity-[0.22]"
+        >
+          <g fill="none" stroke="white" strokeWidth="1.1">
+            <circle cx="305" cy="45" r="34" strokeDasharray="4 5" />
+            <circle cx="305" cy="45" r="20" />
+            <ellipse cx="305" cy="45" rx="48" ry="14" transform="rotate(-16 305 45)" />
+            <path d="M18,72 Q75,24 132,62 T246,44" stroke="#99F6E4" strokeDasharray="3 4" />
+            <circle cx="305" cy="45" r="4" fill="#FDE68A" stroke="none" />
+            <circle cx="246" cy="44" r="3" fill="#F9A8D4" stroke="none" />
+            <circle cx="75" cy="40" r="2.5" fill="white" stroke="none" />
+            <path fill="#FDE68A" stroke="none" d="M192 20l1.8 4.6 4.6 1.8-4.6 1.8-1.8 4.6-1.8-4.6-4.6-1.8 4.6-1.8z" />
+            <path fill="white" stroke="none" d="M342 18l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" />
+          </g>
+        </svg>
+
+        <div className="relative z-10 flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-full bg-white/18 border border-white/30 flex items-center justify-center shrink-0 shadow-sm">
+            <svg viewBox="0 0 28 28" className="w-5 h-5" aria-hidden="true">
+              <circle cx="14" cy="14" r="10" fill="none" stroke="#FDE68A" strokeWidth="1.6" strokeDasharray="3 2" />
+              <circle cx="14" cy="14" r="5.5" fill="none" stroke="white" strokeWidth="1.6" />
+              <circle cx="14" cy="14" r="2.2" fill="#FDE68A" />
+            </svg>
+          </div>
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#FDE68A]">
+              Stay Relentless · JEE {snapshot.userSettings?.targetExamYear || 2028}
+            </div>
+            <p className="font-display text-[13.5px] sm:text-[14.5px] font-bold leading-snug">
+              Small daily consistency beats marathon cramming.
+            </p>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => navigate('formulas')}
+            className="h-8 px-3 rounded-full bg-white/18 hover:bg-white/26 border border-white/28 text-[11.5px] font-semibold text-white transition whitespace-nowrap"
+          >
+            Formula Vault
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('schedule')}
+            className="h-8 px-3 rounded-full bg-[#FDE68A] hover:bg-[#FEF08A] text-[11.5px] font-bold text-slate-900 transition whitespace-nowrap"
+          >
+            Plan Today
+          </button>
+        </div>
+      </section>
+
+      {/* Flagship 3-Pillar Knowledge Hubs: 10th Bridge · Formula Vault · Reference Hub */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        {[
+          {
+            id: 'foundation' as const,
+            tag: 'Class 10 Base',
+            title: '10th → 11/12 Bridge',
+            desc: 'Trig table, ASTC quadrant, Ohm, Optics, pH & Carbon basics',
+            color: '#0D9488',
+            bg: 'var(--hue-teal-bg)',
+            glyph: 'Δ',
+          },
+          {
+            id: 'formulas' as const,
+            tag: '10 · 11 · 12 · JEE',
+            title: 'Formula Vault',
+            desc: `${JEE_FORMULAS.length}+ organized Main & Advanced equations`,
+            color: '#7C3AED',
+            bg: 'var(--hue-violet-bg)',
+            glyph: '∑',
+          },
+          {
+            id: 'reference' as const,
+            tag: 'Pocket Handbook',
+            title: 'Reference Hub',
+            desc: 'Constants, SI dimensions, Periodic block & Chem series',
+            color: '#0284C7',
+            bg: 'var(--hue-blue-bg)',
+            glyph: 'ħ',
+          },
+        ].map((hub) => (
+          <button
+            key={hub.id}
+            type="button"
+            onClick={() => navigate(hub.id)}
+            className="ss-card ss-card-interactive relative overflow-hidden p-3.5 text-left flex items-center gap-3"
+            style={{
+              background: `linear-gradient(145deg, ${hub.bg} 0%, var(--surface-card) 82%)`,
+              borderColor: `color-mix(in srgb, ${hub.color} 25%, transparent)`,
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute -right-1 -bottom-3 font-math text-[52px] font-bold leading-none opacity-[0.09]"
+              style={{ color: hub.color }}
+            >
+              {hub.glyph}
+            </span>
+            <span
+              className="w-10 h-10 rounded-2xl text-white font-math text-[18px] font-bold flex items-center justify-center shrink-0 shadow-sm relative z-10"
+              style={{ background: `linear-gradient(135deg, ${hub.color} 0%, color-mix(in srgb, ${hub.color} 72%, #1E1B4B) 100%)` }}
+            >
+              {hub.glyph}
+            </span>
+            <div className="min-w-0 relative z-10 flex-1">
+              <div className="text-[9.5px] font-bold uppercase tracking-wider" style={{ color: hub.color }}>
+                {hub.tag}
+              </div>
+              <div className="font-display text-[13.5px] font-bold text-[var(--text-primary)] leading-tight truncate">
+                {hub.title}
+              </div>
+              <div className="text-[10.5px] text-[var(--text-muted)] leading-snug mt-0.5 line-clamp-1">
+                {hub.desc}
+              </div>
+            </div>
+            <ArrowRight size={14} className="shrink-0 relative z-10 opacity-70" style={{ color: hub.color }} />
+          </button>
+        ))}
       </section>
 
       {/* Decorated Daily Study Rituals Check-in */}
