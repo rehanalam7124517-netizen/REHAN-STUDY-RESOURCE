@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+
 export interface RemoteApkRelease {
   versionCode: number;
   versionName: string;
@@ -30,9 +32,7 @@ const DISMISSED_KEY = 'studysync_dismissed_apk_version';
 
 export function isNativeCapacitorApp(): boolean {
   if (typeof window === 'undefined') return false;
-  return Boolean(
-    (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
-  );
+  return Capacitor.isNativePlatform();
 }
 
 export function getInstalledAppVersion() {

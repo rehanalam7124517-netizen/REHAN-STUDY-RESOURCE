@@ -86,12 +86,28 @@ jobs:
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
           set +x
-          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-firebase/authentication@7
+          npm install --no-save --legacy-peer-deps @capacitor/cli@7 @capacitor/android@7
           rm -rf android
           npx cap add android
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
           node --input-type=module << 'EOF'
           import fs from 'node:fs';
+
+          // Enable Google Sign-In & Credential Manager dependencies in @capacitor-firebase/authentication
+          const variablesPath = 'android/variables.gradle';
+          if (fs.existsSync(variablesPath)) {
+            let vars = fs.readFileSync(variablesPath, 'utf8');
+            if (!/rgcfaIncludeGoogle\s*=/.test(vars)) {
+              vars = vars.replace(/ext\s*\{/, 'ext {\n    rgcfaIncludeGoogle = true');
+            } else {
+              vars = vars.replace(/rgcfaIncludeGoogle\s*=\s*(true|false)/, 'rgcfaIncludeGoogle = true');
+            }
+            fs.writeFileSync(variablesPath, vars);
+            console.log('Enabled rgcfaIncludeGoogle = true in android/variables.gradle.');
+          } else {
+            console.error('ERROR: android/variables.gradle not found after npx cap add android.');
+            process.exit(1);
+          }
 
           const targetPath = 'android/app/google-services.json';
           const rawSecret = (process.env.GOOGLE_SERVICES_JSON || '').trim();
@@ -106,6 +122,23 @@ jobs:
               return null;
             } catch {
               return null;
+            }
+          };
+
+          const addFallbackWebClientId = () => {
+            if (!fs.existsSync('firebase-applet-config.json')) return;
+            const cfg = JSON.parse(fs.readFileSync('firebase-applet-config.json', 'utf8'));
+            const stringsPath = 'android/app/src/main/res/values/strings.xml';
+            if (cfg.oAuthClientId && fs.existsSync(stringsPath)) {
+              let xml = fs.readFileSync(stringsPath, 'utf8');
+              if (!xml.includes('default_web_client_id')) {
+                xml = xml.replace(
+                  '</resources>',
+                  '    <string name="default_web_client_id" translatable="false">' + cfg.oAuthClientId + '</string>\n</resources>'
+                );
+                fs.writeFileSync(stringsPath, xml);
+                console.log('Added fallback default_web_client_id to strings.xml.');
+              }
             }
           };
 
@@ -148,35 +181,33 @@ jobs:
 
           if (resolvedJson && parsedObj) {
             fs.writeFileSync(targetPath, resolvedJson + '\n', { mode: 0o600 });
-            const hasMatchingPkg = parsedObj.client.some(
+            const matchedClient = parsedObj.client.find(
               (c) => c?.client_info?.android_client_info?.package_name === 'com.studysyncduo.app'
             );
+            const hasMatchingPkg = Boolean(matchedClient);
+            const hasWebOAuthClient = Boolean(
+              matchedClient?.oauth_client?.some((o) => Number(o?.client_type) === 3 && o?.client_id) ||
+              parsedObj.client.some((c) => c?.oauth_client?.some((o) => Number(o?.client_type) === 3 && o?.client_id))
+            );
+            if (!hasWebOAuthClient) {
+              addFallbackWebClientId();
+            }
             fs.appendFileSync(
               process.env.GITHUB_ENV,
-              `GOOGLE_SERVICES_MATCH=${hasMatchingPkg ? 'yes' : 'mismatch'}\nGOOGLE_SERVICES_SOURCE=${sourceLabel}\n`
+              `GOOGLE_SERVICES_MATCH=${hasMatchingPkg ? 'yes' : 'mismatch'}\nGOOGLE_SERVICES_SOURCE=${sourceLabel}\nGOOGLE_SERVICES_WEB_CLIENT=${hasWebOAuthClient ? 'yes' : 'fallback'}\n`
             );
-            console.log('Placed valid android/app/google-services.json from ' + sourceLabel + '. Package match: ' + (hasMatchingPkg ? 'yes' : 'no'));
+            console.log(
+              'Placed valid android/app/google-services.json from ' + sourceLabel +
+              '. Package match: ' + (hasMatchingPkg ? 'yes' : 'no') +
+              '. Web OAuth client (type 3): ' + (hasWebOAuthClient ? 'yes' : 'fallback')
+            );
           } else {
             fs.appendFileSync(
               process.env.GITHUB_ENV,
-              'GOOGLE_SERVICES_MATCH=fallback\nGOOGLE_SERVICES_SOURCE=not configured\n'
+              'GOOGLE_SERVICES_MATCH=fallback\nGOOGLE_SERVICES_SOURCE=not configured\nGOOGLE_SERVICES_WEB_CLIENT=fallback\n'
             );
             console.log('No GOOGLE_SERVICES_JSON secret configured; falling back to default_web_client_id from firebase-applet-config.json.');
-            if (fs.existsSync('firebase-applet-config.json')) {
-              const cfg = JSON.parse(fs.readFileSync('firebase-applet-config.json', 'utf8'));
-              const stringsPath = 'android/app/src/main/res/values/strings.xml';
-              if (cfg.oAuthClientId && fs.existsSync(stringsPath)) {
-                let xml = fs.readFileSync(stringsPath, 'utf8');
-                if (!xml.includes('default_web_client_id')) {
-                  xml = xml.replace(
-                    '</resources>',
-                    '    <string name="default_web_client_id" translatable="false">' + cfg.oAuthClientId + '</string>\n</resources>'
-                  );
-                  fs.writeFileSync(stringsPath, xml);
-                  console.log('Added default_web_client_id to strings.xml.');
-                }
-              }
-            }
+            addFallbackWebClientId();
           }
           EOF
 
@@ -257,6 +288,78 @@ jobs:
 
       - name: Sync web bundle to Android
         run: npx cap sync android
+
+      - name: Verify Capacitor native Google Sign-In registration
+        run: |
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+
+          const errors = [];
+          const pluginsPath = 'android/app/src/main/assets/capacitor.plugins.json';
+          const configPath = 'android/app/src/main/assets/capacitor.config.json';
+          const varsPath = 'android/variables.gradle';
+          const capBuildPath = 'android/app/capacitor.build.gradle';
+          const settingsPath = 'android/capacitor.settings.gradle';
+
+          let pluginRegistered = false;
+          if (!fs.existsSync(pluginsPath)) {
+            errors.push('Missing ' + pluginsPath);
+          } else {
+            const plugins = JSON.parse(fs.readFileSync(pluginsPath, 'utf8'));
+            pluginRegistered = Array.isArray(plugins) && plugins.some(
+              (p) => p?.pkg === '@capacitor-firebase/authentication' && String(p?.classpath || '').includes('FirebaseAuthenticationPlugin')
+            );
+            if (!pluginRegistered) {
+              errors.push('@capacitor-firebase/authentication is not registered in capacitor.plugins.json');
+            }
+          }
+
+          let providersConfigured = false;
+          if (!fs.existsSync(configPath)) {
+            errors.push('Missing ' + configPath);
+          } else {
+            const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+            providersConfigured = Boolean(cfg?.plugins?.FirebaseAuthentication?.providers?.includes('google.com'));
+            if (!providersConfigured) {
+              errors.push('FirebaseAuthentication.providers does not include "google.com" in android capacitor.config.json');
+            }
+          }
+
+          let googleDepEnabled = false;
+          if (!fs.existsSync(varsPath)) {
+            errors.push('Missing ' + varsPath);
+          } else {
+            const vars = fs.readFileSync(varsPath, 'utf8');
+            googleDepEnabled = /rgcfaIncludeGoogle\s*=\s*true/.test(vars);
+            if (!googleDepEnabled) {
+              errors.push('rgcfaIncludeGoogle = true is missing from android/variables.gradle');
+            }
+          }
+
+          const capBuildOk = fs.existsSync(capBuildPath) &&
+            fs.readFileSync(capBuildPath, 'utf8').includes('capacitor-firebase-authentication');
+          if (!capBuildOk) {
+            errors.push('android/app/capacitor.build.gradle does not depend on capacitor-firebase-authentication');
+          }
+
+          const settingsOk = fs.existsSync(settingsPath) &&
+            fs.readFileSync(settingsPath, 'utf8').includes('capacitor-firebase-authentication');
+          if (!settingsOk) {
+            errors.push('android/capacitor.settings.gradle does not include capacitor-firebase-authentication');
+          }
+
+          fs.appendFileSync(
+            process.env.GITHUB_ENV,
+            `NATIVE_GOOGLE_PLUGIN_OK=${pluginRegistered && providersConfigured && googleDepEnabled && capBuildOk && settingsOk ? 'yes' : 'no'}\n` +
+            `NATIVE_GOOGLE_RGCFA=${googleDepEnabled ? 'true' : 'false'}\n`
+          );
+
+          if (errors.length > 0) {
+            console.error('Native Google Sign-In verification failed:\n- ' + errors.join('\n- '));
+            process.exit(1);
+          }
+          console.log('Verified native Google Sign-In plugin registration, google.com provider config, Gradle linkage, and rgcfaIncludeGoogle=true.');
+          EOF
 
       - name: Restore encrypted signing keystore cache (fallback persistence)
         id: ks_cache
@@ -503,7 +606,8 @@ jobs:
             echo "- **Package Name:** \`com.studysyncduo.app\`"
             echo "- **SHA-1 Fingerprint:** \`${SHA1:-unavailable}\`"
             echo "- **SHA-256 Fingerprint:** \`${SHA256:-unavailable}\`"
-            echo "- **google-services.json present:** \`${GOOGLE_SERVICES_PRESENT}\` (${GOOGLE_SERVICES_SOURCE:-not configured}, package match: \`${GOOGLE_SERVICES_MATCH:-unknown}\`)"
+            echo "- **google-services.json present:** \`${GOOGLE_SERVICES_PRESENT}\` (${GOOGLE_SERVICES_SOURCE:-not configured}, package match: \`${GOOGLE_SERVICES_MATCH:-unknown}\`, web OAuth client: \`${GOOGLE_SERVICES_WEB_CLIENT:-unknown}\`)"
+            echo "- **Native Google Sign-In Plugin:** \`${NATIVE_GOOGLE_PLUGIN_OK:-unknown}\` (\`rgcfaIncludeGoogle=${NATIVE_GOOGLE_RGCFA:-unknown}\`)"
             echo "- **APK Signing Status:** \`${SIGNING_STATUS}\`"
             if [ "$KEYSTORE_MODE" = "none" ]; then
               echo ""

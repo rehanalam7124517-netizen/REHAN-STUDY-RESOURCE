@@ -1,12 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Capacitor } from '@capacitor/core';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-const isNativeCapacitor =
-  typeof window !== 'undefined' &&
-  Boolean((window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+const isNativeCapacitor = typeof window !== 'undefined' && Capacitor.isNativePlatform();
 
 if (import.meta.env.PROD && !isNativeCapacitor) {
   registerSW({ immediate: true });

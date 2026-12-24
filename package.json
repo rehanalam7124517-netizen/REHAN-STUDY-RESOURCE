@@ -11,6 +11,8 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor-firebase/authentication": "7",
+    "@capacitor/core": "7",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/manrope": "^5.3.0",
     "@fontsource/outfit": "^5.3.0",

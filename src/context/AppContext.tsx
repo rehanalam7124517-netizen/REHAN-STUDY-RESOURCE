@@ -12,6 +12,8 @@ import {
   updateProfile,
   type User,
 } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { GoogleAuthProvider } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured, testConnection } from '../firebase';
 import {
@@ -312,10 +314,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       msg.includes('DEVELOPER_ERROR') ||
       code === '10' ||
       msg.includes('code 10') ||
-      msg.includes('NoCredentialException') ||
-      msg.includes('Cannot find a matching credential')
+      msg.includes('ApiException: 10')
     ) {
-      return 'Android Google Sign-In setup incomplete: add package "com.studysyncduo.app" + SHA-1 fingerprint from GitHub Actions summary in Firebase Console.';
+      return 'Android Google Sign-In setup incomplete: add package "com.studysyncduo.app" and your APK SHA-1/SHA-256 fingerprints in Firebase Console, then update GOOGLE_SERVICES_JSON.';
+    }
+    if (
+      msg.includes('Default FirebaseApp is not initialized') ||
+      msg.includes('default_web_client_id')
+    ) {
+      return 'Android Firebase config missing: add GOOGLE_SERVICES_JSON secret in GitHub and rebuild the APK.';
+    }
+    if (
+      msg.includes('NoCredentialException') ||
+      msg.includes('Cannot find a matching credential') ||
+      msg.includes('no credential')
+    ) {
+      return 'No Google account available on this device or SHA-1 fingerprint is not registered in Firebase Console.';
     }
     if (
       code === 'auth/operation-not-supported-in-this-environment' ||
@@ -327,28 +341,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return msg;
   };
 
-  type NativeFirebaseAuthPlugin = {
-    signInWithGoogle: (opts?: { skipNativeAuth?: boolean }) => Promise<{
-      credential?: { idToken?: string | null; accessToken?: string | null };
-    }>;
-    signOut?: () => Promise<void>;
+  const isUserCancelError = (err: unknown): boolean => {
+    const code = String((err as { code?: string | number })?.code ?? '');
+    const msg = err instanceof Error ? err.message : String(err || '');
+    const lower = msg.toLowerCase();
+    return (
+      code === '12501' ||
+      lower.includes('cancel') ||
+      lower.includes('12501') ||
+      lower.includes('dismiss')
+    );
   };
 
-  const getNativeCapacitorAuth = (): { isNative: boolean; plugin: NativeFirebaseAuthPlugin | null } => {
-    if (typeof window === 'undefined') return { isNative: false, plugin: null };
-    const cap = (
-      window as {
-        Capacitor?: {
-          isNativePlatform?: () => boolean;
-          Plugins?: { FirebaseAuthentication?: NativeFirebaseAuthPlugin };
-        };
-      }
-    ).Capacitor;
-    const isNative = Boolean(cap?.isNativePlatform?.());
-    return {
-      isNative,
-      plugin: cap?.Plugins?.FirebaseAuthentication || null,
-    };
+  const shouldFallbackToLegacyGoogleSignIn = (err: unknown): boolean => {
+    const msg = err instanceof Error ? err.message : String(err || '');
+    const lower = msg.toLowerCase();
+    return (
+      lower.includes('nocredentialexception') ||
+      lower.includes('getcredentialunsupportedexception') ||
+      lower.includes('getcredentialproviderconfigurationexception') ||
+      lower.includes('credential manager') ||
+      lower.includes('cannot find a matching credential') ||
+      lower.includes('no credentials available') ||
+      lower.includes('provider configuration')
+    );
   };
 
   const signInWithGoogle = useCallback(async (): Promise<boolean> => {
@@ -357,14 +373,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return false;
     }
 
-    const { isNative, plugin } = getNativeCapacitorAuth();
-    if (isNative) {
-      if (!plugin?.signInWithGoogle) {
-        toast('Update to the latest APK for native Continue with Google, or sign in with Email.', 'info');
+    if (Capacitor.isNativePlatform()) {
+      if (!Capacitor.isPluginAvailable('FirebaseAuthentication')) {
+        toast('Native Google Sign-In plugin is unavailable in this APK. Install the latest build or sign in with Email.', 'error');
         return false;
       }
       try {
-        const result = await plugin.signInWithGoogle({ skipNativeAuth: true });
+        let result;
+        try {
+          result = await FirebaseAuthentication.signInWithGoogle({
+            skipNativeAuth: true,
+          });
+        } catch (primaryErr) {
+          if (isUserCancelError(primaryErr)) {
+            return false;
+          }
+          if (!shouldFallbackToLegacyGoogleSignIn(primaryErr)) {
+            throw primaryErr;
+          }
+          result = await FirebaseAuthentication.signInWithGoogle({
+            skipNativeAuth: true,
+            useCredentialManager: false,
+          });
+        }
+
         const idToken = result?.credential?.idToken || undefined;
         const accessToken = result?.credential?.accessToken || undefined;
         if (!idToken && !accessToken) {
@@ -376,9 +408,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toast('Signed in with Google. Cloud sync active.', 'success');
         return true;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err || '');
-        const lower = msg.toLowerCase();
-        if (lower.includes('cancel') || lower.includes('12501') || lower.includes('dismiss')) {
+        if (isUserCancelError(err)) {
           return false;
         }
         toast(mapAuthError(err), 'error');
@@ -503,10 +533,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const signOutUser = useCallback(async () => {
     if (!auth) return;
-    const { isNative, plugin } = getNativeCapacitorAuth();
-    if (isNative && plugin?.signOut) {
+    if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('FirebaseAuthentication')) {
       try {
-        await plugin.signOut();
+        await FirebaseAuthentication.signOut();
       } catch {
         // Proceed with JS sign-out even if native sign-out fails
       }
