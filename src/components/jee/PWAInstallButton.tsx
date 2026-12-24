@@ -126,9 +126,9 @@ export const OfflinePill: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div className="fixed top-16 left-1/2 -translate-x-1/2 z-40 ss-glass-strong px-3.5 py-2 rounded-xl border border-[var(--tone-warning)]/30 shadow-lg inline-flex items-center gap-2 text-xs font-semibold text-[var(--tone-warning)]">
+    <div className="fixed bottom-[86px] left-1/2 -translate-x-1/2 lg:bottom-6 lg:left-[268px] lg:translate-x-0 z-40 bg-[var(--surface-card)] px-3.5 py-2 rounded-xl border border-[var(--tone-warning)]/35 shadow-[var(--shadow-elevated)] inline-flex items-center gap-2 text-xs font-semibold text-[var(--tone-warning)] whitespace-nowrap">
       <WifiOff size={14} />
-      <span>Offline Mode — Saved locally</span>
+      <span>Offline — Saved locally</span>
     </div>
   );
 };

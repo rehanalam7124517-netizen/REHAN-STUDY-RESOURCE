@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Sparkles, X } from 'lucide-react';
+import { ArrowUpCircle, Download, X } from 'lucide-react';
 import {
   checkForAppUpdate,
   dismissUpdateVersion,
@@ -38,10 +38,10 @@ export const AppUpdateBanner: React.FC = () => {
   const sizeLabel = formatFileSizeMb(update.sizeBytes);
 
   return (
-    <div className="ss-card mb-5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[var(--accent-primary)]/25 bg-[var(--accent-soft)]">
+    <div className="ss-card mb-4 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[var(--accent-primary)]/25">
       <div className="flex items-center gap-3 min-w-0">
-        <span className="w-9 h-9 rounded-xl bg-[var(--accent-primary)]/15 text-[var(--accent-text)] flex items-center justify-center shrink-0">
-          <Sparkles size={16} />
+        <span className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+          <ArrowUpCircle size={18} />
         </span>
         <div className="min-w-0">
           <div className="font-display text-sm font-semibold truncate">

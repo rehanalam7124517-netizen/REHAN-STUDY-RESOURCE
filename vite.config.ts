@@ -26,8 +26,8 @@ export default defineConfig(() => {
           short_name: 'StudySync',
           description:
             'Unified JEE 2028 Study Management Platform for lectures, PDFs, practice sets, notes, revision, backlog recovery, and analytics.',
-          theme_color: '#1D4ED8',
-          background_color: '#F4F6FA',
+          theme_color: '#1E50E2',
+          background_color: '#F5F7FB',
           display: 'standalone',
           orientation: 'portrait',
           start_url: './',

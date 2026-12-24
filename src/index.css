@@ -13,80 +13,82 @@
     --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
-    /* Cool alabaster light palette (60-30-10) */
-    --surface-canvas: #F4F6FA;
+    /* Daylight Sapphire Theme (60-30-10) — calm, crisp, eye-friendly for long study sessions */
+    --surface-canvas: #F5F7FB;
     --surface-sidebar: #FFFFFF;
     --surface-card: #FFFFFF;
-    --surface-subtle: #EDF1F7;
-    --surface-hover: #E6EBF3;
-    --surface-glass: rgba(244, 246, 250, 0.82);
-    --surface-glass-strong: rgba(255, 255, 255, 0.92);
+    --surface-subtle: #EEF2F8;
+    --surface-hover: #E4EAF4;
+    --surface-glass: rgba(245, 247, 251, 0.88);
+    --surface-glass-strong: rgba(255, 255, 255, 0.96);
 
     --border-hairline: rgba(15, 23, 42, 0.08);
     --border-strong: rgba(15, 23, 42, 0.14);
 
-    --text-primary: #0F172A;
+    --text-primary: #0A0F1C;
     --text-secondary: #334155;
     --text-muted: #64748B;
 
-    /* Academic Cobalt Accent (10% budget) */
-    --accent-primary: #1D4ED8;
-    --accent-hover: #1E40AF;
-    --accent-soft: rgba(29, 78, 216, 0.09);
-    --accent-text: #1D4ED8;
-    --accent-ring: rgba(29, 78, 216, 0.22);
+    /* Rich Royal Sapphire Accent (10% budget) */
+    --accent-primary: #1E50E2;
+    --accent-hover: #173FC0;
+    --accent-soft: rgba(30, 80, 226, 0.10);
+    --accent-text: #1E50E2;
+    --accent-ring: rgba(30, 80, 226, 0.24);
+    --accent-shadow: 0 4px 14px rgba(30, 80, 226, 0.28);
 
     /* Semantic state tones */
-    --tone-success: #15803D;
-    --tone-success-soft: rgba(22, 163, 74, 0.10);
+    --tone-success: #0F766E;
+    --tone-success-soft: rgba(15, 118, 110, 0.10);
     --tone-warning: #B45309;
     --tone-warning-soft: rgba(217, 119, 6, 0.11);
     --tone-danger: #DC2626;
     --tone-danger-soft: rgba(220, 38, 38, 0.10);
 
-    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.03);
-    --shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.05), 0 10px 24px rgba(15, 23, 42, 0.06);
-    --shadow-elevated: 0 16px 42px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05);
+    --shadow-card: 0 1px 2px rgba(10, 15, 28, 0.04), 0 4px 16px rgba(10, 15, 28, 0.025);
+    --shadow-card-hover: 0 4px 18px rgba(10, 15, 28, 0.07);
+    --shadow-elevated: 0 18px 44px rgba(10, 15, 28, 0.12), 0 4px 10px rgba(10, 15, 28, 0.05);
 
     font-family: var(--font-sans);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.011em;
     -webkit-tap-highlight-color: transparent;
     color-scheme: light;
   }
 
   .dark {
-    /* Deep obsidian-slate dark palette */
-    --surface-canvas: #0B0E14;
-    --surface-sidebar: #0F141D;
-    --surface-card: #131924;
-    --surface-subtle: #1B2332;
-    --surface-hover: #232D40;
-    --surface-glass: rgba(11, 14, 20, 0.80);
-    --surface-glass-strong: rgba(19, 25, 36, 0.92);
+    /* Midnight Sapphire Dark Theme — rich deep navy-obsidian, zero harsh glare */
+    --surface-canvas: #080C14;
+    --surface-sidebar: #0C121E;
+    --surface-card: #0F1623;
+    --surface-subtle: #182235;
+    --surface-hover: #212E47;
+    --surface-glass: rgba(8, 12, 20, 0.88);
+    --surface-glass-strong: rgba(15, 22, 35, 0.96);
 
     --border-hairline: rgba(148, 163, 184, 0.12);
     --border-strong: rgba(148, 163, 184, 0.22);
 
-    --text-primary: #F1F5F9;
+    --text-primary: #F3F6FB;
     --text-secondary: #CBD5E1;
-    --text-muted: #94A3B8;
+    --text-muted: #8FA2BE;
 
-    --accent-primary: #3B82F6;
-    --accent-hover: #60A5FA;
-    --accent-soft: rgba(59, 130, 246, 0.15);
-    --accent-text: #60A5FA;
-    --accent-ring: rgba(59, 130, 246, 0.30);
+    --accent-primary: #4F83FF;
+    --accent-hover: #6B97FF;
+    --accent-soft: rgba(79, 131, 255, 0.16);
+    --accent-text: #7BA3FF;
+    --accent-ring: rgba(79, 131, 255, 0.34);
+    --accent-shadow: 0 4px 16px rgba(79, 131, 255, 0.32);
 
-    --tone-success: #4ADE80;
-    --tone-success-soft: rgba(34, 197, 94, 0.14);
+    --tone-success: #2DD4BF;
+    --tone-success-soft: rgba(45, 212, 191, 0.14);
     --tone-warning: #FBBF24;
-    --tone-warning-soft: rgba(245, 158, 11, 0.15);
+    --tone-warning-soft: rgba(245, 158, 11, 0.14);
     --tone-danger: #F87171;
-    --tone-danger-soft: rgba(239, 68, 68, 0.15);
+    --tone-danger-soft: rgba(239, 68, 68, 0.14);
 
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 20px rgba(0, 0, 0, 0.20);
-    --shadow-card-hover: 0 2px 8px rgba(0, 0, 0, 0.35), 0 14px 28px rgba(0, 0, 0, 0.28);
-    --shadow-elevated: 0 20px 52px rgba(0, 0, 0, 0.58), 0 4px 14px rgba(0, 0, 0, 0.35);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 20px rgba(0, 0, 0, 0.18);
+    --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.36);
+    --shadow-elevated: 0 22px 54px rgba(0, 0, 0, 0.60), 0 4px 14px rgba(0, 0, 0, 0.36);
 
     color-scheme: dark;
   }
@@ -106,12 +108,12 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.024em;
     text-wrap: balance;
   }
 
   .dark h1, .dark h2, .dark h3 {
-    letter-spacing: -0.018em;
+    letter-spacing: -0.016em;
   }
 
   button, input, select, textarea {
@@ -140,47 +142,47 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Frosted surfaces */
+/* Crisp frosted bar surfaces */
 .ss-glass {
   background-color: var(--surface-glass);
-  backdrop-filter: saturate(170%) blur(20px);
-  -webkit-backdrop-filter: saturate(170%) blur(20px);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
 }
 
 .ss-glass-strong {
   background-color: var(--surface-glass-strong);
-  backdrop-filter: saturate(190%) blur(24px);
-  -webkit-backdrop-filter: saturate(190%) blur(24px);
+  backdrop-filter: saturate(170%) blur(20px);
+  -webkit-backdrop-filter: saturate(170%) blur(20px);
 }
 
-/* Mobile floating bottom dock */
+/* Mobile floating circular dock */
 .ss-ios-tabbar {
-  background-color: rgba(255, 255, 255, 0.86);
-  backdrop-filter: saturate(180%) blur(26px);
-  -webkit-backdrop-filter: saturate(180%) blur(26px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border: 1px solid rgba(15, 23, 42, 0.09);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 10px 28px rgba(15, 23, 42, 0.10),
-    0 2px 6px rgba(15, 23, 42, 0.04);
+    0 10px 28px rgba(10, 15, 28, 0.11),
+    0 2px 6px rgba(10, 15, 28, 0.05);
 }
 
 .dark .ss-ios-tabbar {
-  background-color: rgba(19, 25, 36, 0.86);
+  background-color: rgba(15, 22, 35, 0.94);
   border: 1px solid rgba(148, 163, 184, 0.16);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 36px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.30);
+    0 14px 36px rgba(0, 0, 0, 0.58),
+    0 2px 8px rgba(0, 0, 0, 0.34);
 }
 
-/* Single-elevation architectural surface card */
+/* Single-elevation crisp architectural card */
 .ss-card {
   background-color: var(--surface-card);
   border: 1px solid var(--border-hairline);
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: var(--shadow-card);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
 .ss-card-interactive:hover {
@@ -188,11 +190,11 @@
   box-shadow: var(--shadow-card-hover);
 }
 
-/* Subtle hairline inset section (no nested card-border noise) */
+/* Quiet borderless inset row */
 .ss-row {
   border-radius: 12px;
   background-color: var(--surface-subtle);
-  transition: background-color 0.16s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.15s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ss-row:hover {
@@ -203,7 +205,7 @@
 .ss-group {
   background-color: var(--surface-card);
   border: 1px solid var(--border-hairline);
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: var(--shadow-card);
   overflow: hidden;
 }
@@ -212,21 +214,21 @@
   border-top: 1px solid var(--border-hairline);
 }
 
-/* Crisp architectural input & select */
+/* Clean crisp input & select */
 .ss-input {
   background-color: var(--surface-subtle);
-  border: 1px solid var(--border-hairline);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
   color: var(--text-primary);
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-textarea.ss-input {
-  border-radius: 12px;
-}
-
 .ss-input::placeholder {
   color: var(--text-muted);
+}
+
+.ss-input:hover:not(:focus) {
+  border-color: var(--border-hairline);
 }
 
 .ss-input:focus {
@@ -236,48 +238,48 @@ textarea.ss-input {
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
-/* Segmented control track */
+/* Circular pill segmented control track */
 .ss-segment {
   background-color: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  border-radius: 9999px;
   padding: 4px;
 }
 
 .ss-segment-btn {
-  border-radius: 8px;
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  border-radius: 9999px;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ss-segment-btn-active {
-  background-color: var(--surface-card);
-  color: var(--text-primary);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(30, 80, 226, 0.25);
 }
 
 .dark .ss-segment-btn-active {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 2px 10px rgba(79, 131, 255, 0.30);
 }
 
-/* Primary action button */
+/* Primary action button — full circular pill, solid color fill */
 .ss-btn-primary {
   background-color: var(--accent-primary);
   color: #FFFFFF;
-  border-radius: 10px;
+  border-radius: 9999px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  box-shadow: 0 1px 2px rgba(29, 78, 216, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  transition: background-color 0.15s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
+  box-shadow: var(--accent-shadow);
+  transition: background-color 0.14s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease;
   white-space: nowrap;
 }
 
 .ss-btn-primary:hover:not(:disabled) {
   background-color: var(--accent-hover);
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  box-shadow: 0 6px 18px rgba(30, 80, 226, 0.34);
 }
 
 .ss-btn-primary:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .ss-btn-primary:disabled {
@@ -285,15 +287,15 @@ textarea.ss-input {
   cursor: not-allowed;
 }
 
-/* Secondary action button */
+/* Secondary action button — crisp circular pill */
 .ss-btn-secondary {
   background-color: var(--surface-card);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: 9999px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
 }
 
@@ -302,14 +304,14 @@ textarea.ss-input {
 }
 
 .ss-btn-secondary:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
-/* Ghost icon button */
+/* Circular icon button */
 .ss-icon-btn {
-  border-radius: 10px;
+  border-radius: 9999px;
   color: var(--text-secondary);
-  transition: background-color 0.15s ease, color 0.15s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ss-icon-btn:hover {
@@ -321,19 +323,19 @@ textarea.ss-input {
   transform: scale(0.94);
 }
 
-/* Dashboard Hero Subtle Atmosphere */
+/* Crisp Architectural Hero Surface with ultra-subtle sapphire tint */
 .ss-hero-surface {
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(29, 78, 216, 0.08) 0%, rgba(29, 78, 216, 0) 58%),
+    radial-gradient(110% 100% at 100% 0%, rgba(30, 80, 226, 0.06) 0%, rgba(30, 80, 226, 0) 56%),
     var(--surface-card);
   border: 1px solid var(--border-hairline);
-  border-radius: 20px;
+  border-radius: 22px;
   box-shadow: var(--shadow-card);
 }
 
 .dark .ss-hero-surface {
   background:
-    radial-gradient(120% 95% at 100% 0%, rgba(59, 130, 246, 0.16) 0%, rgba(59, 130, 246, 0) 56%),
+    radial-gradient(110% 100% at 100% 0%, rgba(79, 131, 255, 0.14) 0%, rgba(79, 131, 255, 0) 56%),
     var(--surface-card);
 }
 
@@ -346,18 +348,18 @@ textarea.ss-input {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.28);
+  background: rgba(100, 116, 139, 0.25);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.50);
+  background: rgba(100, 116, 139, 0.45);
 }
 
 /* Smooth page enter */
 @keyframes ssFadeUp {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -366,7 +368,7 @@ textarea.ss-input {
 }
 
 .ss-page-enter {
-  animation: ssFadeUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ssFadeUp 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,7 +7,7 @@
   },
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#F5F5F7"
+    "backgroundColor": "#F5F7FB"
   },
   "plugins": {
     "FirebaseAuthentication": {

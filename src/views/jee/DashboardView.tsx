@@ -121,11 +121,11 @@ export const DashboardView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 lg:space-y-7">
+    <div className="space-y-5 lg:space-y-6">
       {/* Focused Hero Card */}
-      <section className="ss-hero-surface p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div className="space-y-3 max-w-2xl">
-          <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs font-medium text-[var(--text-muted)] tabular-nums">
+      <section className="ss-hero-surface p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-2.5 max-w-2xl">
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs font-medium text-[var(--text-muted)] tabular-nums">
             <span className={isBacklog ? 'text-[var(--tone-warning)] font-semibold' : 'text-[var(--tone-success)] font-semibold'}>
               {isBacklog ? 'Backlog Recovery' : 'On Track'}
             </span>
@@ -136,23 +136,23 @@ export const DashboardView: React.FC = () => {
             {isBacklog && (
               <>
                 <span aria-hidden="true">·</span>
-                <span>~{modeSummary.estimatedBacklogHours} hrs remaining</span>
+                <span>~{modeSummary.estimatedBacklogHours} hrs left</span>
               </>
             )}
           </div>
 
-          <h2 className="font-display text-[26px] sm:text-[32px] font-bold tracking-tight leading-[1.15] text-[var(--text-primary)]">
+          <h2 className="font-display text-[24px] sm:text-[30px] font-bold tracking-tight leading-[1.18] text-[var(--text-primary)]">
             {isBacklog
               ? `${modeSummary.pendingLectures} lectures and ${modeSummary.pendingPracticeSets} practice sets left.`
               : hasAnyItems
-                ? 'Backlog zero achieved. Keep the rhythm.'
+                ? 'All caught up. Keep the momentum.'
                 : 'Your JEE 2028 study desk is ready.'}
           </h2>
 
-          <p className="text-[14px] text-[var(--text-secondary)] leading-[1.6] max-w-xl">
+          <p className="text-[13.5px] sm:text-[14px] text-[var(--text-secondary)] leading-[1.55] max-w-xl">
             {isBacklog
-              ? 'New lectures append cleanly to each subject queue without interrupting your existing recovery order.'
-              : 'Stay ahead with focused lectures, daily practice sets, clean notes, and steady revision cycles.'}
+              ? 'New lectures append cleanly to each subject queue without interrupting your recovery order.'
+              : 'Track lectures, practice sets, notes, and revision cycles from one clean workspace.'}
           </p>
 
           {hasAnyItems && (
@@ -160,10 +160,10 @@ export const DashboardView: React.FC = () => {
               <div className="flex items-center justify-between text-xs text-[var(--text-muted)] tabular-nums">
                 <span>Overall syllabus progress</span>
                 <span className="font-semibold text-[var(--text-primary)]">
-                  {overallCompletionPct}% ({completedItems}/{totalItems})
+                  {overallCompletionPct}% · {completedItems}/{totalItems}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+              <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
                 <div
                   className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300"
                   style={{ width: `${overallCompletionPct}%` }}
@@ -173,20 +173,20 @@ export const DashboardView: React.FC = () => {
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => openAddLectureWizard()}
-            className="ss-btn-primary h-10 px-5 text-[13px] inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-primary h-10 px-4 sm:px-5 text-[13px] inline-flex items-center justify-center gap-1.5"
           >
             <Plus size={16} strokeWidth={2.2} /> Add Lecture
           </button>
           <button
             type="button"
             onClick={() => navigate('schedule')}
-            className="ss-btn-secondary h-10 px-5 text-[13px] inline-flex items-center justify-center gap-1.5"
+            className="ss-btn-secondary h-10 px-4 sm:px-5 text-[13px] inline-flex items-center justify-center gap-1.5"
           >
-            <CalendarClock size={15} /> Smart Schedule
+            <CalendarClock size={15} /> Schedule
           </button>
         </div>
       </section>
@@ -197,13 +197,13 @@ export const DashboardView: React.FC = () => {
           {
             label: 'Pending Lectures',
             value: String(modeSummary.pendingLectures),
-            sub: `${modeSummary.completedLectures} of ${modeSummary.totalLectures} completed`,
+            sub: `${modeSummary.completedLectures}/${modeSummary.totalLectures} completed`,
             icon: Video,
           },
           {
             label: 'Practice Sets',
             value: String(modeSummary.pendingPracticeSets),
-            sub: `${modeSummary.completedPracticeSets} of ${modeSummary.totalPracticeSets} solved`,
+            sub: `${modeSummary.completedPracticeSets}/${modeSummary.totalPracticeSets} solved`,
             icon: ClipboardList,
           },
           {
@@ -221,16 +221,16 @@ export const DashboardView: React.FC = () => {
         ].map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <div key={kpi.label} className="ss-card p-4 sm:p-5 flex flex-col gap-3">
+            <div key={kpi.label} className="ss-card p-4 sm:p-5 flex flex-col justify-between gap-2.5">
               <div className="flex items-center justify-between gap-2 text-[var(--text-muted)]">
-                <span className="text-xs font-medium">{kpi.label}</span>
-                <Icon size={15} strokeWidth={1.8} className="shrink-0 opacity-80" />
+                <span className="text-[12px] font-medium truncate">{kpi.label}</span>
+                <Icon size={15} strokeWidth={1.75} className="shrink-0 opacity-70" />
               </div>
               <div>
                 <div className="font-display text-[28px] sm:text-[32px] font-bold leading-none tracking-tight tabular-nums text-[var(--text-primary)]">
                   {kpi.value}
                 </div>
-                <div className="text-xs text-[var(--text-muted)] tabular-nums mt-1.5">
+                <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums mt-1.5 truncate">
                   {kpi.sub}
                 </div>
               </div>
@@ -239,24 +239,28 @@ export const DashboardView: React.FC = () => {
         })}
       </section>
 
-      {/* Empty Workspace Clean Prompt */}
+      {/* Compact First-Queue Prompt */}
       {!hasAnyItems && (
-        <section className="ss-card p-8 text-center flex flex-col items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center">
-            <Video size={20} />
-          </div>
-          <div className="space-y-1 max-w-md">
-            <h3 className="font-display text-base font-semibold">Start your first queue</h3>
-            <p className="text-[13px] text-[var(--text-muted)] leading-relaxed">
-              Add a lecture with a YouTube link, direct video URL, or offline file, and StudySync will organize its subject queue and practice set automatically.
-            </p>
+        <section className="ss-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+              <Video size={19} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-display text-[15px] font-semibold text-[var(--text-primary)]">
+                Start your first lecture queue
+              </h3>
+              <p className="text-[12.5px] text-[var(--text-muted)] leading-snug mt-0.5">
+                Paste a YouTube link, video URL, or upload a file to auto-build your subject queue.
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => openAddLectureWizard()}
-            className="ss-btn-primary h-10 px-5 text-[13px] inline-flex items-center gap-1.5 mt-1"
+            className="ss-btn-primary h-9 px-4 text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
           >
-            <Plus size={15} /> Add First Lecture
+            <Plus size={14} strokeWidth={2.2} /> Add First Lecture
           </button>
         </section>
       )}
@@ -264,23 +268,25 @@ export const DashboardView: React.FC = () => {
       {/* Subject-wise Progress Grid */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-[15px] font-semibold tracking-tight">Subjects</h3>
+          <h3 className="font-display text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
+            Subjects
+          </h3>
           <button
             type="button"
             onClick={() => navigate('analytics')}
             className="text-xs font-semibold text-[var(--accent-text)] inline-flex items-center gap-1 hover:underline"
           >
-            View Analytics <ArrowRight size={13} />
+            Analytics <ArrowRight size={13} />
           </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {subjectMetrics.map((m) => (
-            <div key={m.subject.id} className="ss-card ss-card-interactive p-4 space-y-3.5">
+            <div key={m.subject.id} className="ss-card ss-card-interactive p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: m.subject.color }}
                   />
                   <span className="text-[13px] font-semibold truncate text-[var(--text-primary)]">
@@ -296,7 +302,7 @@ export const DashboardView: React.FC = () => {
                 </span>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 <div>
                   <div className="flex justify-between text-[11.5px] text-[var(--text-muted)] mb-1 tabular-nums">
                     <span>Lectures</span>
@@ -304,7 +310,7 @@ export const DashboardView: React.FC = () => {
                       {m.pendingLectures} left · {m.lectureProgressPct}%
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                  <div className="h-1 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-300"
                       style={{ width: `${m.lectureProgressPct}%`, backgroundColor: m.subject.color }}
@@ -318,9 +324,9 @@ export const DashboardView: React.FC = () => {
                       {m.pendingPracticeSets} left · {m.practiceProgressPct}%
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                  <div className="h-1 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
                     <div
-                      className="h-full rounded-full opacity-70 transition-all duration-300"
+                      className="h-full rounded-full opacity-65 transition-all duration-300"
                       style={{ width: `${m.practiceProgressPct}%`, backgroundColor: m.subject.color }}
                     />
                   </div>

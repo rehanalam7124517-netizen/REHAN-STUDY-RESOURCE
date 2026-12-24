@@ -162,10 +162,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toast = useCallback((message: string, type: ToastItem['type'] = 'info') => {
     const id = `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+    setToasts((prev) => {
+      const deduped = prev.filter((item) => item.message !== message);
+      return [...deduped.slice(-1), { id, message, type }];
+    });
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3800);
+    }, 3600);
   }, []);
 
   const dismissToast = useCallback((id: string) => {
@@ -193,7 +196,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const meta = document.getElementById('ss-theme-color');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#0B0E14' : '#F4F6FA');
+      meta.setAttribute('content', theme === 'dark' ? '#080C14' : '#F5F7FB');
     }
     localStorage.setItem('studysync_theme', theme);
   }, [theme]);

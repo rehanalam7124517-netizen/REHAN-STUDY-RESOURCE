@@ -134,18 +134,18 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             key={item.id}
             type="button"
             onClick={() => navigate(item.id)}
-            className={`w-full h-9 px-3 rounded-lg flex items-center gap-2.5 text-[13px] transition-colors whitespace-nowrap ${
+            className={`w-full h-9 px-3.5 rounded-full flex items-center gap-2.5 text-[13px] transition-all whitespace-nowrap ${
               active
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
+                ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-[var(--accent-shadow)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] font-medium'
             }`}
           >
-            <Icon size={16} strokeWidth={active ? 2.1 : 1.75} className="shrink-0" />
+            <Icon size={16} strokeWidth={active ? 2.15 : 1.75} className="shrink-0" />
             <span className="flex-1 text-left truncate">{item.label}</span>
             {count > 0 && (
               <span
                 className={`text-[11px] tabular-nums ${
-                  active ? 'text-[var(--accent-text)] font-semibold' : 'text-[var(--text-muted)]'
+                  active ? 'text-white/90 font-semibold' : 'text-[var(--text-muted)]'
                 }`}
               >
                 {count > 99 ? '99+' : count}
@@ -167,7 +167,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <img
             src="./apple-touch-icon.png"
             alt="StudySync Duo"
-            className="w-7 h-7 rounded-lg border border-[var(--border-hairline)] shrink-0"
+            className="w-7 h-7 rounded-lg shrink-0"
           />
           <button
             type="button"
@@ -196,7 +196,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <button
             type="button"
             onClick={toggleTheme}
-            className="w-full h-9 px-3 rounded-lg flex items-center justify-between text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] transition-colors"
+            className="w-full h-9 px-3.5 rounded-full flex items-center justify-between text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] transition-colors"
           >
             <span className="inline-flex items-center gap-2.5">
               {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
@@ -267,7 +267,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <img
                 src="./apple-touch-icon.png"
                 alt="StudySync"
-                className="lg:hidden w-6 h-6 rounded-md border border-[var(--border-hairline)] shrink-0"
+                className="lg:hidden w-6 h-6 rounded-md shrink-0"
               />
               <div className="flex items-baseline gap-2 min-w-0">
                 <h1 className="font-display text-[17px] lg:text-[18px] font-semibold tracking-tight truncate text-[var(--text-primary)]">
@@ -312,7 +312,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         {/* Main Content Viewport */}
         <main
-          className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-7 pb-28 lg:pb-12 min-w-0 ss-page-enter"
+          className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 lg:pb-12 min-w-0 ss-page-enter"
           key={activeSection}
         >
           <AppUpdateBanner />
@@ -320,11 +320,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </main>
       </div>
 
-      {/* Mobile Floating Bottom Navigation Dock */}
-      <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-30 px-3 sm:px-6 safe-bottom">
+      {/* Mobile Floating Bottom Navigation Dock with subtle fade floor */}
+      <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-30 px-3 sm:px-6 pt-5 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/85 to-transparent safe-bottom">
         <nav
           aria-label="Main navigation"
-          className="pointer-events-auto max-w-lg mx-auto w-full h-[58px] mb-3 rounded-2xl ss-ios-tabbar p-1.5"
+          className="pointer-events-auto max-w-lg mx-auto w-full h-[60px] mb-3 rounded-full ss-ios-tabbar p-1.5"
         >
           <div className="w-full h-full grid grid-cols-5 items-center gap-1">
             {PRIMARY_TABS.map((id) => {
@@ -338,16 +338,22 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   key={id}
                   type="button"
                   onClick={() => navigate(id)}
-                  className={`relative h-full rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] tracking-tight transition-all duration-150 active:scale-95 whitespace-nowrap ${
+                  className={`relative h-full rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] tracking-tight transition-all duration-150 active:scale-95 whitespace-nowrap ${
                     active
-                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium'
+                      ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-[var(--accent-shadow)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] font-medium'
                   }`}
                 >
                   <div className="relative flex items-center justify-center">
-                    <Icon size={18} strokeWidth={active ? 2.15 : 1.75} />
+                    <Icon size={18} strokeWidth={active ? 2.2 : 1.75} />
                     {badge > 0 && (
-                      <span className="absolute -top-1 -right-2.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[var(--tone-danger)] text-white text-[8.5px] font-bold flex items-center justify-center tabular-nums leading-none">
+                      <span
+                        className={`absolute -top-1 -right-2.5 min-w-[14px] h-[14px] px-0.5 rounded-full text-[8.5px] font-bold flex items-center justify-center tabular-nums leading-none ${
+                          active
+                            ? 'bg-white text-[var(--tone-danger)]'
+                            : 'bg-[var(--tone-danger)] text-white'
+                        }`}
+                      >
                         {badge > 99 ? '99+' : badge}
                       </span>
                     )}

@@ -73,23 +73,27 @@ export const ToastContainer: React.FC = () => {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed top-16 left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:top-auto md:bottom-6 md:right-6 z-[60] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm pointer-events-none">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-[86px] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:bottom-6 lg:right-6 z-[60] flex flex-col gap-2 w-[calc(100%-1.5rem)] max-w-sm pointer-events-none safe-bottom"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto ss-glass-strong rounded-xl px-4 py-3 flex items-center gap-2.5 shadow-xl border border-[var(--border-hairline)]"
+          className="pointer-events-auto bg-[var(--surface-card)] rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 border border-[var(--border-strong)] shadow-[var(--shadow-elevated)]"
         >
-          {t.type === 'success' && <CheckCircle2 size={17} className="text-[var(--tone-success)] shrink-0" />}
-          {t.type === 'error' && <AlertCircle size={17} className="text-[var(--tone-danger)] shrink-0" />}
-          {t.type === 'info' && <Info size={17} className="text-[var(--accent-text)] shrink-0" />}
-          <span className="text-xs font-semibold text-[var(--text-primary)] flex-1 leading-snug">
+          {t.type === 'success' && <CheckCircle2 size={16} className="text-[var(--tone-success)] shrink-0" />}
+          {t.type === 'error' && <AlertCircle size={16} className="text-[var(--tone-danger)] shrink-0" />}
+          {t.type === 'info' && <Info size={16} className="text-[var(--accent-text)] shrink-0" />}
+          <span className="text-[12.5px] font-medium text-[var(--text-primary)] flex-1 leading-snug">
             {t.message}
           </span>
           <button
             type="button"
             onClick={() => dismissToast(t.id)}
             aria-label="Dismiss"
-            className="ss-icon-btn w-6 h-6 flex items-center justify-center shrink-0"
+            className="ss-icon-btn w-7 h-7 flex items-center justify-center shrink-0"
           >
             <X size={13} />
           </button>
