@@ -136,7 +136,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             onClick={() => navigate(item.id)}
             className={`w-full h-9 px-3.5 rounded-full flex items-center gap-2.5 text-[13px] transition-all whitespace-nowrap ${
               active
-                ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-[var(--accent-shadow)]'
+                ? 'ss-active-pill font-semibold'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] font-medium'
             }`}
           >
@@ -340,7 +340,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   onClick={() => navigate(id)}
                   className={`relative h-full rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] tracking-tight transition-all duration-150 active:scale-95 whitespace-nowrap ${
                     active
-                      ? 'bg-[var(--accent-primary)] text-white font-semibold shadow-[var(--accent-shadow)]'
+                      ? 'ss-active-pill font-semibold'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] font-medium'
                   }`}
                 >

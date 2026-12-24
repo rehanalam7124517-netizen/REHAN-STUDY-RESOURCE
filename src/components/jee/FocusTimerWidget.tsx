@@ -1,0 +1,203 @@
+import React, { useEffect, useState } from 'react';
+import { Pause, Play, RefreshCw, RotateCcw, Quote } from 'lucide-react';
+import confetti from 'canvas-confetti';
+
+const STUDY_QUOTES = [
+  { text: 'Small daily improvements over time lead to extraordinary results.', author: 'Daily Focus' },
+  { text: 'Master the concept once, revise it sharply, and trust your preparation.', author: 'JEE Rhythm' },
+  { text: 'Consistency beats intensity every single week of the year.', author: 'Study Habit' },
+  { text: 'Solve every difficult problem patiently—that is where rank jumps happen.', author: 'Problem Solving' },
+  { text: 'One focused hour beats four distracted hours.', author: 'Deep Work' },
+  { text: 'Clear your queue today so tomorrow feels effortless.', author: 'Backlog Rule' },
+  { text: 'Errors in practice tests are free lessons before exam day.', author: 'Mock Mindset' },
+];
+
+const PRESETS = [
+  { label: '25m', minutes: 25, color: '#2563EB' },
+  { label: '50m', minutes: 50, color: '#7C3AED' },
+  { label: '5m', minutes: 5, color: '#0D9488' },
+];
+
+export const FocusTimerWidget: React.FC = () => {
+  const [presetIdx, setPresetIdx] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(PRESETS[0].minutes * 60);
+  const [running, setRunning] = useState(false);
+  const [quoteIdx, setQuoteIdx] = useState(() => new Date().getDate() % STUDY_QUOTES.length);
+
+  const preset = PRESETS[presetIdx];
+  const totalSeconds = preset.minutes * 60;
+  const progress = Math.max(0, Math.min(1, 1 - secondsLeft / totalSeconds));
+
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setRunning(false);
+          try {
+            void confetti({
+              particleCount: 55,
+              spread: 65,
+              origin: { y: 0.7 },
+              colors: ['#2563EB', '#4F46E5', '#0D9488', '#F59E0B', '#EC4899'],
+            });
+          } catch {
+            // ignore if confetti cannot render
+          }
+          return totalSeconds;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [running, totalSeconds]);
+
+  const selectPreset = (idx: number) => {
+    setRunning(false);
+    setPresetIdx(idx);
+    setSecondsLeft(PRESETS[idx].minutes * 60);
+  };
+
+  const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+  const secs = String(secondsLeft % 60).padStart(2, '0');
+
+  const size = 84;
+  const stroke = 6;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - progress);
+
+  const quote = STUDY_QUOTES[quoteIdx];
+
+  return (
+    <section className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
+      {/* Working Focus Timer */}
+      <div
+        className="ss-card p-4 sm:p-5 flex items-center justify-between gap-4 lg:col-span-2 relative overflow-hidden"
+        style={{
+          background:
+            'linear-gradient(135deg, color-mix(in srgb, var(--accent-primary) 7%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-violet) 7%, var(--surface-card)) 52%, color-mix(in srgb, var(--hue-teal) 8%, var(--surface-card)) 100%)',
+        }}
+      >
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="relative shrink-0" style={{ width: size, height: size }}>
+            <svg width={size} height={size} className="-rotate-90">
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke="var(--surface-hover)"
+                strokeWidth={stroke}
+              />
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke={preset.color}
+                strokeWidth={stroke}
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={offset}
+                style={{ transition: 'stroke-dashoffset 0.35s ease, stroke 0.25s ease' }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="font-display text-[17px] font-bold tabular-nums leading-none text-[var(--text-primary)]">
+                {mins}:{secs}
+              </span>
+              <span className="text-[10px] font-medium text-[var(--text-muted)] mt-0.5">
+                {presetIdx === 2 ? 'Break' : 'Focus'}
+              </span>
+            </div>
+          </div>
+
+          <div className="min-w-0 space-y-2">
+            <div>
+              <h3 className="font-display text-[15px] font-semibold text-[var(--text-primary)]">
+                Deep Focus Timer
+              </h3>
+              <p className="text-[12px] text-[var(--text-muted)] truncate">
+                Stay locked in with short, distraction-free sprints.
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {PRESETS.map((p, idx) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => selectPreset(idx)}
+                  className={`h-7 px-3 rounded-full text-[11.5px] font-semibold transition ${
+                    presetIdx === idx
+                      ? 'text-white shadow-sm'
+                      : 'bg-[var(--surface-card)] text-[var(--text-secondary)] border border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)]'
+                  }`}
+                  style={presetIdx === idx ? { backgroundColor: p.color } : undefined}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setRunning((r) => !r)}
+            aria-label={running ? 'Pause focus timer' : 'Start focus timer'}
+            className="ss-btn-primary h-10 px-4 text-xs inline-flex items-center gap-1.5"
+          >
+            {running ? <Pause size={14} /> : <Play size={14} />}
+            <span className="hidden sm:inline">{running ? 'Pause' : 'Start'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRunning(false);
+              setSecondsLeft(totalSeconds);
+            }}
+            aria-label="Reset focus timer"
+            className="ss-btn-secondary w-10 h-10 flex items-center justify-center shrink-0"
+          >
+            <RotateCcw size={14} />
+          </button>
+        </div>
+      </div>
+
+      {/* Daily Inspiration Quote Card */}
+      <div
+        className="ss-card p-4 sm:p-5 flex flex-col justify-between gap-3 relative overflow-hidden"
+        style={{
+          background:
+            'linear-gradient(145deg, color-mix(in srgb, var(--hue-amber) 11%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-rose) 9%, var(--surface-card)) 100%)',
+          borderColor: 'var(--hue-amber-border)',
+        }}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <span
+            className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'rgba(217, 119, 6, 0.16)', color: 'var(--hue-amber)' }}
+          >
+            <Quote size={13} />
+          </span>
+          <button
+            type="button"
+            onClick={() => setQuoteIdx((i) => (i + 1) % STUDY_QUOTES.length)}
+            aria-label="Next quote"
+            className="ss-icon-btn w-7 h-7 flex items-center justify-center shrink-0"
+          >
+            <RefreshCw size={13} />
+          </button>
+        </div>
+        <p className="text-[13px] font-medium leading-snug text-[var(--text-primary)]">
+          &ldquo;{quote.text}&rdquo;
+        </p>
+        <div className="text-[11px] font-semibold text-[var(--hue-amber)]">
+          {quote.author}
+        </div>
+      </div>
+    </section>
+  );
+};
