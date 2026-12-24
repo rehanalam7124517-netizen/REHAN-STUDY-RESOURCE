@@ -14,8 +14,8 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  Menu,
   Moon,
-  MoreHorizontal,
   Plus,
   RefreshCw,
   RotateCw,
@@ -262,7 +262,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   isMoreActive ? 'text-[var(--accent-text)] bg-[var(--accent-soft)]' : ''
                 }`}
               >
-                <MoreHorizontal size={19} strokeWidth={2} />
+                <Menu size={19} strokeWidth={2} />
               </button>
               <img
                 src="./apple-touch-icon.png"

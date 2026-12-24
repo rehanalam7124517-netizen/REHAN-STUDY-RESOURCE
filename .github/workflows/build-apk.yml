@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: android-apk
@@ -110,27 +111,34 @@ jobs:
 
           let resolvedJson = null;
           let sourceLabel = 'none';
+          let parsedObj = null;
 
           if (rawSecret) {
-            if (tryParseGoogleServices(rawSecret)) {
+            const rawParsed = tryParseGoogleServices(rawSecret);
+            if (rawParsed) {
               resolvedJson = rawSecret;
+              parsedObj = rawParsed;
               sourceLabel = 'GOOGLE_SERVICES_JSON (raw JSON)';
             } else {
               const cleaned = rawSecret.replace(/\s+/g, '');
               const decoded = Buffer.from(cleaned, 'base64').toString('utf8').trim();
-              if (tryParseGoogleServices(decoded)) {
+              const decParsed = tryParseGoogleServices(decoded);
+              if (decParsed) {
                 resolvedJson = decoded;
+                parsedObj = decParsed;
                 sourceLabel = 'GOOGLE_SERVICES_JSON (base64 decoded)';
               } else {
-                console.error('ERROR: GOOGLE_SERVICES_JSON secret is set but could not be parsed as valid google-services.json (raw JSON or base64).');
+                console.error('ERROR: GOOGLE_SERVICES_JSON secret is set but is not valid google-services.json (raw JSON or base64).');
                 process.exit(1);
               }
             }
           } else if (b64Secret) {
             const cleaned = b64Secret.replace(/\s+/g, '');
             const decoded = Buffer.from(cleaned, 'base64').toString('utf8').trim();
-            if (tryParseGoogleServices(decoded)) {
+            const decParsed = tryParseGoogleServices(decoded);
+            if (decParsed) {
               resolvedJson = decoded;
+              parsedObj = decParsed;
               sourceLabel = 'GOOGLE_SERVICES_JSON_B64 (base64 decoded)';
             } else {
               console.error('ERROR: GOOGLE_SERVICES_JSON_B64 secret is set but could not be decoded as valid google-services.json.');
@@ -138,10 +146,21 @@ jobs:
             }
           }
 
-          if (resolvedJson) {
+          if (resolvedJson && parsedObj) {
             fs.writeFileSync(targetPath, resolvedJson + '\n', { mode: 0o600 });
-            console.log('Placed valid android/app/google-services.json from ' + sourceLabel + '.');
+            const hasMatchingPkg = parsedObj.client.some(
+              (c) => c?.client_info?.android_client_info?.package_name === 'com.studysyncduo.app'
+            );
+            fs.appendFileSync(
+              process.env.GITHUB_ENV,
+              `GOOGLE_SERVICES_MATCH=${hasMatchingPkg ? 'yes' : 'mismatch'}\nGOOGLE_SERVICES_SOURCE=${sourceLabel}\n`
+            );
+            console.log('Placed valid android/app/google-services.json from ' + sourceLabel + '. Package match: ' + (hasMatchingPkg ? 'yes' : 'no'));
           } else {
+            fs.appendFileSync(
+              process.env.GITHUB_ENV,
+              'GOOGLE_SERVICES_MATCH=fallback\nGOOGLE_SERVICES_SOURCE=not configured\n'
+            );
             console.log('No GOOGLE_SERVICES_JSON secret configured; falling back to default_web_client_id from firebase-applet-config.json.');
             if (fs.existsSync('firebase-applet-config.json')) {
               const cfg = JSON.parse(fs.readFileSync('firebase-applet-config.json', 'utf8'));
@@ -239,87 +258,164 @@ jobs:
       - name: Sync web bundle to Android
         run: npx cap sync android
 
+      - name: Restore encrypted signing keystore cache (fallback persistence)
+        id: ks_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: keystore-store/release.keystore.enc
+          key: studysync-release-keystore-enc-v1
+
+      - name: Check for existing encrypted keystore artifact
+        id: ks_artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +x
+          mkdir -p keystore-store
+          ARTIFACT_ID="$(node --input-type=module << 'EOF'
+          import { execFileSync } from 'node:child_process';
+          try {
+            const raw = execFileSync(
+              'gh',
+              ['api', `repos/${process.env.REPO}/actions/artifacts?name=studysync-release-keystore-encrypted&per_page=30`],
+              { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+            );
+            const data = JSON.parse(raw);
+            const valid = (data.artifacts || [])
+              .filter((a) => !a.expired && a.name === 'studysync-release-keystore-encrypted')
+              .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+            if (valid[0]?.id) {
+              process.stdout.write(String(valid[0].id));
+            }
+          } catch {
+            // No artifact accessible yet
+          }
+          EOF
+          )"
+          if [ -n "$ARTIFACT_ID" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Found existing encrypted signing keystore artifact (never replacing)."
+            if [ ! -f "keystore-store/release.keystore.enc" ]; then
+              if gh api "repos/${REPO}/actions/artifacts/${ARTIFACT_ID}/zip" > "$RUNNER_TEMP/keystore-artifact.zip"; then
+                unzip -o -q "$RUNNER_TEMP/keystore-artifact.zip" -d keystore-store/
+                rm -f "$RUNNER_TEMP/keystore-artifact.zip"
+                if [ -f "keystore-store/release.keystore.enc" ]; then
+                  echo "restored_from_artifact=true" >> "$GITHUB_OUTPUT"
+                  echo "Restored encrypted keystore from GitHub Actions artifact."
+                else
+                  echo "ERROR: Existing keystore artifact did not contain release.keystore.enc."
+                  exit 1
+                fi
+              else
+                echo "ERROR: Failed to download existing encrypted keystore artifact."
+                exit 1
+              fi
+            else
+              echo "restored_from_artifact=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "restored_from_artifact=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Configure permanent release signing & build Android APK
+        id: sign
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          HAS_ARTIFACT_KEYSTORE: ${{ steps.ks_artifact.outputs.exists }}
+          HAS_CACHE_KEYSTORE: ${{ steps.ks_cache.outputs.cache-hit }}
         run: |
           set +x
           chmod +x android/gradlew
-          KEYSTORE_FILE="android/app/release.keystore"
+          mkdir -p keystore-store
+          KEYSTORE_FILE="$RUNNER_TEMP/studysync-release.keystore"
+          ENC_FILE="keystore-store/release.keystore.enc"
           USE_RELEASE_SIGNING="false"
-          SIGNING_STATUS="Debug signed (fallback)"
           SIGNED_RELEASE="false"
+          NEEDS_BACKUP_UPLOAD="false"
+          GENERATED_NEW="false"
+          KEYSTORE_MODE="none"
+          SIGNING_STATUS="Debug signed (add ANDROID_KEYSTORE_PASSWORD secret to enable permanent release signing)"
 
-          # Case 1: Permanent signing keystore supplied via GitHub Secrets
+          # Priority 1: Permanent signing keystore explicitly provided via GitHub Secrets
           if [ -n "$KEYSTORE_B64" ]; then
             if [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ]; then
               echo "ERROR: ANDROID_KEYSTORE_BASE64 is set, but ANDROID_KEYSTORE_PASSWORD or ANDROID_KEY_ALIAS is missing."
               exit 1
             fi
-            KEY_PASS_VAL="${KEY_PASS:-$KEYSTORE_PASS}"
-            if [ ! -f "$KEYSTORE_FILE" ]; then
-              printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE"
-              chmod 600 "$KEYSTORE_FILE"
-              echo "Decoded permanent signing keystore from ANDROID_KEYSTORE_BASE64."
-            else
-              echo "Existing keystore found at $KEYSTORE_FILE — keeping it without replacing."
-            fi
-            # Validate keystore opens cleanly without exposing secrets
+            export KEY_PASS_VAL="${KEY_PASS:-$KEYSTORE_PASS}"
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE"
+            chmod 600 "$KEYSTORE_FILE"
             if ! keytool -list -keystore "$KEYSTORE_FILE" -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASS >/dev/null 2>&1; then
-              echo "ERROR: Failed to verify release keystore with the provided alias/password secrets."
+              echo "ERROR: Could not open ANDROID_KEYSTORE_BASE64 keystore with the provided alias/password secrets."
               exit 1
             fi
             USE_RELEASE_SIGNING="true"
             SIGNED_RELEASE="true"
-            SIGNING_STATUS="Signed release (permanent GitHub Secret keystore)"
+            KEYSTORE_MODE="secret"
+            SIGNING_STATUS="Signed release (permanent ANDROID_KEYSTORE_BASE64 secret)"
+            echo "Using permanent signing keystore from GitHub Secrets."
 
-          # Case 2: Existing keystore already present on disk (never overwrite)
-          elif [ -f "$KEYSTORE_FILE" ]; then
-            if [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ]; then
-              echo "ERROR: Existing keystore found at $KEYSTORE_FILE, but ANDROID_KEYSTORE_PASSWORD or ANDROID_KEY_ALIAS is missing."
+          # Priority 2: Reuse existing encrypted keystore persisted by GitHub Actions (NEVER regenerate or replace)
+          elif [ -f "$ENC_FILE" ]; then
+            if [ -z "$KEYSTORE_PASS" ]; then
+              echo "ERROR: An existing permanent encrypted keystore is already stored in GitHub Actions, but ANDROID_KEYSTORE_PASSWORD secret is missing. Refusing to generate or replace it."
               exit 1
             fi
-            KEY_PASS_VAL="${KEY_PASS:-$KEYSTORE_PASS}"
+            export KEY_ALIAS="${KEY_ALIAS:-studysync-release}"
+            export KEY_PASS_VAL="${KEY_PASS:-$KEYSTORE_PASS}"
+            if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$ENC_FILE" -out "$KEYSTORE_FILE" -pass env:KEYSTORE_PASS >/dev/null 2>&1; then
+              echo "ERROR: Could not decrypt the existing permanent keystore using ANDROID_KEYSTORE_PASSWORD. Refusing to generate or replace it."
+              exit 1
+            fi
+            chmod 600 "$KEYSTORE_FILE"
+            if ! keytool -list -keystore "$KEYSTORE_FILE" -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASS >/dev/null 2>&1; then
+              echo "ERROR: Decrypted keystore could not be opened with the configured alias/password. Refusing to generate or replace it."
+              exit 1
+            fi
             USE_RELEASE_SIGNING="true"
             SIGNED_RELEASE="true"
-            SIGNING_STATUS="Signed release (existing keystore preserved)"
-            echo "Using existing keystore at $KEYSTORE_FILE without replacing it."
+            NEEDS_BACKUP_UPLOAD="true"
+            KEYSTORE_MODE="encrypted-reused"
+            SIGNING_STATUS="Signed release (permanent encrypted GitHub keystore — reused)"
+            echo "Reusing existing permanent encrypted keystore (never replaced)."
 
-          # Case 3: No keystore exists anywhere — generate one safely without replacing any existing file
+          # Priority 3: Very first time only — generate permanent keystore encrypted with ANDROID_KEYSTORE_PASSWORD
+          elif [ -n "$KEYSTORE_PASS" ]; then
+            export KEY_ALIAS="${KEY_ALIAS:-studysync-release}"
+            export KEY_PASS_VAL="${KEY_PASS:-$KEYSTORE_PASS}"
+            keytool -genkeypair \
+              -keystore "$KEYSTORE_FILE" \
+              -storetype PKCS12 \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=StudySync Duo, OU=Mobile, O=StudySync, L=India, S=India, C=IN" \
+              -storepass:env KEYSTORE_PASS \
+              -keypass:env KEY_PASS_VAL >/dev/null 2>&1
+            chmod 600 "$KEYSTORE_FILE"
+            openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in "$KEYSTORE_FILE" -out "$ENC_FILE" -pass env:KEYSTORE_PASS
+            chmod 600 "$ENC_FILE"
+            USE_RELEASE_SIGNING="true"
+            SIGNED_RELEASE="true"
+            NEEDS_BACKUP_UPLOAD="true"
+            GENERATED_NEW="true"
+            KEYSTORE_MODE="encrypted-created"
+            SIGNING_STATUS="Signed release (permanent encrypted GitHub keystore — newly generated once)"
+            echo "Generated permanent release keystore once and encrypted it for persistent reuse on all future builds."
+
+          # Priority 4: Neither ANDROID_KEYSTORE_BASE64 nor ANDROID_KEYSTORE_PASSWORD configured yet
           else
-            KEYSTORE_FILE="$RUNNER_TEMP/studysync-generated-release.keystore"
-            if [ ! -f "$KEYSTORE_FILE" ]; then
-              export GEN_PASS="${KEYSTORE_PASS:-$(openssl rand -hex 24)}"
-              export GEN_KEY_PASS="${KEY_PASS:-$GEN_PASS}"
-              GEN_ALIAS="${KEY_ALIAS:-studysync-release}"
-              keytool -genkeypair -v \
-                -keystore "$KEYSTORE_FILE" \
-                -storetype PKCS12 \
-                -alias "$GEN_ALIAS" \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
-                -dname "CN=StudySync Duo, OU=Mobile, O=StudySync, L=India, S=India, C=IN" \
-                -storepass:env GEN_PASS \
-                -keypass:env GEN_KEY_PASS >/dev/null 2>&1
-              chmod 600 "$KEYSTORE_FILE"
-              export KEYSTORE_PASS="$GEN_PASS"
-              export KEY_PASS_VAL="$GEN_KEY_PASS"
-              export KEY_ALIAS="$GEN_ALIAS"
-              unset GEN_PASS GEN_KEY_PASS
-              USE_RELEASE_SIGNING="true"
-              SIGNED_RELEASE="false"
-              SIGNING_STATUS="Signed release (ephemeral keystore — configure ANDROID_KEYSTORE_* secrets for permanent signing)"
-              echo "No existing keystore found; generated a temporary release keystore for this build (never overwrites existing keystores)."
-            fi
+            echo "No signing secrets configured yet; building debug APK without creating or replacing any keystore."
           fi
 
           if [ "$USE_RELEASE_SIGNING" = "true" ]; then
-            export RELEASE_KEYSTORE_PATH="$(cd "$(dirname "$KEYSTORE_FILE")" && pwd)/$(basename "$KEYSTORE_FILE")"
-            export KEY_PASS_VAL="${KEY_PASS_VAL:-$KEYSTORE_PASS}"
+            export RELEASE_KEYSTORE_PATH="$KEYSTORE_FILE"
             node --input-type=module << 'EOF'
           import fs from 'node:fs';
           const gradlePath = 'android/app/build.gradle';
@@ -360,52 +456,101 @@ jobs:
             cp android/app/build/outputs/apk/debug/app-debug.apk ./StudySync-Duo.apk
           fi
 
-          # Verify actual APK signature and extract exact SHA-1 fingerprint from the built APK certificate
-          format_sha1() {
-            local raw
+          # Extract exact SHA-1 and SHA-256 directly from the built APK signing certificate
+          format_hex() {
+            local raw expected
             raw="$(echo "$1" | tr -cd '[:xdigit:]' | tr '[:lower:]' '[:upper:]')"
-            if [ "${#raw}" -eq 40 ]; then
+            expected="$2"
+            if [ "${#raw}" -eq "$expected" ]; then
               echo "$raw" | sed 's/\(..\)/\1:/g; s/:$//'
             fi
           }
 
           SHA1=""
+          SHA256=""
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -n1 || true)"
           if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
-            APK_SHA1_RAW="$("$APKSIGNER" verify --print-certs ./StudySync-Duo.apk 2>/dev/null | grep -iE 'SHA-1 digest:' | head -n1 | awk -F':' '{print $2}' || true)"
-            SHA1="$(format_sha1 "$APK_SHA1_RAW")"
+            CERT_OUT="$("$APKSIGNER" verify --print-certs ./StudySync-Duo.apk 2>/dev/null || true)"
+            SHA1="$(format_hex "$(echo "$CERT_OUT" | grep -iE 'SHA-1 digest:' | head -n1 | awk -F':' '{print $2}')" 40)"
+            SHA256="$(format_hex "$(echo "$CERT_OUT" | grep -iE 'SHA-256 digest:' | head -n1 | awk -F':' '{print $2}')" 64)"
           fi
 
-          if [ -z "$SHA1" ]; then
-            CERT_SHA1_RAW="$(keytool -printcert -jarfile ./StudySync-Duo.apk 2>/dev/null | grep -iE 'SHA1:' | head -n1 | sed -E 's/.*SHA1:[[:space:]]*//i' || true)"
-            SHA1="$(format_sha1 "$CERT_SHA1_RAW")"
+          if [ -z "$SHA1" ] || [ -z "$SHA256" ]; then
+            JAR_CERT="$(keytool -printcert -jarfile ./StudySync-Duo.apk 2>/dev/null || true)"
+            [ -z "$SHA1" ] && SHA1="$(format_hex "$(echo "$JAR_CERT" | grep -iE 'SHA1:' | head -n1 | sed -E 's/.*SHA1:[[:space:]]*//i')" 40)"
+            [ -z "$SHA256" ] && SHA256="$(format_hex "$(echo "$JAR_CERT" | grep -iE 'SHA256:' | head -n1 | sed -E 's/.*SHA256:[[:space:]]*//i')" 64)"
           fi
 
-          if [ -z "$SHA1" ] && [ -n "${RELEASE_KEYSTORE_PATH:-}" ] && [ -f "$RELEASE_KEYSTORE_PATH" ]; then
-            KS_SHA1_RAW="$(keytool -list -v -keystore "$RELEASE_KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASS 2>/dev/null | grep -iE 'SHA1:' | head -n1 | sed -E 's/.*SHA1:[[:space:]]*//i' || true)"
-            SHA1="$(format_sha1 "$KS_SHA1_RAW")"
+          if ( [ -z "$SHA1" ] || [ -z "$SHA256" ] ) && [ -f "$KEYSTORE_FILE" ] && [ -n "${KEYSTORE_PASS:-}" ]; then
+            KS_CERT="$(keytool -list -v -keystore "$KEYSTORE_FILE" -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASS 2>/dev/null || true)"
+            [ -z "$SHA1" ] && SHA1="$(format_hex "$(echo "$KS_CERT" | grep -iE 'SHA1:' | head -n1 | sed -E 's/.*SHA1:[[:space:]]*//i')" 40)"
+            [ -z "$SHA256" ] && SHA256="$(format_hex "$(echo "$KS_CERT" | grep -iE 'SHA256:' | head -n1 | sed -E 's/.*SHA256:[[:space:]]*//i')" 64)"
           fi
 
           GOOGLE_SERVICES_PRESENT="$( [ -f android/app/google-services.json ] && echo yes || echo no )"
 
+          echo "needs_backup_upload=$NEEDS_BACKUP_UPLOAD" >> "$GITHUB_OUTPUT"
+          echo "generated_new=$GENERATED_NEW" >> "$GITHUB_OUTPUT"
+          echo "keystore_mode=$KEYSTORE_MODE" >> "$GITHUB_OUTPUT"
           echo "SIGNED_RELEASE=$SIGNED_RELEASE" >> "$GITHUB_ENV"
           echo "SIGNING_STATUS=$SIGNING_STATUS" >> "$GITHUB_ENV"
           echo "APK_SHA1=${SHA1:-unavailable}" >> "$GITHUB_ENV"
+          echo "APK_SHA256=${SHA256:-unavailable}" >> "$GITHUB_ENV"
           echo "GOOGLE_SERVICES_PRESENT=$GOOGLE_SERVICES_PRESENT" >> "$GITHUB_ENV"
 
           {
-            echo "### Android APK Signing Info"
-            echo "- Package Name: \`com.studysyncduo.app\`"
-            echo "- SHA-1 Fingerprint: \`${SHA1:-unavailable}\`"
-            echo "- google-services.json present: \`${GOOGLE_SERVICES_PRESENT}\`"
-            echo "- APK Signing Status: \`${SIGNING_STATUS}\`"
+            echo "### Android APK Signing & Google Services Summary"
+            echo "- **Package Name:** \`com.studysyncduo.app\`"
+            echo "- **SHA-1 Fingerprint:** \`${SHA1:-unavailable}\`"
+            echo "- **SHA-256 Fingerprint:** \`${SHA256:-unavailable}\`"
+            echo "- **google-services.json present:** \`${GOOGLE_SERVICES_PRESENT}\` (${GOOGLE_SERVICES_SOURCE:-not configured}, package match: \`${GOOGLE_SERVICES_MATCH:-unknown}\`)"
+            echo "- **APK Signing Status:** \`${SIGNING_STATUS}\`"
+            if [ "$KEYSTORE_MODE" = "none" ]; then
+              echo ""
+              echo "#### One-Time Permanent Signing Setup (GitHub Web UI only — no Termux or computer needed)"
+              echo "1. Open **Settings → Secrets and variables → Actions → New repository secret**."
+              echo "2. Add \`ANDROID_KEYSTORE_PASSWORD\` (choose a strong password and save it safely)."
+              echo "3. Optional: Add \`ANDROID_KEY_ALIAS\` (defaults to \`studysync-release\`) and \`ANDROID_KEY_PASSWORD\` (defaults to \`ANDROID_KEYSTORE_PASSWORD\`)."
+              echo "4. Re-run **Build Android APK** from the **Actions** tab. It will generate your permanent keystore **once**, encrypt it with AES-256, store it securely in GitHub Actions, and reuse that exact same keystore on every future build."
+            elif [ "$KEYSTORE_MODE" = "encrypted-created" ] || [ "$KEYSTORE_MODE" = "encrypted-reused" ]; then
+              echo ""
+              echo "> **Note:** Your permanent keystore is stored **AES-256 encrypted** as a private GitHub Actions artifact (\`studysync-release-keystore-encrypted\`) and automatically refreshed on every build so it is never replaced."
+              echo ""
+              echo "#### Securing Your Permanent Keystore (No computer or Termux required)"
+              echo "- **Keep secret unchanged:** Never delete or change \`ANDROID_KEYSTORE_PASSWORD\` (or \`ANDROID_KEY_ALIAS\` / \`ANDROID_KEY_PASSWORD\` if set) in **Settings → Secrets and variables → Actions**."
+              echo "- **Optional encrypted backup:** Under this workflow run's **Artifacts**, you can download \`studysync-release-keystore-encrypted\` (contains only the AES-256 encrypted \`release.keystore.enc\` — no password or private key in plaintext) and save it to Google Drive or another safe place."
+              echo "- **Manual secret mode (optional):** If you later configure \`ANDROID_KEYSTORE_BASE64\`, \`ANDROID_KEYSTORE_PASSWORD\`, \`ANDROID_KEY_ALIAS\`, and \`ANDROID_KEY_PASSWORD\`, the workflow will prioritize those secrets automatically."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "Package Name: com.studysyncduo.app"
           echo "APK SHA-1: ${SHA1:-unavailable}"
+          echo "APK SHA-256: ${SHA256:-unavailable}"
           echo "google-services.json present: ${GOOGLE_SERVICES_PRESENT}"
           echo "APK Signing Status: ${SIGNING_STATUS}"
           ls -lh ./StudySync-Duo.apk
+
+      - name: Save encrypted signing keystore to cache (once only — never overwrites)
+        if: steps.sign.outputs.generated_new == 'true' && steps.ks_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: keystore-store/release.keystore.enc
+          key: studysync-release-keystore-enc-v1
+
+      - name: Persist encrypted signing keystore artifact (90-day rolling backup)
+        if: steps.sign.outputs.needs_backup_upload == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: studysync-release-keystore-encrypted
+          path: keystore-store/release.keystore.enc
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Clean up decrypted signing files
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/studysync-release.keystore" "$RUNNER_TEMP/keystore-artifact.zip"
+          rm -rf keystore-store
 
       - name: Generate version metadata
         env:
@@ -435,7 +580,7 @@ jobs:
             '',
             meta.signedRelease
               ? 'Signed with your permanent release keystore — installs directly over previous versions without losing data.'
-              : 'Built without permanent keystore secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). Add them in GitHub repo Settings -> Secrets for permanent SHA-1 and seamless in-place updates.',
+              : 'Debug-signed build. Add `ANDROID_KEYSTORE_PASSWORD` in GitHub repo Settings -> Secrets -> Actions and re-run to auto-generate a permanent encrypted release keystore.',
             '',
             '<!--VERSION:' + JSON.stringify(meta) + '-->',
           ].join('\n');
