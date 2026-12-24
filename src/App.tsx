@@ -101,8 +101,8 @@ const WorkspaceRouter: React.FC = () => {
   };
 
   return (
-    <AppShell>
-      {renderView()}
+    <>
+      <AppShell>{renderView()}</AppShell>
       {addLectureWizardOpen && (
         <AddLectureWizard
           defaultSubjectId={addLectureDefaultSubject}
@@ -116,7 +116,7 @@ const WorkspaceRouter: React.FC = () => {
       )}
       <ConfirmDialog />
       <ToastContainer />
-    </AppShell>
+    </>
   );
 };
 

@@ -1009,7 +1009,7 @@ export const YouTubePlayerView: React.FC = () => {
       </div>
 
       {/* Main Full-width Player Card (100% App-Owned Controls) */}
-      <div className="ss-card overflow-hidden w-full">
+      <div className={isFullscreen ? 'w-full' : 'ss-card overflow-hidden w-full'}>
         <div
           ref={playerShellRef}
           className={

@@ -564,20 +564,18 @@
     linear-gradient(125deg, #0C4A6E 0%, #0369A1 52%, #4338CA 100%);
 }
 
-/* Smooth page enter */
+/* Smooth page enter (opacity only — never traps position: fixed modals or fullscreen players) */
 @keyframes ssFadeUp {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .ss-page-enter {
-  animation: ssFadeUp 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ssFadeUp 0.16s ease-out;
 }
 
 .ss-player-stage {

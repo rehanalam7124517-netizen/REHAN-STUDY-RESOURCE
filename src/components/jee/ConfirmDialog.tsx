@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, X, CheckCircle2, Info, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -6,7 +7,21 @@ export const ConfirmDialog: React.FC = () => {
   const { confirmState, closeConfirm } = useApp();
   const [busy, setBusy] = useState(false);
 
-  if (!confirmState) return null;
+  useEffect(() => {
+    if (!confirmState) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) closeConfirm();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [confirmState, busy, closeConfirm]);
+
+  if (!confirmState || typeof document === 'undefined') return null;
 
   const handleConfirm = async () => {
     setBusy(true);
@@ -18,22 +33,28 @@ export const ConfirmDialog: React.FC = () => {
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm"
+      className="fixed inset-0 z-[110] h-[100dvh] w-screen flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
+      onClick={() => {
+        if (!busy) closeConfirm();
+      }}
     >
-      <div className="ss-card max-w-sm w-full overflow-hidden text-center shadow-2xl">
+      <div
+        className="ss-card max-w-sm w-full overflow-hidden text-center shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="p-6 space-y-2.5">
           <div
-            className={`w-11 h-11 rounded-xl flex items-center justify-center mx-auto ${
+            className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto ${
               confirmState.danger
                 ? 'bg-[var(--tone-danger-soft)] text-[var(--tone-danger)]'
                 : 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
             }`}
           >
-            <AlertTriangle size={20} />
+            <AlertTriangle size={22} />
           </div>
           <h3 className="font-display text-lg font-semibold tracking-tight text-[var(--text-primary)]">
             {confirmState.title}
@@ -64,19 +85,20 @@ export const ConfirmDialog: React.FC = () => {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
 export const ToastContainer: React.FC = () => {
   const { toasts, dismissToast } = useApp();
-  if (toasts.length === 0) return null;
+  if (toasts.length === 0 || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[86px] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:bottom-6 lg:right-6 z-[60] flex flex-col gap-2 w-[calc(100%-1.5rem)] max-w-sm pointer-events-none safe-bottom"
+      className="fixed bottom-[86px] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:bottom-6 lg:right-6 z-[130] flex flex-col gap-2 w-[calc(100%-1.5rem)] max-w-sm pointer-events-none safe-bottom"
     >
       {toasts.map((t) => (
         <div
@@ -99,6 +121,7 @@ export const ToastContainer: React.FC = () => {
           </button>
         </div>
       ))}
-    </div>
+    </div>,
+    document.body
   );
 };
