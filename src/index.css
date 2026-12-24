@@ -580,6 +580,15 @@
   animation: ssFadeUp 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.ss-player-stage {
+  container-type: size;
+}
+
+.ss-fit-16x9 {
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

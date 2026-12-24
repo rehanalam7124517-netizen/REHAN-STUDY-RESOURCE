@@ -131,13 +131,13 @@ export const RevisionView: React.FC = () => {
         </div>
       </form>
 
-      <div className="ss-segment grid grid-cols-3 gap-1 max-w-sm">
+      <div className="ss-segment grid grid-cols-3 gap-1 w-full">
         {(['DUE', 'UPCOMING', 'COMPLETED'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setFilter(tab)}
-            className={`ss-segment-btn h-8 text-xs font-semibold ${
+            className={`ss-segment-btn w-full h-9 text-xs font-semibold ${
               filter === tab ? 'ss-segment-btn-active' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >

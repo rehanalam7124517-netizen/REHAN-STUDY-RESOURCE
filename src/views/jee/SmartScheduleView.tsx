@@ -48,12 +48,16 @@ export const SmartScheduleView: React.FC = () => {
   ]);
   const [submitting, setSubmitting] = useState(false);
 
+  const activeSubjectId = snapshot.subjects.some((s) => s.id === selectedSubject)
+    ? selectedSubject
+    : snapshot.subjects[0]?.id || 'sub_physics';
+
   const subjectLectures = useMemo(
-    () => sortLectureQueue(snapshot.lectures.filter((l) => l.subjectId === selectedSubject)),
-    [snapshot.lectures, selectedSubject]
+    () => sortLectureQueue(snapshot.lectures.filter((l) => l.subjectId === activeSubjectId)),
+    [snapshot.lectures, activeSubjectId]
   );
 
-  const activeMetric = subjectMetrics.find((m) => m.subject.id === selectedSubject);
+  const activeMetric = subjectMetrics.find((m) => m.subject.id === activeSubjectId);
 
   const handleReschedule = async (lectureId: string, newDate: string) => {
     if (!newDate) return;
@@ -62,7 +66,7 @@ export const SmartScheduleView: React.FC = () => {
   };
 
   const handleShiftSubject = async () => {
-    const count = await applySundayShiftForSubject(selectedSubject, getTodayStr(), 1);
+    const count = await applySundayShiftForSubject(activeSubjectId, getTodayStr(), 1);
     if (count > 0) {
       toast(`Shifted ${count} pending lecture(s) in this subject by +1 day.`, 'success');
     } else {
@@ -167,8 +171,8 @@ export const SmartScheduleView: React.FC = () => {
         secondaryStatValue={String(pendingTotal)}
         secondaryStatLabel="Queued"
       />
-      {/* Segmented Control */}
-      <div className="ss-segment grid grid-cols-3 gap-1 max-w-md">
+      {/* Segmented Control (Full Width) */}
+      <div className="ss-segment grid grid-cols-3 gap-1 w-full">
         {[
           { id: 'queues', label: 'Queues', icon: CalendarClock },
           { id: 'sunday', label: 'Sunday Batch', icon: CalendarPlus },
@@ -181,7 +185,7 @@ export const SmartScheduleView: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as typeof tab)}
-              className={`ss-segment-btn w-full h-9 px-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`ss-segment-btn w-full h-10 px-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 active ? 'ss-segment-btn-active' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -193,16 +197,24 @@ export const SmartScheduleView: React.FC = () => {
 
       {tab === 'queues' && (
         <div className="space-y-4">
-          {/* Subject selector */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {/* Subject selector (Full Width — fits all 3 subjects cleanly with no horizontal clipping) */}
+          <div
+            className={`grid gap-2 w-full ${
+              subjectMetrics.length === 3
+                ? 'grid-cols-3'
+                : subjectMetrics.length === 2
+                  ? 'grid-cols-2'
+                  : 'grid-cols-2 sm:grid-cols-3'
+            }`}
+          >
             {subjectMetrics.map((m) => {
-              const active = selectedSubject === m.subject.id;
+              const active = activeSubjectId === m.subject.id;
               return (
                 <button
                   key={m.subject.id}
                   type="button"
                   onClick={() => setSelectedSubject(m.subject.id)}
-                  className={`px-4 h-9 rounded-full text-[13px] font-semibold border transition-all inline-flex items-center gap-2 shrink-0 whitespace-nowrap ${
+                  className={`w-full px-2.5 h-10 rounded-full text-xs sm:text-[13px] font-semibold border transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
                     active
                       ? 'text-white border-transparent shadow-md'
                       : 'bg-[var(--surface-card)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -213,8 +225,8 @@ export const SmartScheduleView: React.FC = () => {
                     className={`w-2 h-2 rounded-full shrink-0 ${active ? 'bg-white' : ''}`}
                     style={!active ? { backgroundColor: m.subject.color } : undefined}
                   />
-                  {m.subject.name}
-                  <span className={`tabular-nums ${active ? 'text-white/90' : 'text-[var(--text-muted)]'}`}>
+                  <span className="truncate">{m.subject.name === 'Mathematics' ? 'Maths' : m.subject.name}</span>
+                  <span className={`tabular-nums shrink-0 ${active ? 'text-white/90' : 'text-[var(--text-muted)]'}`}>
                     {m.pendingLectures}
                   </span>
                 </button>
@@ -517,18 +529,18 @@ export const SmartScheduleView: React.FC = () => {
               })}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="flex flex-col sm:flex-row gap-2.5 w-full">
               <button
                 type="button"
                 onClick={handleAddDraftRow}
-                className="ss-btn-secondary px-4 h-10 text-xs inline-flex items-center justify-center gap-1.5"
+                className="ss-btn-secondary w-full sm:w-auto px-4 h-10 text-xs inline-flex items-center justify-center gap-1.5"
               >
                 <Plus size={14} /> Add Another Row
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="ss-btn-primary px-6 h-10 text-xs inline-flex items-center justify-center sm:ml-auto"
+                className="ss-btn-primary w-full sm:w-auto px-6 h-10 text-xs inline-flex items-center justify-center sm:ml-auto"
               >
                 {submitting ? 'Adding...' : 'Submit Release'}
               </button>
@@ -567,25 +579,31 @@ export const SmartScheduleView: React.FC = () => {
       )}
 
       {tab === 'history' && (
-        <div className="ss-card p-5 space-y-3">
-          <h3 className="font-display text-[15px] font-semibold">Schedule &amp; Mode History</h3>
+        <div className="ss-card p-5 space-y-4 w-full">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display text-[15px] font-semibold">Schedule &amp; Mode History</h3>
+            <span className="text-xs font-semibold tabular-nums text-[var(--text-muted)]">
+              {snapshot.scheduleHistory.length} events
+            </span>
+          </div>
           {snapshot.scheduleHistory.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)] py-10 text-center">
+            <p className="text-xs text-[var(--text-muted)] py-12 text-center">
               Schedule adjustments, queue insertions, Sunday shifts, and Backlog Zero transitions appear here automatically.
             </p>
           ) : (
-            <div className="divide-y divide-[var(--border-hairline)] max-h-[540px] overflow-y-auto">
+            <div className="divide-y divide-[var(--border-hairline)] w-full">
               {snapshot.scheduleHistory.map((h) => (
                 <div
                   key={h.id}
-                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 w-full"
                 >
-                  <div className="min-w-0 text-[13px]">
-                    <span className="font-semibold text-[var(--accent-text)]">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[var(--accent-soft)] text-[var(--accent-text)]">
                       {h.eventType.replace(/_/g, ' ')}
                     </span>
-                    <span className="mx-2 text-[var(--text-muted)]">·</span>
-                    <span className="text-[var(--text-primary)]">{h.summary}</span>
+                    <p className="text-[13px] text-[var(--text-primary)] leading-relaxed break-words">
+                      {h.summary}
+                    </p>
                   </div>
                   <span className="text-xs text-[var(--text-muted)] shrink-0 tabular-nums">
                     {new Date(h.createdAt).toLocaleDateString('en-IN', {

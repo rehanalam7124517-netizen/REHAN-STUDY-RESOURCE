@@ -116,6 +116,16 @@ function loadYouTubeIframeApi(): Promise<void> {
 }
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i;
+
+function isValidVideoMime(mime?: string | null, urlOrName?: string | null): boolean {
+  const normalized = (mime || '').split(';')[0].trim().toLowerCase();
+  if (normalized.startsWith('video/')) return true;
+  if (!normalized || normalized === 'application/octet-stream') {
+    return Boolean(urlOrName && VIDEO_EXT_RE.test(urlOrName));
+  }
+  return false;
+}
 
 export const YouTubePlayerView: React.FC = () => {
   const {
@@ -172,6 +182,10 @@ export const YouTubePlayerView: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showFsControls, setShowFsControls] = useState(true);
+  const [viewportPortrait, setViewportPortrait] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
+  );
   const [manualTimeInput, setManualTimeInput] = useState(
     formatSeconds(lecture?.lastWatchedSeconds || 0)
   );
@@ -187,21 +201,57 @@ export const YouTubePlayerView: React.FC = () => {
   const [playerReady, setPlayerReady] = useState(false);
   const [isBuffering, setIsBuffering] = useState(true);
   const [hasStartedOnce, setHasStartedOnce] = useState(false);
+  const [frameRevealed, setFrameRevealed] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
   const [bmTitle, setBmTitle] = useState('');
   const [bmNotes, setBmNotes] = useState('');
+  const fsHideTimerRef = useRef<number | null>(null);
+  const revealTimerRef = useRef<number | null>(null);
+  const hasStartedOnceRef = useRef(false);
+
+  const clearFsHideTimer = useCallback(() => {
+    if (fsHideTimerRef.current !== null) {
+      window.clearTimeout(fsHideTimerRef.current);
+      fsHideTimerRef.current = null;
+    }
+  }, []);
+
+  const bumpFsControls = useCallback(() => {
+    setShowFsControls(true);
+    clearFsHideTimer();
+    fsHideTimerRef.current = window.setTimeout(() => {
+      setShowFsControls(false);
+    }, 3500);
+  }, [clearFsHideTimer]);
+
+  const clearRevealTimer = useCallback(() => {
+    if (revealTimerRef.current !== null) {
+      window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
+      clearRevealTimer();
+      clearFsHideTimer();
       if (manualBlobUrlRef.current) {
         URL.revokeObjectURL(manualBlobUrlRef.current);
         manualBlobUrlRef.current = null;
       }
+      try {
+        const orient = screen.orientation as ScreenOrientation & { unlock?: () => void };
+        orient?.unlock?.();
+      } catch {
+        // ignore
+      }
     };
-  }, []);
+  }, [clearRevealTimer, clearFsHideTimer]);
 
   useEffect(() => {
     if (!lecture) return;
+    clearRevealTimer();
+    hasStartedOnceRef.current = false;
     setUrlInput(lecture.youtubeUrl || '');
     setSpeed(lecture.playbackSpeed || snapshot.userSettings?.defaultPlaybackSpeed || 1);
     const startSec = activeLectureSeekSec ?? lecture.lastWatchedSeconds ?? 0;
@@ -213,19 +263,75 @@ export const YouTubePlayerView: React.FC = () => {
     setPlayerReady(false);
     setIsBuffering(true);
     setHasStartedOnce(false);
+    setFrameRevealed(false);
     setIsEnded(false);
     setPrecachePct(null);
     autoCompletedRef.current = null;
     sessionStartRef.current = Date.now();
-  }, [lecture?.id, activeLectureSeekSec]);
+  }, [lecture?.id, activeLectureSeekSec, clearRevealTimer]);
 
   useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const onResize = () => setViewportPortrait(window.innerHeight > window.innerWidth);
+    const onFsChange = () => {
+      onResize();
+      if (!document.fullscreenElement) {
+        // Keep CSS fullscreen only if toggled without native API; otherwise sync exit
+        setIsFullscreen((prev) => {
+          if (prev) {
+            try {
+              const orient = screen.orientation as ScreenOrientation & { unlock?: () => void };
+              orient?.unlock?.();
+            } catch {
+              // ignore
+            }
+          }
+          return false;
+        });
+      } else {
+        setIsFullscreen(true);
+        bumpFsControls();
+      }
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      document.removeEventListener('fullscreenchange', onFsChange);
+    };
+  }, [bumpFsControls]);
 
-  // Load cached offline video blob from IndexedDB if available
+  useEffect(() => {
+    if (!isFullscreen) {
+      clearFsHideTimer();
+      setShowFsControls(true);
+      return;
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+        try {
+          if (document.fullscreenElement) void document.exitFullscreen?.()?.catch?.(() => {});
+          const orient = screen.orientation as ScreenOrientation & { unlock?: () => void };
+          orient?.unlock?.();
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    if (isPlaying) bumpFsControls();
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      clearFsHideTimer();
+    };
+  }, [isFullscreen, isPlaying, bumpFsControls, clearFsHideTimer]);
+
+  // Load cached offline video blob from IndexedDB if available and valid
   useEffect(() => {
     if (!lecture?.id) {
       setLocalVideoUrl(null);
@@ -236,8 +342,14 @@ export const YouTubePlayerView: React.FC = () => {
 
     void idbGetVideoBlob(lecture.id).then((record) => {
       if (cancelled) return;
-      if (record?.blob) {
+      const mime = record?.blob?.type || record?.mimeType || '';
+      const validBlob =
+        record?.blob &&
+        record.blob.size > 0 &&
+        isValidVideoMime(mime, record.fileName || lecture.youtubeUrl);
+      if (validBlob && record?.blob) {
         objectUrl = URL.createObjectURL(record.blob);
+        setPlayerError(false);
         setLocalVideoUrl(objectUrl);
       } else {
         setLocalVideoUrl(null);
@@ -248,20 +360,20 @@ export const YouTubePlayerView: React.FC = () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [lecture?.id, lecture?.videoSourceType]);
+  }, [lecture?.id, lecture?.videoSourceType, lecture?.youtubeUrl]);
 
   const ytVideoId = lecture ? extractYouTubeVideoId(lecture.youtubeUrl) : null;
   const isDirectVideoUrl =
     Boolean(lecture?.youtubeUrl) &&
     !ytVideoId &&
     (lecture?.videoSourceType === 'DIRECT_URL' ||
-      Boolean(lecture?.youtubeUrl.match(/\.(mp4|webm|mov|m4v)(\?|$)/i)));
+      VIDEO_EXT_RE.test(lecture?.youtubeUrl || ''));
 
   const activeHtmlSrc = localVideoUrl || (isDirectVideoUrl ? lecture?.youtubeUrl : null);
 
   // Auto pre-cache direct video URLs inside app-internal IndexedDB (not phone storage) before revealing video
   useEffect(() => {
-    if (!lecture?.id || !isDirectVideoUrl || localVideoUrl || !lecture.youtubeUrl) return;
+    if (!lecture?.id || !isDirectVideoUrl || localVideoUrl || playerError || !lecture.youtubeUrl) return;
     let cancelled = false;
     setIsBuffering(true);
     setPrecachePct(0);
@@ -270,17 +382,24 @@ export const YouTubePlayerView: React.FC = () => {
       try {
         const resp = await fetch(lecture.youtubeUrl);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const headerMime = (resp.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (headerMime && !isValidVideoMime(headerMime, lecture.youtubeUrl)) {
+          throw new Error(`Unsupported content type: ${headerMime}`);
+        }
         const totalHeader = Number(resp.headers.get('content-length') || 0);
         const reader = resp.body?.getReader();
         if (!reader) {
           const blob = await resp.blob();
           if (cancelled) return;
+          if (blob.size === 0 || !isValidVideoMime(blob.type || headerMime, lecture.youtubeUrl)) {
+            throw new Error('Response is not a playable video');
+          }
           setPrecachePct(100);
           await idbSaveVideoBlob({
             id: lecture.id,
             blob,
             fileName: `${lecture.title}.mp4`,
-            mimeType: blob.type || 'video/mp4',
+            mimeType: blob.type || headerMime || 'video/mp4',
             sizeBytes: blob.size,
             storedAt: new Date().toISOString(),
           });
@@ -308,8 +427,11 @@ export const YouTubePlayerView: React.FC = () => {
           }
         }
         if (cancelled) return;
-        const mimeType = resp.headers.get('content-type') || 'video/mp4';
+        const mimeType = headerMime || 'video/mp4';
         const blob = new Blob(chunks as BlobPart[], { type: mimeType });
+        if (blob.size === 0 || !isValidVideoMime(mimeType, lecture.youtubeUrl)) {
+          throw new Error('Response is not a playable video');
+        }
         await idbSaveVideoBlob({
           id: lecture.id,
           blob,
@@ -325,12 +447,18 @@ export const YouTubePlayerView: React.FC = () => {
         setPrecachePct(null);
         setIsBuffering(false);
         setPlayerReady(true);
-      } catch {
-        // Fallback to normal streaming if server blocks CORS pre-caching
+      } catch (err) {
         if (!cancelled) {
           setPrecachePct(null);
           setIsBuffering(false);
-          setPlayerReady(true);
+          const msg = err instanceof Error ? err.message : '';
+          if (msg.includes('Unsupported content type') || msg.includes('not a playable video') || msg.startsWith('HTTP ')) {
+            setPlayerError(true);
+            setPlayerReady(false);
+          } else {
+            // CORS-blocked direct URL: let the <video> tag attempt streaming directly (guarded by onError)
+            setPlayerReady(true);
+          }
         }
       }
     };
@@ -339,7 +467,7 @@ export const YouTubePlayerView: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [lecture?.id, lecture?.youtubeUrl, isDirectVideoUrl, localVideoUrl]);
+  }, [lecture?.id, lecture?.youtubeUrl, isDirectVideoUrl, localVideoUrl, playerError]);
 
   const persistProgress = useCallback(async (seconds: number, playbackSpeed?: number) => {
     const lec = lectureRef.current;
@@ -427,12 +555,20 @@ export const YouTubePlayerView: React.FC = () => {
           onStateChange: (e) => {
             if (!window.YT?.PlayerState) return;
             if (e.data === window.YT.PlayerState.BUFFERING) {
+              clearRevealTimer();
+              setFrameRevealed(false);
               setIsBuffering(true);
             } else if (e.data === window.YT.PlayerState.PLAYING) {
               setIsPlaying(true);
               setIsBuffering(false);
-              setHasStartedOnce(true);
               setIsEnded(false);
+              const delayMs = hasStartedOnceRef.current ? 900 : 1800;
+              hasStartedOnceRef.current = true;
+              setHasStartedOnce(true);
+              clearRevealTimer();
+              revealTimerRef.current = window.setTimeout(() => {
+                setFrameRevealed(true);
+              }, delayMs);
               try {
                 const dur = e.target.getDuration();
                 if (Number.isFinite(dur) && dur > 0) setDurationSec(dur);
@@ -440,6 +576,8 @@ export const YouTubePlayerView: React.FC = () => {
                 // ignore
               }
             } else if (e.data === window.YT.PlayerState.PAUSED) {
+              clearRevealTimer();
+              setFrameRevealed(false);
               setIsPlaying(false);
               setIsBuffering(false);
               try {
@@ -451,6 +589,8 @@ export const YouTubePlayerView: React.FC = () => {
                 // ignore
               }
             } else if (e.data === window.YT.PlayerState.ENDED) {
+              clearRevealTimer();
+              setFrameRevealed(false);
               setIsPlaying(false);
               setIsBuffering(false);
               setIsEnded(true);
@@ -464,6 +604,8 @@ export const YouTubePlayerView: React.FC = () => {
             }
           },
           onError: () => {
+            clearRevealTimer();
+            setFrameRevealed(false);
             setIsBuffering(false);
             setPlayerError(true);
           },
@@ -520,15 +662,39 @@ export const YouTubePlayerView: React.FC = () => {
 
   if (!lecture) return null;
 
-  const hasPlayableSource = Boolean(activeHtmlSrc || (ytVideoId && !playerError));
+  const hasPlayableSource = Boolean((activeHtmlSrc || ytVideoId) && !playerError);
 
   const togglePlayPause = () => {
-    if (activeHtmlSrc && htmlVideoRef.current) {
-      if (htmlVideoRef.current.paused) {
-        void htmlVideoRef.current.play();
-        setIsPlaying(true);
+    if (activeHtmlSrc && !playerError && htmlVideoRef.current) {
+      const vid = htmlVideoRef.current;
+      if (vid.paused) {
+        if (!vid.currentSrc && !vid.getAttribute('src')) {
+          setIsPlaying(false);
+          setIsBuffering(false);
+          setPlayerError(true);
+          toast('Unable to play this video source. Attach a valid MP4/WebM file.', 'error');
+          return;
+        }
+        setIsBuffering(true);
+        const playPromise = vid.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(() => {
+              setIsPlaying(true);
+              setIsBuffering(false);
+            })
+            .catch(() => {
+              setIsPlaying(false);
+              setIsBuffering(false);
+              setPlayerError(true);
+              toast('Unable to play this video source. Attach a valid MP4/WebM file.', 'error');
+            });
+        } else {
+          setIsPlaying(true);
+          setIsBuffering(false);
+        }
       } else {
-        htmlVideoRef.current.pause();
+        vid.pause();
         setIsPlaying(false);
       }
       return;
@@ -536,6 +702,8 @@ export const YouTubePlayerView: React.FC = () => {
     if (ytPlayerRef.current) {
       try {
         if (isPlaying) {
+          clearRevealTimer();
+          setFrameRevealed(false);
           ytPlayerRef.current.pauseVideo();
           setIsPlaying(false);
         } else {
@@ -544,9 +712,10 @@ export const YouTubePlayerView: React.FC = () => {
             setCurrentSec(0);
             setIsEnded(false);
           }
+          clearRevealTimer();
+          setFrameRevealed(false);
           setIsBuffering(true);
           ytPlayerRef.current.playVideo();
-          setIsPlaying(true);
         }
       } catch {
         setIsBuffering(false);
@@ -559,9 +728,12 @@ export const YouTubePlayerView: React.FC = () => {
     setCurrentSec(clamped);
     setManualTimeInput(formatSeconds(clamped));
     try {
-      if (activeHtmlSrc && htmlVideoRef.current) {
+      if (activeHtmlSrc && !playerError && htmlVideoRef.current) {
         htmlVideoRef.current.currentTime = clamped;
       } else {
+        clearRevealTimer();
+        setFrameRevealed(false);
+        if (isPlaying) setIsBuffering(true);
         ytPlayerRef.current?.seekTo(clamped, true);
       }
     } catch {
@@ -588,15 +760,49 @@ export const YouTubePlayerView: React.FC = () => {
 
   const toggleFullscreen = () => {
     const el = playerShellRef.current;
-    if (!el) return;
-    try {
-      if (!document.fullscreenElement) {
-        void el.requestFullscreen?.()?.catch?.(() => {});
+    const orient = screen.orientation as ScreenOrientation & {
+      lock?: (orientation: 'landscape' | 'portrait' | 'any') => Promise<void>;
+      unlock?: () => void;
+    };
+
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      setShowFsControls(true);
+      setViewportPortrait(window.innerHeight > window.innerWidth);
+      if (el?.requestFullscreen) {
+        el.requestFullscreen()
+          .then(() => {
+            try {
+              void orient?.lock?.('landscape')?.catch?.(() => {});
+            } catch {
+              // CSS rotated landscape fallback handles portrait WebViews automatically
+            }
+          })
+          .catch(() => {
+            try {
+              void orient?.lock?.('landscape')?.catch?.(() => {});
+            } catch {
+              // Fallback stays active via CSS fixed fullscreen + landscape rotation
+            }
+          });
       } else {
-        void document.exitFullscreen?.()?.catch?.(() => {});
+        try {
+          void orient?.lock?.('landscape')?.catch?.(() => {});
+        } catch {
+          // Fallback stays active
+        }
       }
-    } catch {
-      // Fullscreen unavailable in this WebView
+    } else {
+      setIsFullscreen(false);
+      clearFsHideTimer();
+      try {
+        if (document.fullscreenElement) {
+          void document.exitFullscreen?.()?.catch?.(() => {});
+        }
+        orient?.unlock?.();
+      } catch {
+        // ignore
+      }
     }
   };
 
@@ -618,13 +824,16 @@ export const YouTubePlayerView: React.FC = () => {
     if (!trimmed) return;
     const ytId = extractYouTubeVideoId(trimmed);
     const sourceType: 'YOUTUBE' | 'DIRECT_URL' = ytId ? 'YOUTUBE' : 'DIRECT_URL';
-    await updateLecture({ ...lecture, youtubeUrl: trimmed, videoSourceType: sourceType });
+    clearRevealTimer();
+    setFrameRevealed(false);
     setPlayerError(false);
+    setIsBuffering(true);
+    await updateLecture({ ...lecture, youtubeUrl: trimmed, videoSourceType: sourceType });
     toast('Video link saved.', 'success');
   };
 
   const handleAttachOfflineVideo = async (file: File) => {
-    if (!file.type.startsWith('video/')) {
+    if (!isValidVideoMime(file.type, file.name)) {
       toast('Select a valid video file (.mp4, .webm, .mov).', 'error');
       return;
     }
@@ -645,6 +854,9 @@ export const YouTubePlayerView: React.FC = () => {
     if (manualBlobUrlRef.current) URL.revokeObjectURL(manualBlobUrlRef.current);
     const nextUrl = URL.createObjectURL(file);
     manualBlobUrlRef.current = nextUrl;
+    setPlayerError(false);
+    setIsBuffering(false);
+    setPlayerReady(false);
     setLocalVideoUrl(nextUrl);
     toast(`Saved "${file.name}" for offline playback!`, 'success');
     if (localFileInputRef.current) localFileInputRef.current.value = '';
@@ -662,13 +874,20 @@ export const YouTubePlayerView: React.FC = () => {
     try {
       const resp = await fetch(lecture.youtubeUrl);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const headerMime = (resp.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (headerMime && !isValidVideoMime(headerMime, lecture.youtubeUrl)) {
+        throw new Error('Link did not return a playable video file');
+      }
       const blob = await resp.blob();
+      if (blob.size === 0 || !isValidVideoMime(blob.type || headerMime, lecture.youtubeUrl)) {
+        throw new Error('Downloaded file is not a playable video');
+      }
       const name = lecture.youtubeUrl.split('/').pop()?.split('?')[0] || `${lecture.title}.mp4`;
       await idbSaveVideoBlob({
         id: lecture.id,
         blob,
         fileName: name,
-        mimeType: blob.type || 'video/mp4',
+        mimeType: blob.type || headerMime || 'video/mp4',
         sizeBytes: blob.size,
         storedAt: new Date().toISOString(),
       });
@@ -681,6 +900,7 @@ export const YouTubePlayerView: React.FC = () => {
       if (manualBlobUrlRef.current) URL.revokeObjectURL(manualBlobUrlRef.current);
       const nextUrl = URL.createObjectURL(blob);
       manualBlobUrlRef.current = nextUrl;
+      setPlayerError(false);
       setLocalVideoUrl(nextUrl);
       toast(`Downloaded ${(blob.size / (1024 * 1024)).toFixed(1)} MB for offline viewing!`, 'success');
     } catch (err) {
@@ -790,262 +1010,387 @@ export const YouTubePlayerView: React.FC = () => {
 
       {/* Main Full-width Player Card (100% App-Owned Controls) */}
       <div className="ss-card overflow-hidden w-full">
-        <div ref={playerShellRef} className="bg-black w-full">
-          {activeHtmlSrc ? (
-            <div className="aspect-video w-full bg-[#090D16] relative" onClick={togglePlayPause}>
-              <video
-                ref={htmlVideoRef}
-                src={activeHtmlSrc}
-                controls={false}
-                playsInline
-                preload="auto"
-                className={`w-full h-full object-contain transition-opacity duration-300 ${
-                  precachePct !== null ? 'opacity-0' : 'opacity-100'
-                }`}
-                onLoadedMetadata={(e) => {
-                  const vid = e.currentTarget;
-                  if (Number.isFinite(vid.duration) && vid.duration > 0) {
-                    setDurationSec(vid.duration);
-                  }
-                  const startAt = Math.max(
-                    0,
-                    Math.floor(activeLectureSeekSec ?? lecture.lastWatchedSeconds ?? 0)
-                  );
-                  if (startAt > 0 && vid.duration > startAt) {
-                    vid.currentTime = startAt;
-                  }
-                  vid.playbackRate = speed;
-                  setPlayerReady(true);
-                  setIsBuffering(false);
-                }}
-                onCanPlay={() => {
-                  setPlayerReady(true);
-                  setIsBuffering(false);
-                }}
-                onWaiting={() => setIsBuffering(true)}
-                onPlaying={() => {
-                  setIsBuffering(false);
-                  setIsPlaying(true);
-                  setHasStartedOnce(true);
-                  setIsEnded(false);
-                }}
-                onTimeUpdate={(e) => {
-                  const sec = e.currentTarget.currentTime;
-                  if (Number.isFinite(sec)) setCurrentSec(sec);
-                }}
-                onPlay={() => setIsPlaying(true)}
-                onPause={(e) => {
-                  setIsPlaying(false);
-                  const sec = e.currentTarget.currentTime;
-                  setManualTimeInput(formatSeconds(sec));
-                  void persistProgress(sec);
-                }}
-                onEnded={(e) => {
-                  setIsPlaying(false);
-                  setIsEnded(true);
-                  const endSec = e.currentTarget.duration || e.currentTarget.currentTime;
-                  setCurrentSec(endSec);
-                  void markAutoCompleted(endSec);
-                }}
-              />
-              {precachePct !== null ? (
-                <div className="absolute inset-0 bg-[#090D16] text-white flex flex-col items-center justify-center p-6 text-center gap-3">
-                  <div className="relative w-16 h-16 flex items-center justify-center">
-                    <svg width={64} height={64} className="-rotate-90">
-                      <circle cx={32} cy={32} r={27} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={4.5} />
-                      <circle
-                        cx={32}
-                        cy={32}
-                        r={27}
-                        fill="none"
-                        stroke="#3B82F6"
-                        strokeWidth={4.5}
-                        strokeLinecap="round"
-                        strokeDasharray={2 * Math.PI * 27}
-                        strokeDashoffset={2 * Math.PI * 27 * (1 - Math.max(0.06, precachePct / 100))}
-                      />
-                    </svg>
-                    <span className="absolute text-xs font-bold tabular-nums">{precachePct}%</span>
-                  </div>
-                  <div className="text-sm font-semibold">Caching lecture in app...</div>
-                  <p className="text-[11.5px] text-white/65 max-w-xs">
-                    Stored only inside StudySync — nothing saved to your phone gallery.
-                  </p>
-                </div>
-              ) : isBuffering ? (
-                <div className="pointer-events-none absolute inset-0 bg-[#090D16]/90 text-white flex flex-col items-center justify-center gap-2.5">
-                  <Loader2 size={28} className="animate-spin text-[#60A5FA]" />
-                  <span className="text-xs font-medium text-white/80">Preparing video...</span>
-                </div>
-              ) : !isPlaying ? (
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#090D16]/75 backdrop-blur-sm p-5 text-center">
-                  <div className="w-16 h-16 rounded-full bg-white text-[#1E40AF] flex items-center justify-center shadow-2xl">
-                    {isEnded ? <RotateCcw size={26} /> : <Play size={28} className="ml-1" />}
-                  </div>
-                  <div className="text-white">
-                    <div className="text-sm font-semibold line-clamp-1 max-w-sm">{lecture.title}</div>
-                    <div className="text-[11.5px] text-white/70 tabular-nums mt-0.5">
-                      {isEnded ? 'Lecture finished · Tap to replay' : `Ready · Resume at ${formatSeconds(currentSec)}`}
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : ytVideoId && !playerError ? (
-            <div className="aspect-video w-full bg-[#090D16] relative overflow-hidden">
-              {/* Scaled edge-masked iframe keeps third-party edges & badges out of view */}
+        <div
+          ref={playerShellRef}
+          className={
+            isFullscreen
+              ? 'fixed inset-0 z-[120] bg-black overflow-hidden flex items-center justify-center'
+              : 'bg-black w-full'
+          }
+        >
+          {/* Inner stage rotates cleanly to landscape on portrait screens when orientation lock is unavailable */}
+          <div
+            className={
+              isFullscreen
+                ? viewportPortrait
+                  ? 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-90 w-[100dvh] h-[100dvw] bg-black flex flex-col overflow-hidden'
+                  : 'relative w-full h-full bg-black flex flex-col overflow-hidden'
+                : 'w-full'
+            }
+          >
+            {/* Fullscreen Top Header */}
+            {isFullscreen && (
               <div
-                ref={ytContainerRef}
-                className={`w-full h-full scale-[1.12] origin-center [&>iframe]:w-full [&>iframe]:h-full pointer-events-none transition-opacity duration-300 ${
-                  isPlaying && !isBuffering ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
-
-              {/* StudySync-owned interactive curtain — zero external chrome on load, buffer, pause, or end */}
-              <button
-                type="button"
-                onClick={togglePlayPause}
-                aria-label={isPlaying ? 'Pause lecture' : 'Play lecture'}
-                className={`absolute inset-0 flex flex-col items-center justify-center p-5 text-center transition-colors ${
-                  isPlaying && !isBuffering
-                    ? 'bg-transparent'
-                    : 'bg-gradient-to-br from-[#0B1224] via-[#0F1B38] to-[#1E1B4B]'
+                className={`absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-4 pt-3 pb-6 bg-gradient-to-b from-black/85 via-black/45 to-transparent transition-opacity duration-200 ${
+                  showFsControls || !isPlaying ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
                 }`}
               >
-                {!playerReady || isBuffering ? (
-                  <div className="flex flex-col items-center gap-3 text-white">
-                    <div className="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
-                      <Loader2 size={28} className="animate-spin text-[#60A5FA]" />
-                    </div>
-                    <div className="space-y-1">
-                      <div className="text-sm font-semibold">
-                        {!playerReady ? 'Preparing lecture inside StudySync...' : 'Buffering stream...'}
+                <div className="min-w-0 text-white">
+                  <div className="text-sm font-semibold truncate">{lecture.title}</div>
+                  <div className="text-[11px] text-white/70 truncate">
+                    {subject?.name || 'Subject'} · {chapter?.title || 'Chapter'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  aria-label="Exit fullscreen"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0 active:scale-90"
+                >
+                  <Minimize size={17} />
+                </button>
+              </div>
+            )}
+
+            {/* Video Stage — container-query 16:9 fit keeps 100% of the lecture visible with zero cropping */}
+            <div
+              className={
+                isFullscreen
+                  ? 'ss-player-stage flex-1 min-h-0 w-full h-full bg-black flex items-center justify-center relative overflow-hidden'
+                  : 'aspect-video w-full bg-[#090D16] relative overflow-hidden'
+              }
+            >
+              {activeHtmlSrc && !playerError ? (
+                <div
+                  className={isFullscreen ? 'w-full h-full relative flex items-center justify-center' : 'w-full h-full relative'}
+                  onClick={() => {
+                    if (isFullscreen) {
+                      if (showFsControls && isPlaying) {
+                        setShowFsControls(false);
+                        clearFsHideTimer();
+                      } else {
+                        bumpFsControls();
+                      }
+                    } else {
+                      togglePlayPause();
+                    }
+                  }}
+                >
+                  {precachePct === null && (
+                    <video
+                      ref={htmlVideoRef}
+                      src={activeHtmlSrc}
+                      controls={false}
+                      playsInline
+                      preload="auto"
+                      className="w-full h-full object-contain"
+                      onLoadedMetadata={(e) => {
+                        const vid = e.currentTarget;
+                        if (Number.isFinite(vid.duration) && vid.duration > 0) {
+                          setDurationSec(vid.duration);
+                        }
+                        const startAt = Math.max(
+                          0,
+                          Math.floor(activeLectureSeekSec ?? lecture.lastWatchedSeconds ?? 0)
+                        );
+                        if (startAt > 0 && vid.duration > startAt) {
+                          vid.currentTime = startAt;
+                        }
+                        vid.playbackRate = speed;
+                        setPlayerReady(true);
+                        setIsBuffering(false);
+                      }}
+                      onCanPlay={() => {
+                        setPlayerReady(true);
+                        setIsBuffering(false);
+                      }}
+                      onWaiting={() => setIsBuffering(true)}
+                      onPlaying={() => {
+                        setIsBuffering(false);
+                        setIsPlaying(true);
+                        setHasStartedOnce(true);
+                        setIsEnded(false);
+                      }}
+                      onTimeUpdate={(e) => {
+                        const sec = e.currentTarget.currentTime;
+                        if (Number.isFinite(sec)) setCurrentSec(sec);
+                      }}
+                      onPlay={() => setIsPlaying(true)}
+                      onPause={(e) => {
+                        setIsPlaying(false);
+                        const sec = e.currentTarget.currentTime;
+                        setManualTimeInput(formatSeconds(sec));
+                        void persistProgress(sec);
+                      }}
+                      onEnded={(e) => {
+                        setIsPlaying(false);
+                        setIsEnded(true);
+                        const endSec = e.currentTarget.duration || e.currentTarget.currentTime;
+                        setCurrentSec(endSec);
+                        void markAutoCompleted(endSec);
+                      }}
+                      onError={() => {
+                        setIsPlaying(false);
+                        setIsBuffering(false);
+                        setPlayerReady(false);
+                        if (localVideoUrl) {
+                          setLocalVideoUrl(null);
+                        }
+                        setPlayerError(true);
+                      }}
+                    />
+                  )}
+                  {precachePct !== null ? (
+                    <div className="absolute inset-0 bg-[#090D16] text-white flex flex-col items-center justify-center p-6 text-center gap-3">
+                      <div className="relative w-16 h-16 flex items-center justify-center">
+                        <svg width={64} height={64} className="-rotate-90">
+                          <circle cx={32} cy={32} r={27} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={4.5} />
+                          <circle
+                            cx={32}
+                            cy={32}
+                            r={27}
+                            fill="none"
+                            stroke="#3B82F6"
+                            strokeWidth={4.5}
+                            strokeLinecap="round"
+                            strokeDasharray={2 * Math.PI * 27}
+                            strokeDashoffset={2 * Math.PI * 27 * (1 - Math.max(0.06, precachePct / 100))}
+                          />
+                        </svg>
+                        <span className="absolute text-xs font-bold tabular-nums">{precachePct}%</span>
                       </div>
-                      <p className="text-[11.5px] text-white/65">
-                        Loads directly inside the app player
+                      <div className="text-sm font-semibold">Caching lecture in app...</div>
+                      <p className="text-[11.5px] text-white/65 max-w-xs">
+                        Stored only inside StudySync — nothing saved to your phone gallery.
                       </p>
                     </div>
-                  </div>
-                ) : !isPlaying ? (
-                  <div className="flex flex-col items-center gap-3 text-white">
-                    <div className="w-16 h-16 rounded-full bg-white text-[#1E40AF] flex items-center justify-center shadow-2xl transition-transform active:scale-95">
-                      {isEnded ? <RotateCcw size={26} /> : <Play size={28} className="ml-1" />}
+                  ) : isBuffering ? (
+                    <div className="pointer-events-none absolute inset-0 bg-[#090D16]/90 text-white flex flex-col items-center justify-center gap-2.5">
+                      <Loader2 size={28} className="animate-spin text-[#60A5FA]" />
+                      <span className="text-xs font-medium text-white/80">Preparing video...</span>
                     </div>
-                    <div className="space-y-0.5 max-w-md">
-                      <div className="text-[15px] font-semibold line-clamp-1">{lecture.title}</div>
-                      <div className="text-xs text-white/75 tabular-nums">
-                        {isEnded
-                          ? 'Completed · Tap to watch again'
-                          : hasStartedOnce
-                            ? `Paused at ${formatSeconds(currentSec)} · Tap to resume`
-                            : currentSec > 0
-                              ? `Ready · Start at ${formatSeconds(currentSec)}`
-                              : 'Ready to play inside StudySync'}
+                  ) : !isPlaying ? (
+                    <div
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        togglePlayPause();
+                      }}
+                      className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#090D16]/75 backdrop-blur-sm p-5 text-center cursor-pointer"
+                    >
+                      <div className="w-16 h-16 rounded-full bg-white text-[#1E40AF] flex items-center justify-center shadow-2xl">
+                        {isEnded ? <RotateCcw size={26} /> : <Play size={28} className="ml-1" />}
+                      </div>
+                      <div className="text-white">
+                        <div className="text-sm font-semibold line-clamp-1 max-w-sm">{lecture.title}</div>
+                        <div className="text-[11.5px] text-white/70 tabular-nums mt-0.5">
+                          {isEnded ? 'Lecture finished · Tap to replay' : `Ready · Resume at ${formatSeconds(currentSec)}`}
+                        </div>
                       </div>
                     </div>
+                  ) : null}
+                </div>
+              ) : ytVideoId && !playerError ? (
+                <div
+                  className={
+                    isFullscreen
+                      ? 'ss-fit-16x9 relative bg-[#090D16] overflow-hidden shrink-0'
+                      : 'w-full h-full bg-[#090D16] relative overflow-hidden'
+                  }
+                >
+                  {/* Full uncropped 16:9 iframe kept hidden behind StudySync curtain until playback settles */}
+                  <div
+                    ref={ytContainerRef}
+                    className={`w-full h-full [&>iframe]:w-full [&>iframe]:h-full pointer-events-none transition-opacity duration-300 ${
+                      frameRevealed ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+
+                  {/* StudySync-owned interactive curtain hides startup, pause, buffer, seek, and end overlays */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isFullscreen && isPlaying) {
+                        if (showFsControls) {
+                          setShowFsControls(false);
+                          clearFsHideTimer();
+                        } else {
+                          bumpFsControls();
+                        }
+                      } else {
+                        togglePlayPause();
+                      }
+                    }}
+                    aria-label={isPlaying ? 'Controls or pause lecture' : 'Play lecture'}
+                    className={`absolute inset-0 flex flex-col items-center justify-center p-5 text-center transition-colors ${
+                      frameRevealed
+                        ? 'bg-transparent'
+                        : 'bg-gradient-to-br from-[#0B1224] via-[#0F1B38] to-[#1E1B4B]'
+                    }`}
+                  >
+                    {!playerReady || isBuffering || (isPlaying && !frameRevealed) ? (
+                      <div className="flex flex-col items-center gap-3 text-white">
+                        <div className="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
+                          <Loader2 size={28} className="animate-spin text-[#60A5FA]" />
+                        </div>
+                        <div className="space-y-1">
+                          <div className="text-sm font-semibold">
+                            {!playerReady
+                              ? 'Preparing lecture inside StudySync...'
+                              : isPlaying
+                                ? 'Starting clean playback...'
+                                : 'Buffering stream...'}
+                          </div>
+                          <p className="text-[11.5px] text-white/65">
+                            Loads directly inside the app player
+                          </p>
+                        </div>
+                      </div>
+                    ) : !isPlaying ? (
+                      <div className="flex flex-col items-center gap-3 text-white">
+                        <div className="w-16 h-16 rounded-full bg-white text-[#1E40AF] flex items-center justify-center shadow-2xl transition-transform active:scale-95">
+                          {isEnded ? <RotateCcw size={26} /> : <Play size={28} className="ml-1" />}
+                        </div>
+                        <div className="space-y-0.5 max-w-md">
+                          <div className="text-[15px] font-semibold line-clamp-1">{lecture.title}</div>
+                          <div className="text-xs text-white/75 tabular-nums">
+                            {isEnded
+                              ? 'Completed · Tap to watch again'
+                              : hasStartedOnce
+                                ? `Paused at ${formatSeconds(currentSec)} · Tap to resume`
+                                : currentSec > 0
+                                  ? `Ready · Start at ${formatSeconds(currentSec)}`
+                                  : 'Ready to play inside StudySync'}
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                  </button>
+                </div>
+              ) : (
+                <div className="w-full h-full bg-[#090D16] text-white flex flex-col items-center justify-center p-6 text-center gap-3">
+                  <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center">
+                    <Play size={26} className="text-[#60A5FA] ml-0.5" />
                   </div>
-                ) : null}
-              </button>
+                  <div className="text-base font-bold">
+                    {playerError
+                      ? 'This video source could not be played'
+                      : 'Attach an offline video file or add a video link'}
+                  </div>
+                  <p className="text-xs text-slate-300 max-w-sm">
+                    {playerError
+                      ? 'The linked file is unavailable or unsupported. Attach a valid MP4/WebM video file from your device or paste a working link below.'
+                      : 'Add an MP4/WebM file from your phone or paste a lecture video link below.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => localFileInputRef.current?.click()}
+                    className="ss-btn-primary px-5 h-10 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <HardDrive size={14} /> Attach Offline Video
+                  </button>
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="aspect-video w-full bg-[#090D16] text-white flex flex-col items-center justify-center p-6 text-center gap-3">
-              <div className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center">
-                <Play size={26} className="text-[#60A5FA] ml-0.5" />
-              </div>
-              <div className="text-base font-bold">
-                {playerError
-                  ? 'This stream blocked in-app playback'
-                  : 'Attach an offline video file or add a video link'}
-              </div>
-              <p className="text-xs text-slate-300 max-w-sm">
-                {playerError
-                  ? 'Attach a downloaded video file from your device to watch it cleanly inside StudySync.'
-                  : 'Add an MP4/WebM file from your phone or paste a lecture video link below.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => localFileInputRef.current?.click()}
-                className="ss-btn-primary px-5 h-10 text-xs inline-flex items-center gap-1.5"
+
+            {/* StudySync App-Owned Control Deck (overlaid in fullscreen so 100% of video shows) */}
+            {hasPlayableSource && (
+              <div
+                onClick={() => isFullscreen && bumpFsControls()}
+                className={
+                  isFullscreen
+                    ? `absolute inset-x-0 bottom-0 z-30 px-4 pt-6 pb-3 bg-gradient-to-t from-black/90 via-black/65 to-transparent text-white space-y-2 transition-opacity duration-200 ${
+                        showFsControls || !isPlaying ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                      }`
+                    : 'px-4 py-3 bg-[#141416] text-white space-y-2.5 border-t border-white/10'
+                }
               >
-                <HardDrive size={14} /> Attach Offline Video
-              </button>
-            </div>
-          )}
-
-          {/* StudySync App-Owned Control Deck */}
-          {hasPlayableSource && (
-            <div className="px-4 py-3 bg-[#141416] text-white space-y-2.5 border-t border-white/10">
-              <div className="flex items-center gap-2.5">
-                <span className="text-[11px] font-medium tabular-nums text-white/80 min-w-[44px]">
-                  {formatSeconds(currentSec)}
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={effectiveDuration}
-                  step={1}
-                  value={Math.min(currentSec, effectiveDuration)}
-                  onChange={(e) => handleSeekTo(Number(e.target.value))}
-                  aria-label="Seek lecture progress"
-                  className="flex-1 accent-[#3B82F6] h-1.5 rounded-full cursor-pointer"
-                />
-                <span className="text-[11px] font-medium tabular-nums text-white/60 min-w-[44px] text-right">
-                  {formatSeconds(effectiveDuration)}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={toggleMute}
-                    aria-label={isMuted ? 'Unmute' : 'Mute'}
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition active:scale-90"
-                  >
-                    {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-                  </button>
-                </div>
-
                 <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleSkip(-10)}
-                    aria-label="Back 10 seconds"
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[10px] font-semibold transition active:scale-90"
-                  >
-                    <RotateCcw size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={togglePlayPause}
-                    aria-label={isPlaying ? 'Pause' : 'Play'}
-                    className="w-11 h-11 rounded-full bg-[#3B82F6] hover:bg-[#60A5FA] text-white flex items-center justify-center shadow-lg transition active:scale-90"
-                  >
-                    {isPlaying ? <Pause size={19} /> : <Play size={19} className="ml-0.5" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSkip(10)}
-                    aria-label="Forward 10 seconds"
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-[10px] font-semibold transition active:scale-90"
-                  >
-                    <RotateCw size={16} />
-                  </button>
+                  <span className="text-[11px] font-medium tabular-nums text-white/80 min-w-[44px]">
+                    {formatSeconds(currentSec)}
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={effectiveDuration}
+                    step={1}
+                    value={Math.min(currentSec, effectiveDuration)}
+                    onChange={(e) => {
+                      handleSeekTo(Number(e.target.value));
+                      if (isFullscreen) bumpFsControls();
+                    }}
+                    aria-label="Seek lecture progress"
+                    className="flex-1 accent-[#3B82F6] h-1.5 rounded-full cursor-pointer"
+                  />
+                  <span className="text-[11px] font-medium tabular-nums text-white/60 min-w-[44px] text-right">
+                    {formatSeconds(effectiveDuration)}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={toggleFullscreen}
-                    aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition active:scale-90"
-                  >
-                    {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
-                  </button>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleMute();
+                        if (isFullscreen) bumpFsControls();
+                      }}
+                      aria-label={isMuted ? 'Unmute' : 'Mute'}
+                      className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition active:scale-90"
+                    >
+                      {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSkip(-10);
+                        if (isFullscreen) bumpFsControls();
+                      }}
+                      aria-label="Back 10 seconds"
+                      className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-[10px] font-semibold transition active:scale-90"
+                    >
+                      <RotateCcw size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        togglePlayPause();
+                        if (isFullscreen) bumpFsControls();
+                      }}
+                      aria-label={isPlaying ? 'Pause' : 'Play'}
+                      className="w-11 h-11 rounded-full bg-[#3B82F6] hover:bg-[#60A5FA] text-white flex items-center justify-center shadow-lg transition active:scale-90"
+                    >
+                      {isPlaying ? <Pause size={19} /> : <Play size={19} className="ml-0.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSkip(10);
+                        if (isFullscreen) bumpFsControls();
+                      }}
+                      aria-label="Forward 10 seconds"
+                      className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-[10px] font-semibold transition active:scale-90"
+                    >
+                      <RotateCw size={16} />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={toggleFullscreen}
+                      aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter landscape fullscreen'}
+                      className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition active:scale-90"
+                    >
+                      {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         <div className="p-4 space-y-4">

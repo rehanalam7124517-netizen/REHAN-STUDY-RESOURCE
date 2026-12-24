@@ -274,7 +274,7 @@ export const AnalyticsView: React.FC = () => {
           </h3>
           {(snapshot.userSettings?.backlogZeroHistory || []).length === 0 ? (
             <p className="text-xs text-[var(--text-muted)] py-8 text-center">
-              Clear all lectures and linked practice sets across all 5 subjects to record your first Backlog Zero milestone.
+              Clear all lectures and linked practice sets across all {snapshot.subjects.length} subjects to record your first Backlog Zero milestone.
             </p>
           ) : (
             <div className="divide-y divide-[var(--border-hairline)]">

@@ -163,7 +163,7 @@ export const SettingsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 w-full">
       <PageBanner
         tone="blue"
         icon={Settings}
