@@ -17,39 +17,23 @@ import {
   type FoundationBridgeItem,
 } from '../../data/jeeFoundationAndRef';
 import { FORMULA_SUBJECT_META, type FormulaSubject } from '../../data/jeeFormulas';
-
-const STORAGE_KEY = 'studysync_foundation_mastered';
-
-function loadSet(): Set<string> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return new Set();
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? new Set(arr.filter((x) => typeof x === 'string')) : new Set();
-  } catch {
-    return new Set();
-  }
-}
+import { updateUserSettings } from '../../services/jeeStore';
 
 export const FoundationBridgeView: React.FC = () => {
-  const { navigate, toast } = useApp();
+  const { snapshot, navigate, toast } = useApp();
   const [subject, setSubject] = useState<'ALL' | FormulaSubject>('ALL');
   const [search, setSearch] = useState('');
-  const [mastered, setMastered] = useState<Set<string>>(() => loadSet());
+  const mastered = useMemo(
+    () => new Set(snapshot.userSettings?.foundationMasteredIds || []),
+    [snapshot.userSettings?.foundationMasteredIds]
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const toggleMastered = (id: string) => {
-    setMastered((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(next)));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    const next = new Set(mastered);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    void updateUserSettings({ foundationMasteredIds: Array.from(next).slice(-200) });
   };
 
   const filtered = useMemo(() => {

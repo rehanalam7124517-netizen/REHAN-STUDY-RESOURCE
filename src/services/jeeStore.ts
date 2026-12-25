@@ -37,12 +37,16 @@ import {
 import type {
   Bookmark,
   Chapter,
+  ChapterHeatStatus,
   CollectionName,
   DailyTask,
   JeeNote,
   Lecture,
+  MistakeEntryType,
+  MistakeLog,
   PdfCategory,
   PdfDocument,
+  PdfReaderPreferences,
   PracticeSet,
   PriorityLevel,
   RevisionTask,
@@ -103,6 +107,7 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
     sundayReleases,
     scheduleHistory,
     settingsList,
+    mistakeLogs,
   ] = await Promise.all([
     idbGetAll<Subject>('subjects'),
     idbGetAll<Chapter>('chapters'),
@@ -117,6 +122,7 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
     idbGetAll<SundayRelease>('sundayReleases'),
     idbGetAll<ScheduleHistory>('scheduleHistory'),
     idbGetAll<UserSettings>('userSettings'),
+    idbGetAll<MistakeLog>('mistakeLogs'),
   ]);
 
   let finalSubjects = subjects;
@@ -316,6 +322,7 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
     sundayReleases: [...sundayReleases].sort((a, b) => b.releaseDate.localeCompare(a.releaseDate)),
     scheduleHistory: [...finalScheduleHistory].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     userSettings: finalSettings,
+    mistakeLogs: [...mistakeLogs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
   };
 }
 
@@ -1202,4 +1209,223 @@ export async function resetWorkspace(): Promise<void> {
   await idbPutMany('subjects', buildDefaultSubjects(ownerId));
   await idbPut('userSettings', buildDefaultSettings(ownerId));
   emitUpdated();
+}
+
+// Mistake Log CRUD (synced per account in users/{uid}/mistakeLogs/{mistakeId})
+export async function addMistakeLog(input: {
+  date?: string;
+  subject: 'PHYSICS' | 'CHEMISTRY' | 'MATHS';
+  errorType: MistakeEntryType;
+  topic: string;
+  whatWentWrong: string;
+  fixNote?: string;
+}): Promise<MistakeLog> {
+  const now = new Date().toISOString();
+  const item: MistakeLog = {
+    id: makeId('mst'),
+    ownerId: getOwnerId(),
+    date: input.date || getTodayStr(),
+    subject: input.subject,
+    errorType: input.errorType,
+    topic: input.topic.trim().slice(0, 200),
+    whatWentWrong: input.whatWentWrong.trim().slice(0, 1500),
+    fixNote: (input.fixNote || '').trim().slice(0, 1500),
+    resolved: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  return saveEntity('mistakeLogs', item);
+}
+
+export async function updateMistakeLog(entry: MistakeLog): Promise<MistakeLog> {
+  const next: MistakeLog = {
+    ...entry,
+    ownerId: entry.ownerId === 'local_user' ? getOwnerId() : entry.ownerId,
+    topic: entry.topic.trim().slice(0, 200),
+    whatWentWrong: entry.whatWentWrong.trim().slice(0, 1500),
+    fixNote: (entry.fixNote || '').trim().slice(0, 1500),
+    updatedAt: new Date().toISOString(),
+  };
+  return saveEntity('mistakeLogs', next);
+}
+
+export async function deleteMistakeLog(id: string): Promise<void> {
+  await deleteEntity('mistakeLogs', id);
+}
+
+// Safe helper to keep bounded dailyHabitsMap inside userSettings doc (max 120 most recent dates)
+export function pruneDailyHabitsMap(
+  map: Record<string, Record<string, boolean>>
+): Record<string, Record<string, boolean>> {
+  const keys = Object.keys(map).sort().slice(-120);
+  const out: Record<string, Record<string, boolean>> = {};
+  for (const k of keys) out[k] = map[k];
+  return out;
+}
+
+/**
+ * One-time safe migration: lifts any existing device-local tool data
+ * (formulas, 10th bridge, weightage heat map, streak check-ins, daily habits,
+ * PDF prefs, mistake log) into the user's synced IndexedDB + Firestore account.
+ */
+const TOOL_MIGRATION_FLAG = 'studysync_migrated_tools_to_cloud_v1';
+
+export async function migrateToolProgressToCloud(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    if (localStorage.getItem(TOOL_MIGRATION_FLAG) === '1') return;
+
+    const snap = await loadWorkspaceSnapshot();
+    const base = snap.userSettings || buildDefaultSettings(getOwnerId());
+    const patch: Partial<UserSettings> = {};
+    let settingsChanged = false;
+
+    const readJson = <T,>(key: string): T | null => {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) as T) : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const mergeStrArr = (cloud: string[] | undefined, local: unknown, cap: number): string[] | null => {
+      if (!Array.isArray(local)) return null;
+      const cleanLocal = local.filter((x): x is string => typeof x === 'string');
+      if (cleanLocal.length === 0) return null;
+      const merged = Array.from(new Set([...(cloud || []), ...cleanLocal])).slice(-cap);
+      if (merged.length === (cloud || []).length) return null;
+      return merged;
+    };
+
+    const savedF = mergeStrArr(base.savedFormulaIds, readJson('studysync_saved_formulas'), 500);
+    if (savedF) {
+      patch.savedFormulaIds = savedF;
+      settingsChanged = true;
+    }
+
+    const revisedF = mergeStrArr(base.revisedFormulaIds, readJson('studysync_revised_formulas'), 500);
+    if (revisedF) {
+      patch.revisedFormulaIds = revisedF;
+      settingsChanged = true;
+    }
+
+    const foundM = mergeStrArr(base.foundationMasteredIds, readJson('studysync_foundation_mastered'), 200);
+    if (foundM) {
+      patch.foundationMasteredIds = foundM;
+      settingsChanged = true;
+    }
+
+    const streakC = mergeStrArr(base.streakCheckins, readJson('studysync_streak_checkins_v1'), 365);
+    if (streakC) {
+      patch.streakCheckins = streakC.sort();
+      settingsChanged = true;
+    }
+
+    const localCeleb = readJson<unknown>('studysync_celebrated_milestones_v1');
+    if (Array.isArray(localCeleb)) {
+      const nums = localCeleb
+        .map((x) => Number(x))
+        .filter((n) => Number.isFinite(n) && n > 0);
+      if (nums.length > 0) {
+        const merged = Array.from(new Set([...(base.celebratedMilestones || []), ...nums])).slice(0, 50);
+        if (merged.length !== (base.celebratedMilestones || []).length) {
+          patch.celebratedMilestones = merged;
+          settingsChanged = true;
+        }
+      }
+    }
+
+    const localHeat = readJson<Record<string, ChapterHeatStatus>>('studysync_chapter_heat_v1');
+    if (localHeat && typeof localHeat === 'object' && !Array.isArray(localHeat)) {
+      const mergedHeat = { ...localHeat, ...(base.chapterHeatMap || {}) };
+      if (Object.keys(mergedHeat).length > Object.keys(base.chapterHeatMap || {}).length) {
+        patch.chapterHeatMap = mergedHeat;
+        settingsChanged = true;
+      }
+    }
+
+    const habitsMerged: Record<string, Record<string, boolean>> = { ...(base.dailyHabitsMap || {}) };
+    let habitsTouched = false;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('studysync_daily_habits_')) continue;
+      const dateStr = k.replace('studysync_daily_habits_', '').slice(0, 10);
+      const val = readJson<Record<string, boolean>>(k);
+      if (dateStr.length === 10 && val && typeof val === 'object' && !habitsMerged[dateStr]) {
+        habitsMerged[dateStr] = val;
+        habitsTouched = true;
+      }
+    }
+    if (habitsTouched) {
+      patch.dailyHabitsMap = pruneDailyHabitsMap(habitsMerged);
+      settingsChanged = true;
+    }
+
+    const localPdfPrefs = readJson<PdfReaderPreferences>('studysync_pdf_prefs_v1');
+    if (localPdfPrefs && !base.pdfPrefs) {
+      patch.pdfPrefs = {
+        mode: localPdfPrefs.mode === 'single' ? 'single' : 'scroll',
+        theme:
+          localPdfPrefs.theme === 'sepia' || localPdfPrefs.theme === 'night'
+            ? localPdfPrefs.theme
+            : 'normal',
+        fitMode: localPdfPrefs.fitMode === 'page' ? 'page' : 'width',
+      };
+      settingsChanged = true;
+    }
+
+    if (settingsChanged) {
+      await updateUserSettings(patch);
+    }
+
+    // Migrate Mistake Log entries
+    const localMistakes = readJson<Array<{
+      id?: string;
+      date?: string;
+      subject?: string;
+      errorType?: string;
+      topic?: string;
+      whatWentWrong?: string;
+      fixNote?: string;
+      resolved?: boolean;
+    }>>('studysync_mistake_log_v1');
+
+    if (Array.isArray(localMistakes) && localMistakes.length > 0) {
+      const existingIds = new Set(snap.mistakeLogs.map((m) => m.id));
+      const now = new Date().toISOString();
+      const ownerId = getOwnerId();
+      const toInsert: MistakeLog[] = [];
+      for (const m of localMistakes) {
+        if (!m || !m.topic || !m.whatWentWrong) continue;
+        const id = typeof m.id === 'string' && /^[a-zA-Z0-9_-]+$/.test(m.id) ? m.id : makeId('mst');
+        if (existingIds.has(id)) continue;
+        const subj = m.subject === 'CHEMISTRY' || m.subject === 'MATHS' ? m.subject : 'PHYSICS';
+        const errType: MistakeEntryType =
+          m.errorType === 'SILLY' || m.errorType === 'FORMULA' || m.errorType === 'TIME'
+            ? m.errorType
+            : 'CONCEPT';
+        toInsert.push({
+          id,
+          ownerId,
+          date: typeof m.date === 'string' && m.date.length === 10 ? m.date : getTodayStr(),
+          subject: subj,
+          errorType: errType,
+          topic: String(m.topic).slice(0, 200),
+          whatWentWrong: String(m.whatWentWrong).slice(0, 1500),
+          fixNote: m.fixNote ? String(m.fixNote).slice(0, 1500) : '',
+          resolved: Boolean(m.resolved),
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+      if (toInsert.length > 0) {
+        await saveEntitiesBatch('mistakeLogs', toInsert);
+      }
+    }
+
+    localStorage.setItem(TOOL_MIGRATION_FLAG, '1');
+  } catch (err) {
+    console.warn('Tool progress migration warning:', err);
+  }
 }

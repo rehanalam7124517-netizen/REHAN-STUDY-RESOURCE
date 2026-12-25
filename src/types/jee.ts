@@ -216,6 +216,25 @@ export interface BacklogZeroRecord {
   modeTransition: string;
 }
 
+export type ChapterHeatStatus = 'NOT_STARTED' | 'WEAK' | 'REVISING' | 'STRONG';
+export type MistakeEntryType = 'SILLY' | 'CONCEPT' | 'FORMULA' | 'TIME';
+
+export interface MistakeLog extends BaseEntity {
+  date: string; // YYYY-MM-DD
+  subject: 'PHYSICS' | 'CHEMISTRY' | 'MATHS';
+  errorType: MistakeEntryType;
+  topic: string;
+  whatWentWrong: string;
+  fixNote?: string;
+  resolved: boolean;
+}
+
+export interface PdfReaderPreferences {
+  mode: 'scroll' | 'single';
+  theme: 'normal' | 'sepia' | 'night';
+  fitMode: 'width' | 'page';
+}
+
 export interface UserSettings extends BaseEntity {
   targetExamYear: number;
   dailyStudyTargetHours: number;
@@ -227,6 +246,15 @@ export interface UserSettings extends BaseEntity {
   sundayReminderEnabled: boolean;
   lastMode: PrepMode;
   backlogZeroHistory: BacklogZeroRecord[];
+  // Account-synced study tools & progress
+  savedFormulaIds?: string[];
+  revisedFormulaIds?: string[];
+  foundationMasteredIds?: string[];
+  chapterHeatMap?: Record<string, ChapterHeatStatus>;
+  streakCheckins?: string[];
+  celebratedMilestones?: number[];
+  dailyHabitsMap?: Record<string, Record<string, boolean>>;
+  pdfPrefs?: PdfReaderPreferences;
 }
 
 export type CollectionName =
@@ -242,7 +270,8 @@ export type CollectionName =
   | 'revisionTasks'
   | 'sundayReleases'
   | 'scheduleHistory'
-  | 'userSettings';
+  | 'userSettings'
+  | 'mistakeLogs';
 
 export interface SyncQueueItem {
   key: string; // `${collection}::${docId}`
@@ -275,4 +304,5 @@ export interface WorkspaceSnapshot {
   sundayReleases: SundayRelease[];
   scheduleHistory: ScheduleHistory[];
   userSettings: UserSettings | null;
+  mistakeLogs: MistakeLog[];
 }

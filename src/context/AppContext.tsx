@@ -20,6 +20,7 @@ import {
   adoptLocalDataForUid,
   JEE_UPDATED_EVENT,
   loadWorkspaceSnapshot,
+  migrateToolProgressToCloud,
   updateUserSettings,
 } from '../services/jeeStore';
 import {
@@ -134,6 +135,7 @@ const EMPTY_SNAPSHOT: WorkspaceSnapshot = {
   sundayReleases: [],
   scheduleHistory: [],
   userSettings: null,
+  mistakeLogs: [],
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -227,7 +229,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Init data + listeners
   useEffect(() => {
-    void refreshData();
+    void migrateToolProgressToCloud().then(() => refreshData());
     initSyncListeners(() => {
       void pullFromCloud(() => void refreshData());
     });
@@ -259,6 +261,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       window.clearTimeout(safetyTimer);
       if (nextUser && nextUser.emailVerified) {
         try {
+          await migrateToolProgressToCloud();
           await adoptLocalDataForUid(nextUser.uid);
           const now = new Date().toISOString();
           await upsertUserProfile({

@@ -32,6 +32,7 @@ import {
   deleteBookmark,
   updatePdf,
   updatePracticeSet,
+  updateUserSettings,
 } from '../../services/jeeStore';
 import {
   computePageLayout,
@@ -123,7 +124,23 @@ export const PdfReaderModal: React.FC = () => {
   const swipeStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const lastTapRef = useRef<number>(0);
 
-  const [prefs, setPrefs] = useState<ReaderPrefs>(loadPrefs);
+  const [prefs, setPrefs] = useState<ReaderPrefs>(() => {
+    const cloud = snapshot.userSettings?.pdfPrefs;
+    if (cloud) return cloud;
+    return loadPrefs();
+  });
+
+  // Keep prefs synced if cloud pull updates userSettings
+  useEffect(() => {
+    const cloud = snapshot.userSettings?.pdfPrefs;
+    if (!cloud) return;
+    setPrefs((prev) =>
+      prev.mode === cloud.mode && prev.theme === cloud.theme && prev.fitMode === cloud.fitMode
+        ? prev
+        : cloud
+    );
+  }, [snapshot.userSettings?.pdfPrefs]);
+
   const [loading, setLoading] = useState(true);
   const [loadProgress, setLoadProgress] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -161,6 +178,7 @@ export const PdfReaderModal: React.FC = () => {
     setPrefs((prev) => {
       const next = { ...prev, [key]: val };
       savePrefs(next);
+      void updateUserSettings({ pdfPrefs: next });
       return next;
     });
   }, []);

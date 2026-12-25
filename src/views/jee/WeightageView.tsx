@@ -5,10 +5,10 @@ import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
 import { JEE_CHAPTER_WEIGHTAGE, type WeightageTier } from '../../data/jeeWeightage';
 import { FORMULA_SUBJECT_META, type FormulaSubject } from '../../data/jeeFormulas';
+import { updateUserSettings } from '../../services/jeeStore';
+import type { ChapterHeatStatus } from '../../types/jee';
 
-type ChapterHeat = 'NOT_STARTED' | 'WEAK' | 'REVISING' | 'STRONG';
-
-const STORAGE_KEY = 'studysync_chapter_heat_v1';
+type ChapterHeat = ChapterHeatStatus;
 
 const HEAT_META: Record<ChapterHeat, { label: string; color: string; bg: string }> = {
   NOT_STARTED: { label: 'Todo', color: '#64748B', bg: 'rgba(100,116,139,0.12)' },
@@ -23,33 +23,17 @@ const TIER_META: Record<WeightageTier, { label: string; color: string }> = {
   B: { label: 'B-Tier', color: '#0284C7' },
 };
 
-function loadHeat(): Record<string, ChapterHeat> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, ChapterHeat>) : {};
-  } catch {
-    return {};
-  }
-}
-
 export const WeightageView: React.FC = () => {
-  const { toast } = useApp();
-  const [heatMap, setHeatMap] = useState<Record<string, ChapterHeat>>(() => loadHeat());
+  const { snapshot, toast } = useApp();
+  const heatMap: Record<string, ChapterHeat> = snapshot.userSettings?.chapterHeatMap || {};
   const [subject, setSubject] = useState<'ALL' | FormulaSubject>('ALL');
   const [classFilter, setClassFilter] = useState<'ALL' | '11' | '12'>('ALL');
   const [heatFilter, setHeatFilter] = useState<'ALL' | ChapterHeat>('ALL');
   const [search, setSearch] = useState('');
 
   const setChapterHeat = (id: string, next: ChapterHeat, title: string) => {
-    setHeatMap((prev) => {
-      const updated = { ...prev, [id]: next };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
-      return updated;
-    });
+    const updated = { ...heatMap, [id]: next };
+    void updateUserSettings({ chapterHeatMap: updated });
     if (next === 'STRONG') {
       try {
         void confetti({

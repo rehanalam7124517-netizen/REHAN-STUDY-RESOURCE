@@ -6,6 +6,7 @@ import type {
   DailyTask,
   JeeNote,
   Lecture,
+  MistakeLog,
   PdfDocument,
   PracticeSet,
   RevisionTask,
@@ -49,6 +50,7 @@ interface StudySyncJeeDB extends DBSchema {
   sundayReleases: { key: string; value: SundayRelease };
   scheduleHistory: { key: string; value: ScheduleHistory };
   userSettings: { key: string; value: UserSettings };
+  mistakeLogs: { key: string; value: MistakeLog };
   pdfBlobs: { key: string; value: PdfBlobRecord };
   videoBlobs: { key: string; value: VideoBlobRecord };
   syncQueue: { key: string; value: SyncQueueItem };
@@ -69,10 +71,11 @@ export const ALL_ENTITY_COLLECTIONS: CollectionName[] = [
   'sundayReleases',
   'scheduleHistory',
   'userSettings',
+  'mistakeLogs',
 ];
 
 const DB_NAME = 'studysync_jee_2028_v1';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBPDatabase<StudySyncJeeDB>> | null = null;
 

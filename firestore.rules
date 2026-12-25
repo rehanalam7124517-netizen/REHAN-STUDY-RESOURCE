@@ -266,20 +266,56 @@ service cloud.firestore {
         allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(historyId);
       }
 
+      function isValidUserSettings(ownerUid, sId) {
+        let d = incoming();
+        return isValidOwnerDoc(ownerUid, sId)
+          && d.targetExamYear is number
+          && d.dailyStudyTargetHours is number
+          && d.theme in ['dark', 'light']
+          && (!('savedFormulaIds' in d) || (d.savedFormulaIds is list && d.savedFormulaIds.size() <= 500 && (d.savedFormulaIds.size() == 0 || d.savedFormulaIds[0] is string)))
+          && (!('revisedFormulaIds' in d) || (d.revisedFormulaIds is list && d.revisedFormulaIds.size() <= 500 && (d.revisedFormulaIds.size() == 0 || d.revisedFormulaIds[0] is string)))
+          && (!('foundationMasteredIds' in d) || (d.foundationMasteredIds is list && d.foundationMasteredIds.size() <= 200 && (d.foundationMasteredIds.size() == 0 || d.foundationMasteredIds[0] is string)))
+          && (!('streakCheckins' in d) || (d.streakCheckins is list && d.streakCheckins.size() <= 400 && (d.streakCheckins.size() == 0 || d.streakCheckins[0] is string)))
+          && (!('celebratedMilestones' in d) || (d.celebratedMilestones is list && d.celebratedMilestones.size() <= 50 && (d.celebratedMilestones.size() == 0 || d.celebratedMilestones[0] is number)))
+          && (!('chapterHeatMap' in d) || (d.chapterHeatMap is map && d.chapterHeatMap.size() <= 200))
+          && (!('dailyHabitsMap' in d) || (d.dailyHabitsMap is map && d.dailyHabitsMap.size() <= 150))
+          && (!('pdfPrefs' in d) || (d.pdfPrefs is map && d.pdfPrefs.size() <= 10));
+      }
+
+      function isValidMistakeLog(ownerUid, mId) {
+        let d = incoming();
+        return isValidOwnerDoc(ownerUid, mId)
+          && isValidString(d.date, 10)
+          && d.subject in ['PHYSICS', 'CHEMISTRY', 'MATHS']
+          && d.errorType in ['SILLY', 'CONCEPT', 'FORMULA', 'TIME']
+          && isValidString(d.topic, 200)
+          && isValidString(d.whatWentWrong, 1500)
+          && (!('fixNote' in d) || isValidString(d.fixNote, 1500))
+          && d.resolved is bool;
+      }
+
       match /userSettings/{settingsId} {
         allow list: if isOwner(userId);
         allow get: if isOwner(userId) && isValidId(settingsId);
         allow create: if isVerifiedUser() && isOwner(userId) && isValidId(settingsId)
-          && isValidOwnerDoc(userId, settingsId)
-          && incoming().targetExamYear is number
-          && incoming().dailyStudyTargetHours is number
-          && incoming().theme in ['dark', 'light'];
+          && isValidUserSettings(userId, settingsId);
         allow update: if isVerifiedUser() && isOwner(userId) && isValidId(settingsId)
-          && isValidOwnerDoc(userId, settingsId)
+          && isValidUserSettings(userId, settingsId)
           && incoming().ownerId == existing().ownerId
-          && incoming().createdAt == existing().createdAt
-          && incoming().theme in ['dark', 'light'];
+          && incoming().createdAt == existing().createdAt;
         allow delete: if false;
+      }
+
+      match /mistakeLogs/{mistakeId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(mistakeId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(mistakeId)
+          && isValidMistakeLog(userId, mistakeId);
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(mistakeId)
+          && isValidMistakeLog(userId, mistakeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(mistakeId);
       }
     }
 

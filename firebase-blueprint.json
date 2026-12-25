@@ -279,10 +279,37 @@
         "sundayReminderEnabled": { "type": "boolean" },
         "lastMode": { "type": "string", "enum": ["BACKLOG", "NORMAL"] },
         "backlogZeroHistory": { "type": "array" },
+        "savedFormulaIds": { "type": "array" },
+        "revisedFormulaIds": { "type": "array" },
+        "foundationMasteredIds": { "type": "array" },
+        "chapterHeatMap": { "type": "object" },
+        "streakCheckins": { "type": "array" },
+        "celebratedMilestones": { "type": "array" },
+        "dailyHabitsMap": { "type": "object" },
+        "pdfPrefs": { "type": "object" },
         "createdAt": { "type": "string", "maxLength": 40 },
         "updatedAt": { "type": "string", "maxLength": 40 }
       },
       "required": ["id", "ownerId", "targetExamYear", "dailyStudyTargetHours", "theme", "createdAt", "updatedAt"]
+    },
+    "MistakeLog": {
+      "title": "MistakeLog",
+      "description": "Logged DPP/test mistake entry tracked by subject, error type, and resolution status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 10 },
+        "subject": { "type": "string", "enum": ["PHYSICS", "CHEMISTRY", "MATHS"] },
+        "errorType": { "type": "string", "enum": ["SILLY", "CONCEPT", "FORMULA", "TIME"] },
+        "topic": { "type": "string", "maxLength": 200 },
+        "whatWentWrong": { "type": "string", "maxLength": 1500 },
+        "fixNote": { "type": "string", "maxLength": 1500 },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "date", "subject", "errorType", "topic", "whatWentWrong", "resolved", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -340,7 +367,11 @@
     },
     "/users/{userId}/userSettings/{settingsId}": {
       "schema": "UserSettings",
-      "description": "User preferences and theme/playback settings"
+      "description": "User preferences, theme, formula progress, heat map, streak check-ins, daily rituals, and PDF prefs"
+    },
+    "/users/{userId}/mistakeLogs/{mistakeId}": {
+      "schema": "MistakeLog",
+      "description": "Interactive mistake notebook entries synced per account"
     }
   }
 }

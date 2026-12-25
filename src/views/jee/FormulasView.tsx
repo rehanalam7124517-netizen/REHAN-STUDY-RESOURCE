@@ -15,6 +15,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
 import { FormulaPracticePanel } from '../../components/jee/FormulaPracticePanel';
+import { updateUserSettings } from '../../services/jeeStore';
 import {
   FORMULA_SUBJECT_META,
   JEE_FORMULAS,
@@ -24,32 +25,10 @@ import {
   type JeeFormula,
 } from '../../data/jeeFormulas';
 
-const SAVED_KEY = 'studysync_saved_formulas';
-const DONE_KEY = 'studysync_revised_formulas';
-
-function loadIdSet(key: string): Set<string> {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? new Set(parsed.filter((x) => typeof x === 'string')) : new Set();
-  } catch {
-    return new Set();
-  }
-}
-
-function saveIdSet(key: string, next: Set<string>) {
-  try {
-    localStorage.setItem(key, JSON.stringify(Array.from(next)));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
 type ShowFilter = 'ALL' | 'HIGH_YIELD' | 'SAVED' | 'REVISED';
 
 export const FormulasView: React.FC = () => {
-  const { toast } = useApp();
+  const { snapshot, toast } = useApp();
   const [search, setSearch] = useState('');
   const [subject, setSubject] = useState<'ALL' | FormulaSubject>('ALL');
   const [classFilter, setClassFilter] = useState<'ALL' | FormulaClass>('ALL');
@@ -57,28 +36,35 @@ export const FormulasView: React.FC = () => {
   const [showFilter, setShowFilter] = useState<ShowFilter>('ALL');
   const [viewMode, setViewMode] = useState<'browse' | 'flashcards' | 'quiz'>('browse');
 
-  const [savedIds, setSavedIds] = useState<Set<string>>(() => loadIdSet(SAVED_KEY));
-  const [revisedIds, setRevisedIds] = useState<Set<string>>(() => loadIdSet(DONE_KEY));
+  const savedIds = useMemo(
+    () => new Set(snapshot.userSettings?.savedFormulaIds || []),
+    [snapshot.userSettings?.savedFormulaIds]
+  );
+  const revisedIds = useMemo(
+    () => new Set(snapshot.userSettings?.revisedFormulaIds || []),
+    [snapshot.userSettings?.revisedFormulaIds]
+  );
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const toggleSaved = (id: string) => {
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      saveIdSet(SAVED_KEY, next);
-      return next;
-    });
+    const next = new Set(savedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    void updateUserSettings({ savedFormulaIds: Array.from(next).slice(-500) });
   };
 
   const toggleRevised = (id: string) => {
-    setRevisedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      saveIdSet(DONE_KEY, next);
-      return next;
-    });
+    const next = new Set(revisedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    void updateUserSettings({ revisedFormulaIds: Array.from(next).slice(-500) });
+  };
+
+  const markRevised = (id: string) => {
+    if (revisedIds.has(id)) return;
+    const next = new Set(revisedIds);
+    next.add(id);
+    void updateUserSettings({ revisedFormulaIds: Array.from(next).slice(-500) });
   };
 
   const copyFormula = (f: JeeFormula) => {
@@ -363,15 +349,7 @@ export const FormulasView: React.FC = () => {
           mode={viewMode}
           formulas={filtered}
           revisedIds={revisedIds}
-          onMarkRevised={(id) => {
-            setRevisedIds((prev) => {
-              if (prev.has(id)) return prev;
-              const next = new Set(prev);
-              next.add(id);
-              saveIdSet(DONE_KEY, next);
-              return next;
-            });
-          }}
+          onMarkRevised={markRevised}
           toast={toast}
         />
       ) : grouped.length === 0 ? (

@@ -13,10 +13,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { addDays, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
+import { updateUserSettings } from '../../services/jeeStore';
 import type { WorkspaceSnapshot } from '../../types/jee';
-
-const CHECKIN_STORAGE_KEY = 'studysync_streak_checkins_v1';
-const CELEBRATED_STORAGE_KEY = 'studysync_celebrated_milestones_v1';
 
 interface MilestoneDef {
   days: number;
@@ -78,25 +76,6 @@ const MILESTONES: MilestoneDef[] = [
   },
 ];
 
-function loadStringArray(key: string): string[] {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveStringArray(key: string, items: string[]) {
-  try {
-    localStorage.setItem(key, JSON.stringify(items));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
 function fireMilestoneConfetti(strong = true) {
   try {
     const colors = ['#2563EB', '#7C3AED', '#0D9488', '#F59E0B', '#EC4899', '#10B981'];
@@ -157,9 +136,13 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
   toast,
 }) => {
   const today = getTodayStr();
-  const [checkins, setCheckins] = useState<string[]>(() => loadStringArray(CHECKIN_STORAGE_KEY));
-  const [celebrated, setCelebrated] = useState<number[]>(() =>
-    loadStringArray(CELEBRATED_STORAGE_KEY).map(Number).filter(Number.isFinite)
+  const checkins = useMemo(
+    () => snapshot.userSettings?.streakCheckins || [],
+    [snapshot.userSettings?.streakCheckins]
+  );
+  const celebrated = useMemo(
+    () => snapshot.userSettings?.celebratedMilestones || [],
+    [snapshot.userSettings?.celebratedMilestones]
   );
   const [selectedDay, setSelectedDay] = useState<{
     date: string;
@@ -288,7 +271,8 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
     return cols;
   }, [activityByDate, today]);
 
-  // Auto-celebrate newly unlocked milestones
+  // Auto-celebrate newly unlocked milestones (guarded so it only writes when a new milestone unlocks)
+  const celebratedRef = React.useRef<string>('');
   useEffect(() => {
     const newlyUnlocked = MILESTONES.filter(
       (m) => currentStreak >= m.days && !celebrated.includes(m.days)
@@ -297,9 +281,11 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
     const latest = newlyUnlocked[newlyUnlocked.length - 1];
     const nextCelebrated = Array.from(
       new Set([...celebrated, ...newlyUnlocked.map((m) => m.days)])
-    );
-    setCelebrated(nextCelebrated);
-    saveStringArray(CELEBRATED_STORAGE_KEY, nextCelebrated.map(String));
+    ).slice(0, 50);
+    const sig = nextCelebrated.join(',');
+    if (celebratedRef.current === sig) return;
+    celebratedRef.current = sig;
+    void updateUserSettings({ celebratedMilestones: nextCelebrated });
     fireMilestoneConfetti(true);
     toast(`Milestone unlocked: ${latest.days}d ${latest.title}!`, 'success');
   }, [currentStreak, celebrated, toast]);
@@ -313,11 +299,10 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
       toast(`Already checked in today (${currentStreak}d streak strong)!`, 'info');
       return;
     }
-    const next = Array.from(new Set([...checkins, today]));
-    setCheckins(next);
-    saveStringArray(CHECKIN_STORAGE_KEY, next);
+    const next = Array.from(new Set([...checkins, today])).sort().slice(-365);
+    void updateUserSettings({ streakCheckins: next });
     fireMilestoneConfetti(true);
-    toast('Daily study check-in complete! Keep the flame alive.', 'success');
+    toast('Daily study check-in saved to your account!', 'success');
   };
 
   const nextMilestone = MILESTONES.find((m) => currentStreak < m.days) || MILESTONES[MILESTONES.length - 1];

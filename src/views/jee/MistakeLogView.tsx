@@ -9,23 +9,12 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
-import { getTodayStr, makeId } from '../../data/jeeDefaults';
+import { getTodayStr } from '../../data/jeeDefaults';
 import { FORMULA_SUBJECT_META, type FormulaSubject } from '../../data/jeeFormulas';
+import { addMistakeLog, deleteMistakeLog, updateMistakeLog } from '../../services/jeeStore';
+import type { MistakeEntryType, MistakeLog } from '../../types/jee';
 
-export type MistakeType = 'SILLY' | 'CONCEPT' | 'FORMULA' | 'TIME';
-
-interface MistakeEntry {
-  id: string;
-  date: string;
-  subject: FormulaSubject;
-  errorType: MistakeType;
-  topic: string;
-  whatWentWrong: string;
-  fixNote: string;
-  resolved: boolean;
-}
-
-const STORAGE_KEY = 'studysync_mistake_log_v1';
+export type MistakeType = MistakeEntryType;
 
 const ERROR_META: Record<MistakeType, { label: string; color: string; bg: string }> = {
   SILLY: { label: 'Silly Error', color: '#D97706', bg: 'var(--hue-amber-bg)' },
@@ -34,28 +23,9 @@ const ERROR_META: Record<MistakeType, { label: string; color: string; bg: string
   TIME: { label: 'Time Pressure', color: '#0284C7', bg: 'var(--hue-blue-bg)' },
 };
 
-function loadEntries(): MistakeEntry[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveEntries(entries: MistakeEntry[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-  } catch {
-    // ignore
-  }
-}
-
 export const MistakeLogView: React.FC = () => {
-  const { toast } = useApp();
-  const [entries, setEntries] = useState<MistakeEntry[]>(() => loadEntries());
+  const { snapshot, toast } = useApp();
+  const entries: MistakeLog[] = snapshot.mistakeLogs;
   const [subject, setSubject] = useState<FormulaSubject>('PHYSICS');
   const [errorType, setErrorType] = useState<MistakeType>('CONCEPT');
   const [topic, setTopic] = useState('');
@@ -67,42 +37,29 @@ export const MistakeLogView: React.FC = () => {
   const [filterState, setFilterState] = useState<'ALL' | 'OPEN' | 'FIXED'>('ALL');
   const [search, setSearch] = useState('');
 
-  const handleAdd = (e: React.FormEvent) => {
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!topic.trim() || !whatWentWrong.trim()) {
       toast('Enter topic and what went wrong.', 'error');
       return;
     }
-    const next: MistakeEntry[] = [
-      {
-        id: makeId('mst'),
-        date: getTodayStr(),
-        subject,
-        errorType,
-        topic: topic.trim(),
-        whatWentWrong: whatWentWrong.trim(),
-        fixNote: fixNote.trim(),
-        resolved: false,
-      },
-      ...entries,
-    ];
-    setEntries(next);
-    saveEntries(next);
+    await addMistakeLog({
+      date: getTodayStr(),
+      subject,
+      errorType,
+      topic: topic.trim(),
+      whatWentWrong: whatWentWrong.trim(),
+      fixNote: fixNote.trim(),
+    });
     setTopic('');
     setWhatWentWrong('');
     setFixNote('');
-    toast('Mistake logged for revision!', 'success');
+    toast('Mistake saved to your account!', 'success');
   };
 
-  const toggleResolved = (id: string) => {
-    let becameFixed = false;
-    const next = entries.map((m) => {
-      if (m.id !== id) return m;
-      becameFixed = !m.resolved;
-      return { ...m, resolved: !m.resolved };
-    });
-    setEntries(next);
-    saveEntries(next);
+  const toggleResolved = async (entry: MistakeLog) => {
+    const becameFixed = !entry.resolved;
+    await updateMistakeLog({ ...entry, resolved: becameFixed });
     if (becameFixed) {
       try {
         void confetti({
@@ -118,10 +75,8 @@ export const MistakeLogView: React.FC = () => {
     }
   };
 
-  const removeEntry = (id: string) => {
-    const next = entries.filter((m) => m.id !== id);
-    setEntries(next);
-    saveEntries(next);
+  const removeEntry = async (id: string) => {
+    await deleteMistakeLog(id);
     toast('Entry removed.', 'info');
   };
 
@@ -298,7 +253,7 @@ export const MistakeLogView: React.FC = () => {
                   </div>
                   <button
                     type="button"
-                    onClick={() => removeEntry(m.id)}
+                    onClick={() => void removeEntry(m.id)}
                     className="ss-icon-btn w-7 h-7 flex items-center justify-center hover:text-[var(--tone-danger)] shrink-0"
                     aria-label="Delete mistake"
                   >
@@ -315,7 +270,7 @@ export const MistakeLogView: React.FC = () => {
                 )}
                 <button
                   type="button"
-                  onClick={() => toggleResolved(m.id)}
+                  onClick={() => void toggleResolved(m)}
                   className={`w-full h-8 rounded-xl text-[11.5px] font-bold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] ${
                     m.resolved
                       ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300'

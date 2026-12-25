@@ -38,7 +38,9 @@ import { computeStudyStreak } from '../../services/backlogEngine';
 import {
   addDailyTask,
   deleteDailyTask,
+  pruneDailyHabitsMap,
   updateDailyTask,
+  updateUserSettings,
 } from '../../services/jeeStore';
 
 const MiniRing: React.FC<{ pct: number; color: string; size?: number; stroke?: number }> = ({
@@ -85,37 +87,27 @@ export const DashboardView: React.FC = () => {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskSubject, setNewTaskSubject] = useState(snapshot.subjects[0]?.id || 'sub_physics');
   const [formulaTab, setFormulaTab] = useState<'ALL' | FormulaSubject>('ALL');
-  const habitsStorageKey = `studysync_daily_habits_${today}`;
-  const [habits, setHabits] = useState<Record<string, boolean>>(() => {
-    try {
-      const raw = localStorage.getItem(habitsStorageKey);
-      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-    } catch {
-      return {};
-    }
-  });
+  const habitsMap = useMemo(
+    () => snapshot.userSettings?.dailyHabitsMap || {},
+    [snapshot.userSettings?.dailyHabitsMap]
+  );
+  const habits: Record<string, boolean> = habitsMap[today] || {};
   const toggleHabit = (key: string) => {
-    setHabits((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
+    const nextDay = { ...habits, [key]: !habits[key] };
+    const nextMap = pruneDailyHabitsMap({ ...habitsMap, [today]: nextDay });
+    void updateUserSettings({ dailyHabitsMap: nextMap });
+    if (nextDay[key]) {
       try {
-        localStorage.setItem(habitsStorageKey, JSON.stringify(next));
+        void confetti({
+          particleCount: 24,
+          spread: 45,
+          origin: { y: 0.78 },
+          colors: ['#2563EB', '#0D9488', '#F59E0B', '#7C3AED', '#E11D48'],
+        });
       } catch {
-        // ignore storage errors
+        // ignore
       }
-      if (next[key]) {
-        try {
-          void confetti({
-            particleCount: 24,
-            spread: 45,
-            origin: { y: 0.78 },
-            colors: ['#2563EB', '#0D9488', '#F59E0B', '#7C3AED', '#E11D48'],
-          });
-        } catch {
-          // ignore
-        }
-      }
-      return next;
-    });
+    }
   };
 
   const isBacklog = modeSummary.mode === 'BACKLOG';
