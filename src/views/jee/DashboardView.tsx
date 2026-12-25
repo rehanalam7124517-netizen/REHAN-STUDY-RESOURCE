@@ -19,7 +19,9 @@ import {
   Video,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { ExamCountdownCard } from '../../components/jee/ExamCountdownCard';
 import { FocusTimerWidget } from '../../components/jee/FocusTimerWidget';
+import { StreakConsistencyWidget } from '../../components/jee/StreakConsistencyWidget';
 import {
   addDays,
   formatSeconds,
@@ -501,6 +503,9 @@ export const DashboardView: React.FC = () => {
         })}
       </section>
 
+      {/* Live Exam Countdown & Daily Target Pacing Card */}
+      <ExamCountdownCard snapshot={snapshot} toast={toast} />
+
       {/* Working Focus Timer & Daily Quote */}
       <FocusTimerWidget />
 
@@ -561,66 +566,78 @@ export const DashboardView: React.FC = () => {
         </div>
 
         <div
-          className="ss-card p-5 flex flex-col justify-between gap-4"
+          className="ss-card relative overflow-hidden p-5 flex flex-col justify-between gap-3.5"
           style={{
             background:
-              'linear-gradient(155deg, color-mix(in srgb, var(--hue-violet) 7%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-amber) 7%, var(--surface-card)) 100%)',
+              'linear-gradient(155deg, color-mix(in srgb, var(--hue-violet) 7%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-teal) 7%, var(--surface-card)) 100%)',
             borderColor: 'var(--hue-violet-border)',
           }}
         >
-          <div className="flex items-center justify-between gap-2">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 90"
+            className="pointer-events-none absolute -right-2 -top-2 w-24 h-20 opacity-[0.15]"
+          >
+            <circle cx="84" cy="34" r="24" fill="none" stroke="#7C3AED" strokeWidth="1.2" strokeDasharray="3 4" />
+            <circle cx="84" cy="34" r="10" fill="none" stroke="#0D9488" strokeWidth="1.2" />
+            <circle cx="102" cy="18" r="2.5" fill="#F59E0B" />
+          </svg>
+          <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span
                 className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
                 style={{ backgroundColor: 'var(--hue-violet-bg)', color: 'var(--hue-violet)' }}
               >
-                <Award size={14} />
+                <Sparkles size={14} />
               </span>
-              <h3 className="font-display text-[15px] font-semibold">Streak Badges</h3>
+              <h3 className="font-display text-[15px] font-semibold">Subject Balance</h3>
             </div>
-            <span className="text-xs font-semibold text-[var(--hue-amber)] tabular-nums">
-              {streak}d streak
+            <span className="text-[11px] font-semibold text-[var(--accent-text)]">
+              Progress
             </span>
           </div>
 
-          <div className="grid grid-cols-5 gap-2">
-            {[
-              { days: 1, color: '#0D9488' },
-              { days: 3, color: '#2563EB' },
-              { days: 7, color: '#7C3AED' },
-              { days: 14, color: '#D97706' },
-              { days: 30, color: '#E11D48' },
-            ].map((badge) => {
-              const unlocked = streak >= badge.days;
+          <div className="relative z-10 space-y-2.5">
+            {subjectMetrics.map((m) => {
+              const total = m.totalLectures + m.totalPracticeSets;
+              const done = m.completedLectures + m.completedPracticeSets;
+              const pct = total > 0 ? Math.round((done / total) * 100) : m.lectureProgressPct;
               return (
-                <div key={badge.days} className="flex flex-col items-center gap-1.5">
-                  <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-display font-bold tabular-nums transition-transform ${
-                      unlocked
-                        ? 'text-white shadow-lg scale-105 ring-2 ring-white/60'
-                        : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] border border-[var(--border-hairline)]'
-                    }`}
-                    style={
-                      unlocked
-                        ? { backgroundColor: badge.color, boxShadow: `0 6px 18px ${badge.color}55` }
-                        : undefined
-                    }
-                  >
-                    {badge.days}d
+                <div key={m.subject.id} className="space-y-1">
+                  <div className="flex items-center justify-between text-[11.5px]">
+                    <span className="font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: m.subject.color }}
+                      />
+                      {m.subject.name}
+                    </span>
+                    <span className="font-math text-[11px] font-bold text-[var(--text-secondary)]">
+                      {pct}%
+                    </span>
                   </div>
-                  <span className="text-[10px] font-medium text-[var(--text-muted)]">
-                    {unlocked ? 'Won' : 'Next'}
-                  </span>
+                  <div className="h-2 w-full rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${Math.max(pct > 0 ? 6 : 0, pct)}%`,
+                        backgroundColor: m.subject.color,
+                      }}
+                    />
+                  </div>
                 </div>
               );
             })}
           </div>
 
-          <p className="text-[11.5px] text-[var(--text-muted)] leading-snug">
-            Complete a lecture, target, or study session daily to unlock the next circular badge.
+          <p className="relative z-10 text-[11px] text-[var(--text-muted)] leading-snug">
+            Keep Physics, Chemistry &amp; Maths moving in parallel every week.
           </p>
         </div>
       </section>
+
+      {/* Flagship Daily Study Streak & Consistency Tracker with Confetti Milestones */}
+      <StreakConsistencyWidget snapshot={snapshot} toast={toast} />
 
       {/* Colorful First-Queue Prompt */}
       {!hasAnyItems && (
@@ -993,6 +1010,69 @@ export const DashboardView: React.FC = () => {
             <span
               className="w-10 h-10 rounded-2xl text-white font-math text-[18px] font-bold flex items-center justify-center shrink-0 shadow-sm relative z-10"
               style={{ background: `linear-gradient(135deg, ${hub.color} 0%, color-mix(in srgb, ${hub.color} 72%, #1E1B4B) 100%)` }}
+            >
+              {hub.glyph}
+            </span>
+            <div className="min-w-0 relative z-10 flex-1">
+              <div className="text-[9.5px] font-bold uppercase tracking-wider" style={{ color: hub.color }}>
+                {hub.tag}
+              </div>
+              <div className="font-display text-[13.5px] font-bold text-[var(--text-primary)] leading-tight truncate">
+                {hub.title}
+              </div>
+              <div className="text-[10.5px] text-[var(--text-muted)] leading-snug mt-0.5 line-clamp-1">
+                {hub.desc}
+              </div>
+            </div>
+            <ArrowRight size={14} className="shrink-0 relative z-10 opacity-70" style={{ color: hub.color }} />
+          </button>
+        ))}
+      </section>
+
+      {/* Prep Intelligence Duo: Weightage Heat Map & Interactive Mistake Log */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {[
+          {
+            id: 'weightage' as const,
+            tag: 'S / A / B Priority',
+            title: 'Weightage Heat Map',
+            desc: 'Track strong, weak & revising chapters by JEE Main & Adv weightage',
+            color: '#D97706',
+            bg: 'var(--hue-amber-bg)',
+            glyph: '★',
+          },
+          {
+            id: 'mistakes' as const,
+            tag: 'Error Notebook',
+            title: 'Interactive Mistake Log',
+            desc: 'Log silly errors, concept gaps & formula misses — mark resolved',
+            color: '#E11D48',
+            bg: 'var(--hue-rose-bg)',
+            glyph: '!',
+          },
+        ].map((hub) => (
+          <button
+            key={hub.id}
+            type="button"
+            onClick={() => navigate(hub.id)}
+            className="ss-card ss-card-interactive relative overflow-hidden p-3.5 text-left flex items-center gap-3"
+            style={{
+              background: `linear-gradient(145deg, ${hub.bg} 0%, var(--surface-card) 82%)`,
+              borderColor: `color-mix(in srgb, ${hub.color} 25%, transparent)`,
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute -right-1 -bottom-3 font-math text-[50px] font-bold leading-none opacity-[0.09]"
+              style={{ color: hub.color }}
+            >
+              {hub.glyph}
+            </span>
+            <span
+              className="w-10 h-10 rounded-2xl text-white font-display text-[17px] font-bold flex items-center justify-center shrink-0 shadow-sm relative z-10"
+              style={{
+                background: `linear-gradient(135deg, ${hub.color} 0%, color-mix(in srgb, ${hub.color} 72%, #1E1B4B) 100%)`,
+              }}
             >
               {hub.glyph}
             </span>

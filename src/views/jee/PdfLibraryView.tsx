@@ -248,7 +248,23 @@ export const PdfLibraryView: React.FC = () => {
                   <div className="text-xs text-[var(--text-muted)] tabular-nums">
                     Page {pdf.lastReadPage}
                     {pdf.totalPages ? ` / ${pdf.totalPages}` : ''}
+                    {pdf.totalPages > 0 && (
+                      <span className="ml-1.5 font-semibold" style={{ color: pdfColor }}>
+                        · {Math.min(100, Math.round((pdf.lastReadPage / pdf.totalPages) * 100))}%
+                      </span>
+                    )}
                   </div>
+                  {pdf.totalPages > 0 && (
+                    <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden mt-1.5">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${Math.min(100, Math.max(3, Math.round((pdf.lastReadPage / pdf.totalPages) * 100)))}%`,
+                          backgroundColor: pdfColor,
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -268,7 +284,7 @@ export const PdfLibraryView: React.FC = () => {
                   onClick={() => openPdfReader(pdf.id, pdf.lastReadPage)}
                   className="ss-btn-primary px-4 h-9 text-xs flex-1"
                 >
-                  Open Reader
+                  {pdf.lastReadPage > 1 ? `Resume p.${pdf.lastReadPage}` : 'Open Reader'}
                 </button>
                 <button
                   type="button"

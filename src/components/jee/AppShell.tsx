@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
   Atom,
   BarChart3,
@@ -12,6 +13,7 @@ import {
   Cloud,
   CloudOff,
   FileText,
+  Flame,
   Layers,
   LayoutDashboard,
   LogIn,
@@ -51,6 +53,8 @@ export const NAV_ITEMS: {
   { id: 'foundation', label: '10th Bridge', shortLabel: '10th Base', group: 'tools', color: '#0D9488', bg: 'var(--hue-teal-bg)', icon: Layers },
   { id: 'formulas', label: 'Formula Vault', shortLabel: 'Formulas', group: 'tools', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: Sigma },
   { id: 'reference', label: 'Reference Hub', shortLabel: 'Reference', group: 'tools', color: '#0284C7', bg: 'var(--hue-blue-bg)', icon: Atom },
+  { id: 'weightage', label: 'Weightage Map', shortLabel: 'Weightage', group: 'tools', color: '#D97706', bg: 'var(--hue-amber-bg)', icon: Flame },
+  { id: 'mistakes', label: 'Mistake Log', shortLabel: 'Mistakes', group: 'tools', color: '#E11D48', bg: 'var(--hue-rose-bg)', icon: AlertCircle },
   { id: 'notes', label: 'Notes', shortLabel: 'Notes', group: 'tools', color: '#059669', bg: 'var(--hue-teal-bg)', icon: BookOpen },
   { id: 'bookmarks', label: 'Bookmarks', shortLabel: 'Saved', group: 'tools', color: '#E11D48', bg: 'var(--hue-rose-bg)', icon: Bookmark },
   { id: 'revision', label: 'Revision', shortLabel: 'Revise', group: 'tools', color: '#6D28D9', bg: 'var(--hue-violet-bg)', icon: RotateCw },

@@ -7,6 +7,45 @@ import './index.css';
 
 const isNativeCapacitor = typeof window !== 'undefined' && Capacitor.isNativePlatform();
 
+// Prevent native Android/WebView long-press callouts, image drag ghosts, and stray text selection on UI chrome
+if (typeof document !== 'undefined') {
+  const isEditable = (target: EventTarget | null): boolean => {
+    if (!(target instanceof Element)) return false;
+    return Boolean(target.closest('input, textarea, select, [contenteditable="true"], .ss-selectable'));
+  };
+
+  document.addEventListener(
+    'contextmenu',
+    (e) => {
+      if (!isEditable(e.target)) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  document.addEventListener(
+    'selectstart',
+    (e) => {
+      if (!isEditable(e.target)) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  document.addEventListener(
+    'dragstart',
+    (e) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'IMG' || target.tagName === 'SVG' || !isEditable(target))) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+}
+
 if (import.meta.env.PROD && !isNativeCapacitor) {
   const updateSW = registerSW({
     immediate: true,

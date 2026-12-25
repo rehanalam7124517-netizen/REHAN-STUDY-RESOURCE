@@ -60,6 +60,8 @@ const VALID_SECTION_MAP: Record<NavSection, true> = {
   foundation: true,
   formulas: true,
   reference: true,
+  weightage: true,
+  mistakes: true,
   notes: true,
   bookmarks: true,
   revision: true,

@@ -9,6 +9,8 @@ export type NavSection =
   | 'foundation'
   | 'formulas'
   | 'reference'
+  | 'weightage'
+  | 'mistakes'
   | 'notes'
   | 'bookmarks'
   | 'revision'

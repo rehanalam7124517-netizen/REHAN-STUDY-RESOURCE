@@ -454,6 +454,52 @@ export const StudyDeskDecor: React.FC = () => {
         <circle cx="90" cy="12" r="3.5" fill="#2563EB" />
       </svg>
 
+      {/* Projectile Trajectory & Apex Star (upper-left/center) */}
+      <svg
+        viewBox="0 0 210 90"
+        className="absolute top-[30%] left-[22%] w-40 h-16 opacity-[0.10] dark:opacity-[0.14] hidden md:block"
+      >
+        <g fill="none" strokeWidth="1.3">
+          <line x1="8" y1="80" x2="202" y2="80" stroke="#64748B" strokeDasharray="3 4" />
+          <path d="M16,80 Q105,-14 194,80" stroke="#E11D48" strokeDasharray="5 4" />
+          <circle cx="16" cy="80" r="3" fill="#2563EB" stroke="none" />
+          <circle cx="194" cy="80" r="3" fill="#0D9488" stroke="none" />
+          <path fill="#F59E0B" stroke="none" d="M105 22l2.2 5.4 5.4 2.2-5.4 2.2-2.2 5.4-2.2-5.4-5.4-2.2 5.4-2.2z" />
+        </g>
+      </svg>
+
+      {/* Drafting Protractor Semi-Circle (mid-right lower) */}
+      <svg
+        viewBox="0 0 140 80"
+        className="absolute bottom-[36%] right-[12%] w-28 h-16 opacity-[0.10] dark:opacity-[0.14] hidden lg:block"
+      >
+        <g fill="none" stroke="#0284C7" strokeWidth="1.2">
+          <path d="M14,68 A56,56 0 0,1 126,68 Z" />
+          <path d="M34,68 A36,36 0 0,1 106,68" strokeDasharray="3 3" />
+          <line x1="70" y1="68" x2="70" y2="12" strokeDasharray="2 3" />
+          <line x1="70" y1="68" x2="109" y2="29" stroke="#F59E0B" />
+          <circle cx="70" cy="68" r="2.8" fill="#0284C7" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Molecular Tetrahedral Cluster (upper-right-center) */}
+      <svg
+        viewBox="0 0 100 100"
+        className="absolute top-[25%] right-[16%] w-20 h-20 opacity-[0.11] dark:opacity-[0.15] hidden sm:block ss-float-mid"
+      >
+        <g fill="none" stroke="#059669" strokeWidth="1.3">
+          <line x1="50" y1="50" x2="50" y2="16" />
+          <line x1="50" y1="50" x2="20" y2="72" />
+          <line x1="50" y1="50" x2="80" y2="72" />
+          <line x1="50" y1="50" x2="36" y2="28" strokeDasharray="2 2" />
+          <circle cx="50" cy="50" r="6" fill="#059669" fillOpacity="0.45" />
+          <circle cx="50" cy="16" r="4" fill="#2563EB" fillOpacity="0.55" />
+          <circle cx="20" cy="72" r="4" fill="#E11D48" fillOpacity="0.55" />
+          <circle cx="80" cy="72" r="4" fill="#F59E0B" fillOpacity="0.55" />
+          <circle cx="36" cy="28" r="3" fill="#7C3AED" fillOpacity="0.5" />
+        </g>
+      </svg>
+
       {/* Floating Academic Symbols & Formulas */}
       {GLYPHS.map((g, i) => (
         <span

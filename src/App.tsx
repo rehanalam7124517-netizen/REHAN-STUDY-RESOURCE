@@ -33,6 +33,12 @@ const FoundationBridgeView = lazy(() =>
 const ReferenceHubView = lazy(() =>
   import('./views/jee/ReferenceHubView').then((m) => ({ default: m.ReferenceHubView }))
 );
+const WeightageView = lazy(() =>
+  import('./views/jee/WeightageView').then((m) => ({ default: m.WeightageView }))
+);
+const MistakeLogView = lazy(() =>
+  import('./views/jee/MistakeLogView').then((m) => ({ default: m.MistakeLogView }))
+);
 
 const LazyFallback: React.FC = () => (
   <div className="flex items-center justify-center py-20 text-[var(--text-muted)]">
@@ -106,6 +112,18 @@ const WorkspaceRouter: React.FC = () => {
         return (
           <Suspense fallback={<LazyFallback />}>
             <ReferenceHubView />
+          </Suspense>
+        );
+      case 'weightage':
+        return (
+          <Suspense fallback={<LazyFallback />}>
+            <WeightageView />
+          </Suspense>
+        );
+      case 'mistakes':
+        return (
+          <Suspense fallback={<LazyFallback />}>
+            <MistakeLogView />
           </Suspense>
         );
       case 'notes':

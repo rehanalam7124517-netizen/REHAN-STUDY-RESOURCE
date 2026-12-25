@@ -1,9 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
   Bookmark,
+  Brain,
   Check,
   CheckCircle2,
   Copy,
+  Layers,
+  List,
   Search,
   Sigma,
   Sparkles,
@@ -11,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { FormulaPracticePanel } from '../../components/jee/FormulaPracticePanel';
 import {
   FORMULA_SUBJECT_META,
   JEE_FORMULAS,
@@ -51,6 +55,7 @@ export const FormulasView: React.FC = () => {
   const [classFilter, setClassFilter] = useState<'ALL' | FormulaClass>('ALL');
   const [examFilter, setExamFilter] = useState<'ALL' | FormulaExam>('ALL');
   const [showFilter, setShowFilter] = useState<ShowFilter>('ALL');
+  const [viewMode, setViewMode] = useState<'browse' | 'flashcards' | 'quiz'>('browse');
 
   const [savedIds, setSavedIds] = useState<Set<string>>(() => loadIdSet(SAVED_KEY));
   const [revisedIds, setRevisedIds] = useState<Set<string>>(() => loadIdSet(DONE_KEY));
@@ -144,6 +149,35 @@ export const FormulasView: React.FC = () => {
         secondaryStatValue={`${revisedIds.size}/${JEE_FORMULAS.length}`}
         secondaryStatLabel="Revised"
       />
+
+      {/* Full-width Mode Switcher: Browse | Flashcards | Quiz */}
+      <div className="ss-segment grid grid-cols-3 gap-1 w-full">
+        {(
+          [
+            { id: 'browse', label: 'Formula List', icon: List },
+            { id: 'flashcards', label: 'Flashcards', icon: Layers },
+            { id: 'quiz', label: 'Quick Quiz', icon: Brain },
+          ] as const
+        ).map((m) => {
+          const Icon = m.icon;
+          const active = viewMode === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setViewMode(m.id)}
+              className={`ss-segment-btn w-full h-9 text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                active
+                  ? 'ss-segment-btn-active'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Icon size={14} />
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Quick Class / Exam Summary Strip */}
       <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
@@ -323,8 +357,24 @@ export const FormulasView: React.FC = () => {
         )}
       </div>
 
-      {/* Formula Chapters */}
-      {grouped.length === 0 ? (
+      {/* Flashcards / Quiz Panel OR Formula Chapters */}
+      {viewMode !== 'browse' ? (
+        <FormulaPracticePanel
+          mode={viewMode}
+          formulas={filtered}
+          revisedIds={revisedIds}
+          onMarkRevised={(id) => {
+            setRevisedIds((prev) => {
+              if (prev.has(id)) return prev;
+              const next = new Set(prev);
+              next.add(id);
+              saveIdSet(DONE_KEY, next);
+              return next;
+            });
+          }}
+          toast={toast}
+        />
+      ) : grouped.length === 0 ? (
         <div className="ss-card p-10 text-center space-y-2 relative overflow-hidden">
           <svg viewBox="0 0 120 74" className="w-24 h-16 mx-auto opacity-90" aria-hidden="true">
             <ellipse cx="60" cy="39" rx="44" ry="26" fill="rgba(124,58,237,0.12)" />
