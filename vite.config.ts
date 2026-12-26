@@ -29,7 +29,7 @@ export default defineConfig(() => {
           theme_color: '#1E50E2',
           background_color: '#F5F7FB',
           display: 'standalone',
-          orientation: 'portrait',
+          orientation: 'any',
           start_url: './',
           scope: './',
           categories: ['education', 'productivity'],

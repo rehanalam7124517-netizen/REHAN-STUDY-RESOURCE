@@ -289,6 +289,73 @@ jobs:
       - name: Sync web bundle to Android
         run: npx cap sync android
 
+      - name: Enable native landscape orientation bridge for lecture player
+        run: |
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const javaRoot = 'android/app/src/main/java';
+          let mainActivityPath = null;
+          const findMain = (dir) => {
+            if (!fs.existsSync(dir)) return;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) findMain(full);
+              else if (entry.name === 'MainActivity.java') mainActivityPath = full;
+            }
+          };
+          findMain(javaRoot);
+          if (!mainActivityPath) {
+            console.log('MainActivity.java not found; skipping native orientation bridge.');
+            process.exit(0);
+          }
+          const src = fs.readFileSync(mainActivityPath, 'utf8');
+          if (src.includes('StudyPointNative')) {
+            console.log('StudyPointNative bridge already present.');
+            process.exit(0);
+          }
+          const pkgMatch = src.match(/package\s+([^;]+);/);
+          if (!pkgMatch) {
+            console.log('Could not detect package in MainActivity.java; skipping.');
+            process.exit(0);
+          }
+          const next = [
+            `package ${pkgMatch[1]};`,
+            '',
+            'import android.content.pm.ActivityInfo;',
+            'import android.os.Bundle;',
+            'import android.webkit.JavascriptInterface;',
+            'import com.getcapacitor.BridgeActivity;',
+            '',
+            'public class MainActivity extends BridgeActivity {',
+            '    @Override',
+            '    protected void onCreate(Bundle savedInstanceState) {',
+            '        super.onCreate(savedInstanceState);',
+            '        if (this.bridge != null && this.bridge.getWebView() != null) {',
+            '            this.bridge.getWebView().addJavascriptInterface(new Object() {',
+            '                @JavascriptInterface',
+            '                public void setOrientation(final String mode) {',
+            '                    runOnUiThread(() -> {',
+            '                        if ("landscape".equals(mode)) {',
+            '                            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);',
+            '                        } else if ("portrait".equals(mode)) {',
+            '                            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);',
+            '                        } else {',
+            '                            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);',
+            '                        }',
+            '                    });',
+            '                }',
+            '            }, "StudyPointNative");',
+            '        }',
+            '    }',
+            '}',
+            '',
+          ].join('\n');
+          fs.writeFileSync(mainActivityPath, next);
+          console.log('Added StudyPointNative hardware orientation bridge to ' + mainActivityPath);
+          EOF
+
       - name: Verify Capacitor native Google Sign-In registration
         run: |
           node --input-type=module << 'EOF'

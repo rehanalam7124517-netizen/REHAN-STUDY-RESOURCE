@@ -80,6 +80,64 @@ declare global {
       PlayerState?: { ENDED: number; PLAYING: number; PAUSED: number; BUFFERING: number };
     };
     onYouTubeIframeAPIReady?: () => void;
+    StudyPointNative?: {
+      setOrientation?: (mode: 'landscape' | 'portrait' | 'auto') => void;
+    };
+  }
+}
+
+type LockableOrientation = ScreenOrientation & {
+  lock?: (orientation: 'landscape' | 'landscape-primary' | 'portrait' | 'any') => Promise<void>;
+  unlock?: () => void;
+};
+
+type WebkitFullscreenDoc = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+};
+
+type WebkitFullscreenEl = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
+
+function getFullscreenEl(): Element | null {
+  const doc = document as WebkitFullscreenDoc;
+  return document.fullscreenElement || doc.webkitFullscreenElement || null;
+}
+
+function lockLandscapeOrientation(): void {
+  try {
+    window.StudyPointNative?.setOrientation?.('landscape');
+  } catch {
+    // ignore native bridge error
+  }
+  try {
+    const orient = screen.orientation as LockableOrientation | undefined;
+    if (orient?.lock) {
+      void orient.lock('landscape').catch(() => {
+        try {
+          void orient.lock?.('landscape-primary')?.catch?.(() => {});
+        } catch {
+          // CSS rotate fallback handles browsers/iframes that disallow orientation lock
+        }
+      });
+    }
+  } catch {
+    // CSS rotate fallback handles it
+  }
+}
+
+function unlockScreenOrientation(): void {
+  try {
+    window.StudyPointNative?.setOrientation?.('auto');
+  } catch {
+    // ignore native bridge error
+  }
+  try {
+    const orient = screen.orientation as LockableOrientation | undefined;
+    orient?.unlock?.();
+  } catch {
+    // ignore
   }
 }
 
@@ -225,6 +283,7 @@ export const YouTubePlayerView: React.FC = () => {
     key: number;
   } | null>(null);
   const [isLocked, setIsLocked] = useState(false);
+  const [forceCssPortrait, setForceCssPortrait] = useState(false);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [showRemaining, setShowRemaining] = useState(false);
   const [sharingLecture, setSharingLecture] = useState(false);
@@ -237,6 +296,8 @@ export const YouTubePlayerView: React.FC = () => {
     side: 'center',
   });
   const rippleTimerRef = useRef<number | null>(null);
+  const orientRetryTimerRef = useRef<number | null>(null);
+  const isNativeFsActiveRef = useRef(false);
   const bufferingSafetyTimerRef = useRef<number | null>(null);
   const lastPollSecRef = useRef<number>(-1);
   const pendingSeekDeltaRef = useRef<number>(0);
@@ -305,16 +366,15 @@ export const YouTubePlayerView: React.FC = () => {
         window.clearTimeout(rippleTimerRef.current);
         rippleTimerRef.current = null;
       }
+      if (orientRetryTimerRef.current !== null) {
+        window.clearTimeout(orientRetryTimerRef.current);
+        orientRetryTimerRef.current = null;
+      }
       if (manualBlobUrlRef.current) {
         URL.revokeObjectURL(manualBlobUrlRef.current);
         manualBlobUrlRef.current = null;
       }
-      try {
-        const orient = screen.orientation as ScreenOrientation & { unlock?: () => void };
-        orient?.unlock?.();
-      } catch {
-        // ignore
-      }
+      unlockScreenOrientation();
     };
   }, [clearRevealTimer, clearFsHideTimer, clearBufferingSafetyTimer]);
 
@@ -354,31 +414,39 @@ export const YouTubePlayerView: React.FC = () => {
     const onResize = () => setViewportPortrait(window.innerHeight > window.innerWidth);
     const onFsChange = () => {
       onResize();
-      if (!document.fullscreenElement) {
-        // Keep CSS fullscreen only if toggled without native API; otherwise sync exit
-        setIsFullscreen((prev) => {
-          if (prev) {
-            try {
-              const orient = screen.orientation as ScreenOrientation & { unlock?: () => void };
-              orient?.unlock?.();
-            } catch {
-              // ignore
-            }
-          }
-          return false;
-        });
+      const activeFsEl = getFullscreenEl();
+      if (!activeFsEl) {
+        if (isNativeFsActiveRef.current) {
+          isNativeFsActiveRef.current = false;
+          setIsFullscreen(false);
+          setForceCssPortrait(false);
+          unlockScreenOrientation();
+        }
       } else {
+        isNativeFsActiveRef.current = true;
         setIsFullscreen(true);
+        lockLandscapeOrientation();
+        if (orientRetryTimerRef.current !== null) window.clearTimeout(orientRetryTimerRef.current);
+        orientRetryTimerRef.current = window.setTimeout(() => {
+          if (window.innerHeight > window.innerWidth) {
+            lockLandscapeOrientation();
+          }
+        }, 120);
         bumpFsControls();
       }
     };
+    const orientObj = screen.orientation as ScreenOrientation | undefined;
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
+    orientObj?.addEventListener?.('change', onResize);
     document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
     return () => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
+      orientObj?.removeEventListener?.('change', onResize);
       document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
     };
   }, [bumpFsControls]);
 
@@ -399,14 +467,17 @@ export const YouTubePlayerView: React.FC = () => {
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        isNativeFsActiveRef.current = false;
         setIsFullscreen(false);
+        setForceCssPortrait(false);
         try {
+          const doc = document as WebkitFullscreenDoc;
           if (document.fullscreenElement) void document.exitFullscreen?.()?.catch?.(() => {});
-          const orient = screen.orientation as ScreenOrientation & { unlock?: () => void };
-          orient?.unlock?.();
+          else if (doc.webkitFullscreenElement) void doc.webkitExitFullscreen?.();
         } catch {
           // ignore
         }
+        unlockScreenOrientation();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -901,51 +972,84 @@ export const YouTubePlayerView: React.FC = () => {
   };
 
   const toggleFullscreen = () => {
-    const el = playerShellRef.current;
-    const orient = screen.orientation as ScreenOrientation & {
-      lock?: (orientation: 'landscape' | 'portrait' | 'any') => Promise<void>;
-      unlock?: () => void;
-    };
+    const el = playerShellRef.current as WebkitFullscreenEl | null;
 
     if (!isFullscreen) {
       setIsFullscreen(true);
+      setForceCssPortrait(false);
       setShowFsControls(true);
       setViewportPortrait(window.innerHeight > window.innerWidth);
-      if (el?.requestFullscreen) {
-        el.requestFullscreen()
-          .then(() => {
-            try {
-              void orient?.lock?.('landscape')?.catch?.(() => {});
-            } catch {
-              // CSS rotated landscape fallback handles portrait WebViews automatically
-            }
-          })
-          .catch(() => {
-            try {
-              void orient?.lock?.('landscape')?.catch?.(() => {});
-            } catch {
-              // Fallback stays active via CSS fixed fullscreen + landscape rotation
-            }
-          });
-      } else {
-        try {
-          void orient?.lock?.('landscape')?.catch?.(() => {});
-        } catch {
-          // Fallback stays active
-        }
-      }
-    } else {
-      setIsFullscreen(false);
-      clearFsHideTimer();
+      // Immediately ask native Android APK / WebView bridge to rotate if available
       try {
-        if (document.fullscreenElement) {
-          void document.exitFullscreen?.()?.catch?.(() => {});
-        }
-        orient?.unlock?.();
+        window.StudyPointNative?.setOrientation?.('landscape');
       } catch {
         // ignore
       }
+      if (el?.requestFullscreen) {
+        el.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions)
+          .then(() => {
+            isNativeFsActiveRef.current = true;
+            lockLandscapeOrientation();
+          })
+          .catch(() => {
+            isNativeFsActiveRef.current = false;
+            lockLandscapeOrientation();
+          });
+      } else if (el?.webkitRequestFullscreen) {
+        try {
+          const maybePromise = el.webkitRequestFullscreen();
+          isNativeFsActiveRef.current = true;
+          if (maybePromise && typeof (maybePromise as Promise<void>).then === 'function') {
+            void (maybePromise as Promise<void>)
+              .then(() => lockLandscapeOrientation())
+              .catch(() => {
+                isNativeFsActiveRef.current = false;
+                lockLandscapeOrientation();
+              });
+          } else {
+            lockLandscapeOrientation();
+          }
+        } catch {
+          isNativeFsActiveRef.current = false;
+          lockLandscapeOrientation();
+        }
+      } else {
+        isNativeFsActiveRef.current = false;
+        lockLandscapeOrientation();
+      }
+    } else {
+      isNativeFsActiveRef.current = false;
+      setIsFullscreen(false);
+      setForceCssPortrait(false);
+      clearFsHideTimer();
+      try {
+        const doc = document as WebkitFullscreenDoc;
+        if (document.fullscreenElement) {
+          void document.exitFullscreen?.()?.catch?.(() => {});
+        } else if (doc.webkitFullscreenElement) {
+          void doc.webkitExitFullscreen?.();
+        }
+      } catch {
+        // ignore
+      }
+      unlockScreenOrientation();
     }
+  };
+
+  const toggleManualOrientation = () => {
+    const nextCssPortrait = !forceCssPortrait;
+    setForceCssPortrait(nextCssPortrait);
+    if (nextCssPortrait) {
+      unlockScreenOrientation();
+      try {
+        window.StudyPointNative?.setOrientation?.('portrait');
+      } catch {
+        // ignore
+      }
+    } else {
+      lockLandscapeOrientation();
+    }
+    bumpFsControls();
   };
 
   const handleSpeedChange = async (newSpeed: number) => {
@@ -1153,7 +1257,9 @@ export const YouTubePlayerView: React.FC = () => {
     return `${sign}${abs}s`;
   };
 
-  const handleStageTap = (clientX: number, rect: DOMRect) => {
+  const isCssRotated = isFullscreen && viewportPortrait && !forceCssPortrait;
+
+  const handleStageTap = (clientX: number, clientY: number, rect: DOMRect) => {
     if (isLocked) {
       bumpFsControls();
       return;
@@ -1163,7 +1269,14 @@ export const YouTubePlayerView: React.FC = () => {
       bumpFsControls();
       return;
     }
-    const relX = rect.width > 0 ? (clientX - rect.left) / rect.width : 0.5;
+    // When CSS-rotated 90° clockwise in portrait fallback, horizontal axis maps to clientY
+    const relX = isCssRotated
+      ? rect.height > 0
+        ? (clientY - rect.top) / rect.height
+        : 0.5
+      : rect.width > 0
+        ? (clientX - rect.left) / rect.width
+        : 0.5;
     const side: 'left' | 'center' | 'right' = relX < 0.34 ? 'left' : relX > 0.66 ? 'right' : 'center';
     const now = Date.now();
     const isDouble =
@@ -1302,7 +1415,7 @@ export const YouTubePlayerView: React.FC = () => {
           <div
             className={
               isFullscreen
-                ? viewportPortrait
+                ? isCssRotated
                   ? 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-90 w-[100dvh] h-[100dvw] bg-black flex flex-col overflow-hidden'
                   : 'relative w-full h-full bg-black flex flex-col overflow-hidden'
                 : 'w-full'
@@ -1322,7 +1435,7 @@ export const YouTubePlayerView: React.FC = () => {
               {activeHtmlSrc && !playerError ? (
                 <div
                   className={isFullscreen ? 'w-full h-full relative flex items-center justify-center' : 'w-full h-full relative'}
-                  onClick={(e) => handleStageTap(e.clientX, e.currentTarget.getBoundingClientRect())}
+                  onClick={(e) => handleStageTap(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())}
                 >
                   <video
                     ref={htmlVideoRef}
@@ -1446,7 +1559,7 @@ export const YouTubePlayerView: React.FC = () => {
                     role="button"
                     tabIndex={0}
                     aria-label={isPlaying ? 'Show or hide player controls' : 'Show player controls'}
-                    onClick={(e) => handleStageTap(e.clientX, e.currentTarget.getBoundingClientRect())}
+                    onClick={(e) => handleStageTap(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -1668,6 +1781,21 @@ export const YouTubePlayerView: React.FC = () => {
                       >
                         <Lock size={12.5} />
                       </button>
+
+                      {isFullscreen && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleManualOrientation();
+                          }}
+                          aria-label="Rotate screen orientation"
+                          title={forceCssPortrait ? 'Switch to landscape' : 'Rotate orientation'}
+                          className="w-7 h-7 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition active:scale-90"
+                        >
+                          <RotateCw size={12.5} />
+                        </button>
+                      )}
 
                       {isFullscreen && (
                         <button
