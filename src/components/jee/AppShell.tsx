@@ -204,6 +204,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:flex relative z-10 flex-col w-[224px] shrink-0 sticky top-0 h-screen bg-[var(--surface-sidebar)]/95 backdrop-blur-md border-r border-[var(--border-hairline)] overflow-hidden">
+        <div className="ss-top-ribbon h-[2.5px] shrink-0" aria-hidden="true" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-12 -left-10 w-36 h-36 rounded-full blur-2xl opacity-18"
@@ -214,11 +215,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           className="pointer-events-none absolute bottom-28 -right-10 w-36 h-36 rounded-full blur-2xl opacity-16"
           style={{ background: 'radial-gradient(circle, #0D9488 0%, transparent 70%)' }}
         />
-        <div className="relative z-10 h-[52px] px-4 flex items-center gap-2 border-b border-[var(--border-hairline)] shrink-0">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 220 180"
+          className="pointer-events-none select-none absolute right-0 top-24 w-44 h-36 opacity-[0.09]"
+        >
+          <circle cx="170" cy="60" r="38" fill="none" stroke="#4F46E5" strokeWidth="1" strokeDasharray="3 5" className="ss-spin-slow" />
+          <path d="M188 112l1.8 4.6 4.6 1.8-4.6 1.8-1.8 4.6-1.8-4.6-4.6-1.8 4.6-1.8z" fill="#F59E0B" className="ss-twinkle" />
+          <circle cx="132" cy="142" r="2.2" fill="#0D9488" className="ss-spark-drift" />
+        </svg>
+        <div className="relative z-10 h-[50px] px-4 flex items-center gap-2.5 border-b border-[var(--border-hairline)] shrink-0">
           <img
             src="./apple-touch-icon.png"
             alt="Rehan Study Point"
-            className="w-6 h-6 rounded-lg shrink-0"
+            className="w-6.5 h-6.5 rounded-lg shrink-0 ring-2 ring-blue-500/20 shadow-sm"
           />
           <button
             type="button"
@@ -245,15 +255,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         <div className="p-3 border-t border-[var(--border-hairline)] space-y-2.5 shrink-0">
           {/* Compact decorated JEE Goal Card */}
-          <div className="relative overflow-hidden rounded-2xl p-3 text-white ss-banner-blue border border-white/15 shadow-sm">
+          <div className="relative overflow-hidden rounded-2xl p-3 text-white ss-banner-blue ss-banner-sheen border border-white/20 shadow-md">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/75 to-transparent"
+            />
             <svg
               aria-hidden="true"
               viewBox="0 0 120 60"
-              className="pointer-events-none absolute right-0 top-0 h-full w-auto opacity-25"
+              className="pointer-events-none absolute right-0 top-0 h-full w-auto opacity-30"
             >
-              <circle cx="95" cy="30" r="24" fill="none" stroke="white" strokeWidth="1" strokeDasharray="3 4" />
+              <circle cx="95" cy="30" r="24" fill="none" stroke="white" strokeWidth="1" strokeDasharray="3 4" className="ss-spin-slow" />
               <ellipse cx="95" cy="30" rx="34" ry="11" fill="none" stroke="white" strokeWidth="1" transform="rotate(-18 95 30)" />
-              <circle cx="105" cy="14" r="2.5" fill="#FDE68A" />
+              <circle cx="105" cy="14" r="2.5" fill="#FDE68A" className="ss-twinkle" />
+              <path d="M74 44l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2z" fill="#BAE6FD" className="ss-spark-drift" />
             </svg>
             <div className="relative z-10 flex items-center justify-between gap-2">
               <div>
@@ -358,14 +373,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 alt="StudySync"
                 className="lg:hidden w-[24px] h-[24px] rounded-md shrink-0"
               />
-              <div className="flex items-baseline gap-2 min-w-0">
-                <h1 className="font-display text-[16px] sm:text-[17.5px] font-semibold tracking-tight truncate text-[var(--text-primary)] leading-none">
-                  {activeNav.label}
-                </h1>
-                <span className="hidden sm:inline text-[11.5px] text-[var(--text-muted)] whitespace-nowrap shrink-0 tabular-nums">
-                  JEE {snapshot.userSettings?.targetExamYear || 2028}
-                  {isBacklog ? ` · ${totalPending} pending` : ' · All clear'}
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  aria-hidden="true"
+                  className="hidden lg:flex w-7 h-7 rounded-xl items-center justify-center shrink-0 ring-1 ring-black/5 dark:ring-white/10 shadow-sm"
+                  style={{ backgroundColor: activeNav.bg, color: activeNav.color }}
+                >
+                  <activeNav.icon size={15} strokeWidth={2.2} />
                 </span>
+                <div className="flex items-baseline gap-2 min-w-0">
+                  <h1 className="font-display text-[16px] sm:text-[17.5px] font-semibold tracking-tight truncate text-[var(--text-primary)] leading-none">
+                    {activeNav.label}
+                  </h1>
+                  <span className="hidden sm:inline text-[11.5px] text-[var(--text-muted)] whitespace-nowrap shrink-0 tabular-nums">
+                    JEE {snapshot.userSettings?.targetExamYear || 2028}
+                    {isBacklog ? ` · ${totalPending} pending` : ' · All clear'}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -479,13 +503,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <svg
             aria-hidden="true"
             viewBox="0 0 240 200"
-            className="pointer-events-none absolute right-2 bottom-24 w-48 h-40 opacity-[0.12]"
+            className="pointer-events-none absolute right-2 bottom-24 w-48 h-40 opacity-[0.15]"
           >
             <g fill="none" stroke="#4F46E5" strokeWidth="1.2">
-              <circle cx="150" cy="110" r="56" strokeDasharray="4 6" />
+              <circle cx="150" cy="110" r="56" strokeDasharray="4 6" className="ss-spin-slow" />
               <ellipse cx="150" cy="110" rx="70" ry="22" transform="rotate(-22 150 110)" />
-              <circle cx="150" cy="110" r="5" fill="#7C3AED" stroke="none" />
-              <path fill="#F59E0B" stroke="none" d="M62 42l2.2 5.8 5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8-5.8-2.2 5.8-2.2z" />
+              <circle cx="150" cy="110" r="5" fill="#7C3AED" stroke="none" className="ss-pulse-soft" />
+              <path fill="#F59E0B" stroke="none" className="ss-twinkle" d="M62 42l2.2 5.8 5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8-5.8-2.2 5.8-2.2z" />
+              <circle cx="204" cy="64" r="3" fill="#EC4899" stroke="none" className="ss-spark-drift" />
               <text x="165" y="42" fill="#2563EB" stroke="none" fontSize="18" fontWeight="800">∑</text>
               <text x="48" y="156" fill="#0D9488" stroke="none" fontSize="18" fontWeight="800">∫</text>
             </g>
@@ -535,7 +560,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">
                 Review &amp; Tools
               </div>
-              <div className="ss-group">
+              <div className="ss-group relative">
+                <div
+                  data-ss-ribbon="true"
+                  aria-hidden="true"
+                  className="pointer-events-none h-[2px] w-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488] opacity-70"
+                />
                 {NAV_ITEMS.filter((n) => n.group === 'tools').map((item) => {
                   const Icon = item.icon;
                   const active = activeSection === item.id;
@@ -554,7 +584,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       }`}
                     >
                       <span
-                        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-shadow ${
+                          active ? 'ring-2 ring-blue-500/30 shadow-sm' : ''
+                        }`}
                         style={{ backgroundColor: item.bg, color: item.color }}
                       >
                         <Icon size={17} strokeWidth={2.1} />

@@ -82,16 +82,62 @@ export const FocusTimerWidget: React.FC = () => {
         <svg
           aria-hidden="true"
           viewBox="0 0 180 120"
-          className="pointer-events-none select-none absolute right-0 top-0 h-full w-auto opacity-[0.15]"
+          className="pointer-events-none select-none absolute right-0 top-0 h-full w-auto opacity-[0.18]"
         >
-          <circle cx="150" cy="60" r="46" fill="none" stroke="#2563EB" strokeWidth="1.2" strokeDasharray="5 5" />
-          <circle cx="150" cy="60" r="30" fill="none" stroke="#7C3AED" strokeWidth="1.1" />
+          <circle cx="150" cy="60" r="48" fill="none" stroke="#2563EB" strokeWidth="1.2" strokeDasharray="5 5" />
+          <circle cx="150" cy="60" r="32" fill="none" stroke="#7C3AED" strokeWidth="1.1" />
           <path fill="#0D9488" d="M84 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <path fill="#F59E0B" d="M126 18l1.6 3.8 3.8 1.6-3.8 1.6-1.6 3.8-1.6-3.8-3.8-1.6 3.8-1.6z" />
           <circle cx="110" cy="96" r="3" fill="#F59E0B" />
+          <circle cx="64" cy="92" r="2.2" fill="#E11D48" />
         </svg>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 top-0 h-[2px] rounded-full opacity-75"
+          style={{
+            background: `linear-gradient(90deg, transparent, ${preset.color}, #7C3AED, transparent)`,
+          }}
+        />
         <div className="relative z-10 flex items-center gap-4 min-w-0">
           <div className="relative shrink-0" style={{ width: size, height: size }}>
-            <svg width={size} height={size} className="-rotate-90">
+            {running && (
+              <div
+                aria-hidden="true"
+                className="absolute -inset-1.5 rounded-full blur-md ss-timer-halo"
+                style={{ backgroundColor: preset.color, opacity: 0.25 }}
+              />
+            )}
+            <svg width={size} height={size} className="relative -rotate-90">
+              <defs>
+                <linearGradient id={`timer-grad-${presetIdx}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={preset.color} />
+                  <stop
+                    offset="100%"
+                    stopColor={presetIdx === 0 ? '#4F46E5' : presetIdx === 1 ? '#D946EF' : '#0284C7'}
+                  />
+                </linearGradient>
+              </defs>
+              {/* Subtle stopwatch dial tick marks */}
+              {Array.from({ length: 12 }).map((_, i) => {
+                const angle = (i * 30 * Math.PI) / 180;
+                const rIn = radius - 7;
+                const rOut = radius - 4.5;
+                const cx = size / 2;
+                const cy = size / 2;
+                return (
+                  <line
+                    key={i}
+                    x1={cx + Math.cos(angle) * rIn}
+                    y1={cy + Math.sin(angle) * rIn}
+                    x2={cx + Math.cos(angle) * rOut}
+                    y2={cy + Math.sin(angle) * rOut}
+                    stroke="var(--text-muted)"
+                    strokeOpacity={i % 3 === 0 ? 0.55 : 0.26}
+                    strokeWidth={i % 3 === 0 ? 1.5 : 1}
+                    strokeLinecap="round"
+                  />
+                );
+              })}
               <circle
                 cx={size / 2}
                 cy={size / 2}
@@ -105,7 +151,7 @@ export const FocusTimerWidget: React.FC = () => {
                 cy={size / 2}
                 r={radius}
                 fill="none"
-                stroke={preset.color}
+                stroke={`url(#timer-grad-${presetIdx})`}
                 strokeWidth={stroke}
                 strokeLinecap="round"
                 strokeDasharray={circumference}
@@ -181,23 +227,37 @@ export const FocusTimerWidget: React.FC = () => {
         className="ss-card p-4 sm:p-5 flex flex-col justify-between gap-3 relative overflow-hidden"
         style={{
           background:
-            'linear-gradient(145deg, color-mix(in srgb, var(--hue-amber) 13%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-rose) 10%, var(--surface-card)) 100%)',
+            'linear-gradient(145deg, color-mix(in srgb, var(--hue-amber) 14%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-rose) 11%, var(--surface-card)) 100%)',
           borderColor: 'var(--hue-amber-border)',
         }}
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-4 top-0 h-[2.5px] rounded-full bg-gradient-to-r from-[#F59E0B] via-[#E11D48] to-[#7C3AED] opacity-80"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute -top-2 right-12 font-display text-[68px] leading-none text-[#D97706] opacity-[0.10]"
+        >
+          &ldquo;
+        </span>
         <svg
           aria-hidden="true"
           viewBox="0 0 120 100"
-          className="pointer-events-none select-none absolute -right-2 -bottom-2 w-24 h-20 opacity-[0.18]"
+          className="pointer-events-none select-none absolute -right-2 -bottom-2 w-24 h-20 opacity-[0.22]"
         >
-          <path fill="#D97706" d="M88 18l2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5z" />
+          <path
+            fill="#D97706"
+            className="ss-spark-drift"
+            d="M88 18l2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5z"
+          />
           <circle cx="96" cy="72" r="24" fill="none" stroke="#E11D48" strokeWidth="1.2" strokeDasharray="4 4" />
           <circle cx="48" cy="84" r="3" fill="#D97706" />
         </svg>
         <div className="relative z-10 flex items-start justify-between gap-2">
           <span
-            className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(217, 119, 6, 0.16)', color: 'var(--hue-amber)' }}
+            className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 ring-2 ring-[#F59E0B]/20"
+            style={{ backgroundColor: 'rgba(217, 119, 6, 0.18)', color: 'var(--hue-amber)' }}
           >
             <Quote size={13} />
           </span>
@@ -210,11 +270,12 @@ export const FocusTimerWidget: React.FC = () => {
             <RefreshCw size={13} />
           </button>
         </div>
-        <p className="text-[13px] font-medium leading-snug text-[var(--text-primary)]">
+        <p className="relative z-10 text-[13px] font-medium leading-snug text-[var(--text-primary)]">
           &ldquo;{quote.text}&rdquo;
         </p>
-        <div className="text-[11px] font-semibold text-[var(--hue-amber)]">
-          {quote.author}
+        <div className="relative z-10 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--hue-amber)]">
+          <span className="w-3 h-[1.5px] rounded-full bg-current opacity-70" />
+          <span>{quote.author}</span>
         </div>
       </div>
     </section>

@@ -9,6 +9,11 @@
   - `lectures.originalScheduledDate` is immutable to enforce Schedule Protection.
   - `scheduleHistory` is append-only (`allow update: if false`).
   - `userSettings` cannot be deleted (`allow delete: if false`).
+- **Shared Library (`/sharedLibrary/{itemId}`)**:
+  - Public to all signed-in users (`allow list` requires `resource.data.isPublic == true`, `allow get` requires `isPublic == true`).
+  - Writes (create/update/delete) require a verified email (`request.auth.token.email_verified == true`) and strict ownership (`ownerId == request.auth.uid`).
+  - `ownerId`, `createdAt`, and `itemType` are immutable; updates enforce `affectedKeys().hasOnly(...)`.
+  - Contains zero PII (`authorName` stores first name only; no email or photoURL). External links are validated as `^https?://.*`.
 - **Legacy Preservation**: `/students/{studentId}` and nested subcollections are read-only for verified authenticated users for non-destructive migration inspection; open writes are disabled.
 - **Binary File Safety**: PDF binaries are never stored in Firestore. Client uploads validate `.pdf` type and a 25 MB limit, targeting user-scoped Storage paths (`users/{uid}/pdfs/...`) with local IndexedDB fallback when offline or unauthenticated.
 - **Client Secrets**: Only Firebase public web config exists in `firebase-applet-config.json`. No private API keys or admin credentials exist in frontend code.

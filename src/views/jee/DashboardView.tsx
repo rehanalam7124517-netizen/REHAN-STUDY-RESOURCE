@@ -34,7 +34,7 @@ import {
   JEE_FORMULAS,
   type FormulaSubject,
 } from '../../data/jeeFormulas';
-import { computeStudyStreak } from '../../services/backlogEngine';
+import { computeStreakOverview } from '../../services/backlogEngine';
 import {
   addDailyTask,
   deleteDailyTask,
@@ -144,10 +144,32 @@ export const DashboardView: React.FC = () => {
     return { lecDone, psDone, hours: Math.round((mins / 60) * 10) / 10 };
   }, [snapshot.lectures, snapshot.practiceSets, snapshot.studySessions, today]);
 
-  const streak = useMemo(
-    () => computeStudyStreak(snapshot.studySessions, snapshot.dailyTasks, snapshot.lectures, today),
-    [snapshot.studySessions, snapshot.dailyTasks, snapshot.lectures, today]
+  const streakOverview = useMemo(
+    () =>
+      computeStreakOverview(
+        {
+          studySessions: snapshot.studySessions,
+          lectures: snapshot.lectures,
+          practiceSets: snapshot.practiceSets,
+          notes: snapshot.notes,
+          dailyTasks: snapshot.dailyTasks,
+          dailyTargetHours: snapshot.userSettings?.dailyStudyTargetHours || 6,
+          streakStartDate: snapshot.userSettings?.streakStartDate,
+        },
+        today
+      ),
+    [
+      snapshot.studySessions,
+      snapshot.lectures,
+      snapshot.practiceSets,
+      snapshot.notes,
+      snapshot.dailyTasks,
+      snapshot.userSettings?.dailyStudyTargetHours,
+      snapshot.userSettings?.streakStartDate,
+      today,
+    ]
   );
+  const streak = streakOverview.currentStreak;
 
   const last7Days = useMemo(() => {
     const barColors = ['#2563EB', '#4F46E5', '#7C3AED', '#0D9488', '#0284C7', '#D97706', '#E11D48'];
@@ -245,6 +267,11 @@ export const DashboardView: React.FC = () => {
     <div className="space-y-5 lg:space-y-6">
       {/* Vibrant Decorated Gradient Hero Card */}
       <section className="ss-hero-surface ss-banner-sheen relative overflow-hidden p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 w-full">
+        {/* Top luminous hairline accent */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/80 to-transparent"
+        />
         {/* Full-width multi-layered academic geometry overlay */}
         <svg
           aria-hidden="true"
@@ -270,9 +297,9 @@ export const DashboardView: React.FC = () => {
             <polyline points="240,36 310,18 390,44 468,20 538,48" strokeDasharray="4 5" strokeOpacity="0.4" />
           </g>
           {/* Sparkles */}
-          <path fill="#FDE68A" fillOpacity="0.8" d="M350 76l2.6 6.4 6.4 2.6-6.4 2.6-2.6 6.4-2.6-6.4-6.4-2.6 6.4-2.6z" />
-          <path fill="white" fillOpacity="0.75" d="M726 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-          <path fill="#99F6E4" fillOpacity="0.8" d="M180 120l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" />
+          <path fill="#FDE68A" fillOpacity="0.88" className="ss-twinkle" d="M350 76l2.6 6.4 6.4 2.6-6.4 2.6-2.6 6.4-2.6-6.4-6.4-2.6 6.4-2.6z" />
+          <path fill="white" fillOpacity="0.82" className="ss-spark-drift" d="M726 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+          <path fill="#99F6E4" fillOpacity="0.85" className="ss-twinkle" d="M180 120l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" />
           <text x="148" y="42" fill="white" fillOpacity="0.55" fontSize="18" fontWeight="600">∫</text>
           <text x="455" y="68" fill="white" fillOpacity="0.55" fontSize="22" fontWeight="600">Σ</text>
           <text x="695" y="58" fill="#99F6E4" fillOpacity="0.8" fontSize="18" fontWeight="600">π</text>
@@ -335,14 +362,14 @@ export const DashboardView: React.FC = () => {
 
         <div className="relative z-10 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 w-full lg:w-auto shrink-0">
           {/* Frosted mini readiness + countdown cluster filling right side harmoniously */}
-          <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-white/14 border border-white/22 backdrop-blur-md">
+          <div className="w-full sm:w-auto flex items-center justify-center sm:justify-start gap-3 px-3.5 py-2.5 rounded-2xl bg-white/14 border border-white/22 backdrop-blur-md">
             <div className="relative flex items-center justify-center shrink-0">
               <MiniRing pct={overallCompletionPct} color="#FDE68A" size={44} stroke={4} />
               <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-white tabular-nums">
                 {overallCompletionPct}%
               </span>
             </div>
-            <div className="tabular-nums leading-tight">
+            <div className="tabular-nums leading-tight text-left">
               <div className="font-display text-[17px] font-bold text-[#FDE68A]">
                 {daysToJee} days
               </div>
@@ -352,18 +379,18 @@ export const DashboardView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => openAddLectureWizard()}
-              className="w-full sm:w-auto h-10 px-5 rounded-full bg-white text-[#1E40AF] hover:bg-blue-50 active:scale-[0.98] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-md transition whitespace-nowrap"
+              className="w-full sm:w-auto h-10 px-4 sm:px-5 rounded-full bg-white text-[#1E40AF] hover:bg-blue-50 active:scale-[0.98] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-md transition whitespace-nowrap"
             >
               <Plus size={16} strokeWidth={2.4} /> Add Lecture
             </button>
             <button
               type="button"
               onClick={() => navigate('schedule')}
-              className="w-full sm:w-auto h-10 px-5 rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 active:scale-[0.98] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 backdrop-blur-sm transition whitespace-nowrap"
+              className="w-full sm:w-auto h-10 px-4 sm:px-5 rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 active:scale-[0.98] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 backdrop-blur-sm transition whitespace-nowrap"
             >
               <CalendarClock size={15} /> Schedule
             </button>
@@ -453,8 +480,14 @@ export const DashboardView: React.FC = () => {
           return (
             <div
               key={kpi.label}
-              className={`${kpi.cardClass} relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between gap-3`}
+              className={`${kpi.cardClass} relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between gap-3 transition-transform hover:-translate-y-0.5`}
             >
+              {/* Luminous top hairline rim */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-4 top-0 h-[2px] rounded-full opacity-75"
+                style={{ background: `linear-gradient(90deg, transparent, ${kpi.hex}, transparent)` }}
+              />
               {/* Soft decorative corner orb & concentric rings */}
               <svg
                 aria-hidden="true"
@@ -539,7 +572,11 @@ export const DashboardView: React.FC = () => {
                       className="w-full rounded-full transition-all duration-300"
                       style={{
                         height: `${pct}%`,
-                        backgroundColor: day.minutes > 0 ? day.color : 'var(--surface-hover)',
+                        background:
+                          day.minutes > 0
+                            ? `linear-gradient(180deg, ${day.color} 0%, color-mix(in srgb, ${day.color} 68%, #1E1B4B) 100%)`
+                            : 'var(--surface-hover)',
+                        boxShadow: day.isToday && day.minutes > 0 ? `0 0 12px ${day.color}66` : undefined,
                         opacity: day.minutes > 0 ? 1 : 0.65,
                       }}
                     />
@@ -933,18 +970,18 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        <div className="relative z-10 flex items-center gap-2 shrink-0">
+        <div className="relative z-10 grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => navigate('formulas')}
-            className="h-8 px-3 rounded-full bg-white/18 hover:bg-white/26 border border-white/28 text-[11.5px] font-semibold text-white transition whitespace-nowrap"
+            className="w-full sm:w-auto h-9 sm:h-8 px-3 rounded-full bg-white/18 hover:bg-white/26 border border-white/28 text-[11.5px] font-semibold text-white inline-flex items-center justify-center transition whitespace-nowrap"
           >
             Formula Vault
           </button>
           <button
             type="button"
             onClick={() => navigate('schedule')}
-            className="h-8 px-3 rounded-full bg-[#FDE68A] hover:bg-[#FEF08A] text-[11.5px] font-bold text-slate-900 transition whitespace-nowrap"
+            className="w-full sm:w-auto h-9 sm:h-8 px-3 rounded-full bg-[#FDE68A] hover:bg-[#FEF08A] text-[11.5px] font-bold text-slate-900 inline-flex items-center justify-center transition whitespace-nowrap"
           >
             Plan Today
           </button>
@@ -1092,6 +1129,10 @@ export const DashboardView: React.FC = () => {
             'linear-gradient(135deg, color-mix(in srgb, var(--hue-blue) 7%, var(--surface-card)) 0%, color-mix(in srgb, var(--hue-violet) 7%, var(--surface-card)) 50%, color-mix(in srgb, var(--hue-amber) 7%, var(--surface-card)) 100%)',
         }}
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 top-0 h-[2px] rounded-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#F59E0B] opacity-75"
+        />
         <svg
           aria-hidden="true"
           viewBox="0 0 260 80"
@@ -1163,7 +1204,11 @@ export const DashboardView: React.FC = () => {
       {/* Main Lower Grid: Today's Targets + Continue Watching / Live + PDFs */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
         {/* Today's Targets */}
-        <div className="ss-card p-5 space-y-4">
+        <div className="ss-card relative overflow-hidden p-5 space-y-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-5 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#0D9488] to-transparent opacity-70"
+          />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span
@@ -1276,7 +1321,11 @@ export const DashboardView: React.FC = () => {
         </div>
 
         {/* Continue Watching + Upcoming Live */}
-        <div className="ss-card p-5 space-y-5">
+        <div className="ss-card relative overflow-hidden p-5 space-y-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-5 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#2563EB] to-transparent opacity-70"
+          />
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
               <span
@@ -1353,7 +1402,11 @@ export const DashboardView: React.FC = () => {
         </div>
 
         {/* Recently Opened PDFs */}
-        <div className="ss-card p-5 space-y-3">
+        <div className="ss-card relative overflow-hidden p-5 space-y-3">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-5 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#D97706] to-transparent opacity-70"
+          />
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span

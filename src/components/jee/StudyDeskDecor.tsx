@@ -500,6 +500,87 @@ export const StudyDeskDecor: React.FC = () => {
         </g>
       </svg>
 
+      {/* Subtle diagonal aurora light streaks for atmospheric depth */}
+      <div
+        className="absolute -top-24 left-[18%] w-[520px] h-[160px] -rotate-12 blur-3xl opacity-[0.09] dark:opacity-[0.12]"
+        style={{ background: 'linear-gradient(90deg, transparent, #2563EB, #0D9488, transparent)' }}
+      />
+      <div
+        className="absolute bottom-[18%] right-[8%] w-[460px] h-[140px] rotate-12 blur-3xl opacity-[0.08] dark:opacity-[0.11]"
+        style={{ background: 'linear-gradient(90deg, transparent, #7C3AED, #E11D48, transparent)' }}
+      />
+
+      {/* Top-left Rotating Bohr Electron Orbital Ring */}
+      <svg
+        viewBox="0 0 180 180"
+        className="absolute -top-14 -left-14 w-44 h-44 sm:w-56 sm:h-56 opacity-[0.10] dark:opacity-[0.14] ss-spin-slow"
+      >
+        <circle cx="90" cy="90" r="76" fill="none" stroke="#2563EB" strokeWidth="1.2" strokeDasharray="7 9" />
+        <circle cx="90" cy="90" r="54" fill="none" stroke="#7C3AED" strokeWidth="1" strokeDasharray="4 7" />
+        <circle cx="90" cy="90" r="32" fill="none" stroke="#0D9488" strokeWidth="0.9" strokeDasharray="2 5" />
+        <circle cx="166" cy="90" r="4" fill="#2563EB" />
+        <circle cx="90" cy="36" r="3.5" fill="#F59E0B" />
+        <circle cx="36" cy="90" r="3" fill="#E11D48" />
+      </svg>
+
+      {/* Biconvex Lens Ray Diagram (upper-left-mid, Physics Optics) */}
+      <svg
+        viewBox="0 0 190 100"
+        className="absolute top-[42%] left-[12%] w-36 h-20 opacity-[0.10] dark:opacity-[0.14] hidden md:block ss-float-mid"
+      >
+        <g fill="none" strokeWidth="1.25">
+          <line x1="8" y1="50" x2="182" y2="50" stroke="#64748B" strokeDasharray="4 4" />
+          <path d="M95,12 Q114,50 95,88 Q76,50 95,12 Z" stroke="#0284C7" fill="#0284C7" fillOpacity="0.08" />
+          <polyline points="18,28 95,28 156,64" stroke="#F59E0B" />
+          <polyline points="18,28 95,50 156,64" stroke="#E11D48" strokeDasharray="3 3" />
+          <circle cx="52" cy="50" r="2.8" fill="#0D9488" stroke="none" />
+          <circle cx="138" cy="50" r="2.8" fill="#0D9488" stroke="none" />
+          <circle cx="156" cy="64" r="3" fill="#7C3AED" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Harmonic Lissajous Figure (lower-right-mid, Maths Oscillations) */}
+      <svg
+        viewBox="0 0 120 120"
+        className="absolute top-[68%] right-[16%] w-24 h-24 sm:w-28 sm:h-28 opacity-[0.11] dark:opacity-[0.15] hidden sm:block ss-float-slow"
+      >
+        <g fill="none" strokeWidth="1.35">
+          <path
+            d="M60,16 C106,16 106,104 60,104 C14,104 14,16 60,16 Z"
+            stroke="#7C3AED"
+            strokeOpacity="0.35"
+            strokeDasharray="3 4"
+          />
+          <path
+            d="M60,60 C82,12 108,42 84,60 C60,78 36,108 18,60 C36,12 60,42 60,60 C60,78 84,108 102,60 C84,12 60,42 60,60 Z"
+            stroke="#2563EB"
+          />
+          <circle cx="60" cy="60" r="3" fill="#E11D48" stroke="none" />
+        </g>
+      </svg>
+
+      {/* Vernier Caliper / Precision Ruler Scale (mid-left edge) */}
+      <svg
+        viewBox="0 0 180 46"
+        className="absolute top-[78%] left-[14%] w-32 h-8 opacity-[0.11] dark:opacity-[0.15] hidden lg:block -rotate-6"
+      >
+        <g fill="none" stroke="#0D9488" strokeWidth="1.2">
+          <rect x="6" y="8" width="168" height="30" rx="5" />
+          <line x1="20" y1="8" x2="20" y2="24" />
+          <line x1="34" y1="8" x2="34" y2="17" />
+          <line x1="48" y1="8" x2="48" y2="24" />
+          <line x1="62" y1="8" x2="62" y2="17" />
+          <line x1="76" y1="8" x2="76" y2="26" stroke="#2563EB" />
+          <line x1="90" y1="8" x2="90" y2="17" />
+          <line x1="104" y1="8" x2="104" y2="24" />
+          <line x1="118" y1="8" x2="118" y2="17" />
+          <line x1="132" y1="8" x2="132" y2="24" />
+          <line x1="146" y1="8" x2="146" y2="17" />
+          <line x1="160" y1="8" x2="160" y2="24" />
+          <circle cx="76" cy="30" r="2.5" fill="#F59E0B" stroke="none" />
+        </g>
+      </svg>
+
       {/* Floating Academic Symbols & Formulas */}
       {GLYPHS.map((g, i) => (
         <span

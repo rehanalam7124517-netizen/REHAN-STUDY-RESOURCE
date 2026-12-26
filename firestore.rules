@@ -319,6 +319,45 @@ service cloud.firestore {
       }
     }
 
+    function isValidSharedLibraryItem(itemId) {
+      let d = incoming();
+      return d.keys().hasAll(['id', 'ownerId', 'authorName', 'itemType', 'subjectId', 'title', 'isPublic', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['id', 'ownerId', 'authorName', 'itemType', 'subjectId', 'chapterTitle', 'title', 'content', 'url', 'videoSourceType', 'noteType', 'pdfCategory', 'durationMinutes', 'totalQuestions', 'isPublic', 'createdAt', 'updatedAt'])
+        && d.id == itemId
+        && d.ownerId == request.auth.uid
+        && isValidString(d.authorName, 60)
+        && d.itemType in ['LECTURE', 'NOTE', 'PRACTICE', 'PDF']
+        && isValidId(d.subjectId)
+        && isValidString(d.title, 200)
+        && d.title.size() > 0
+        && d.isPublic == true
+        && isValidString(d.createdAt, 40)
+        && isValidString(d.updatedAt, 40)
+        && (!('chapterTitle' in d) || isValidString(d.chapterTitle, 150))
+        && (!('content' in d) || isValidString(d.content, 10000))
+        && (!('url' in d) || (isValidString(d.url, 1000) && (d.url.size() == 0 || d.url.matches('^https?://.*'))))
+        && (!('videoSourceType' in d) || d.videoSourceType in ['YOUTUBE', 'DIRECT_URL'])
+        && (!('noteType' in d) || d.noteType in ['NORMAL', 'IMPORTANT', 'FORMULA', 'MISTAKE', 'REVISION'])
+        && (!('pdfCategory' in d) || d.pdfCategory in ['PHYSICS_MODULES', 'CHEMISTRY_MODULES', 'MATHS_MODULES', 'DPP', 'NOTES', 'PYQ', 'MOCK_TESTS', 'OTHER'])
+        && (!('durationMinutes' in d) || (d.durationMinutes is number && d.durationMinutes >= 0 && d.durationMinutes <= 1440))
+        && (!('totalQuestions' in d) || (d.totalQuestions is number && d.totalQuestions >= 0 && d.totalQuestions <= 500));
+    }
+
+    // Community Shared Library: lectures, notes, practice sets & PDF links visible to all signed-in users (no PII)
+    match /sharedLibrary/{itemId} {
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+      allow get: if isSignedIn() && isValidId(itemId) && (resource == null || resource.data.isPublic == true);
+      allow create: if isVerifiedUser() && isValidId(itemId) && isValidSharedLibraryItem(itemId);
+      allow update: if isVerifiedUser() && isValidId(itemId)
+        && isValidSharedLibraryItem(itemId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().itemType == existing().itemType
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subjectId', 'content', 'url', 'videoSourceType', 'chapterTitle', 'noteType', 'durationMinutes', 'totalQuestions', 'pdfCategory', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(itemId) && existing().ownerId == request.auth.uid;
+    }
+
     // Legacy read-only access gated to authenticated users (preserves safe migration inspection without open writes)
     match /students/{studentId} {
       allow read: if isVerifiedUser() && isValidId(studentId);

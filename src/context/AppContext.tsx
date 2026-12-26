@@ -21,6 +21,7 @@ import {
   JEE_UPDATED_EVENT,
   loadWorkspaceSnapshot,
   migrateToolProgressToCloud,
+  resetAccidentalStreakOnce,
   updateUserSettings,
 } from '../services/jeeStore';
 import {
@@ -229,7 +230,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Init data + listeners
   useEffect(() => {
-    void migrateToolProgressToCloud().then(() => refreshData());
+    void migrateToolProgressToCloud()
+      .then(() => resetAccidentalStreakOnce())
+      .then(() => refreshData());
     initSyncListeners(() => {
       void pullFromCloud(() => void refreshData());
     });
@@ -262,6 +265,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (nextUser && nextUser.emailVerified) {
         try {
           await migrateToolProgressToCloud();
+          await resetAccidentalStreakOnce();
           await adoptLocalDataForUid(nextUser.uid);
           const now = new Date().toISOString();
           await upsertUserProfile({

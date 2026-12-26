@@ -253,6 +253,7 @@ export interface UserSettings extends BaseEntity {
   chapterHeatMap?: Record<string, ChapterHeatStatus>;
   streakCheckins?: string[];
   celebratedMilestones?: number[];
+  streakStartDate?: string; // YYYY-MM-DD floor for fresh streak reset
   dailyHabitsMap?: Record<string, Record<string, boolean>>;
   pdfPrefs?: PdfReaderPreferences;
 }
@@ -288,6 +289,24 @@ export interface SyncState {
   pendingCount: number;
   lastSyncedAt: string | null;
   errorMessage: string | null;
+}
+
+export type SharedItemType = 'LECTURE' | 'NOTE' | 'PRACTICE' | 'PDF';
+
+export interface SharedLibraryItem extends BaseEntity {
+  authorName: string;
+  itemType: SharedItemType;
+  subjectId: string;
+  chapterTitle?: string;
+  title: string;
+  content?: string;
+  url?: string;
+  videoSourceType?: 'YOUTUBE' | 'DIRECT_URL';
+  noteType?: JeeNoteType;
+  pdfCategory?: PdfCategory;
+  durationMinutes?: number;
+  totalQuestions?: number;
+  isPublic: true;
 }
 
 export interface WorkspaceSnapshot {

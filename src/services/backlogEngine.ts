@@ -409,35 +409,215 @@ export function shiftSubjectScheduleForward(
   return { shifted, historyEvents };
 }
 
+export interface DayStudyStats {
+  date: string;
+  loggedMinutes: number;
+  effectiveMinutes: number;
+  completedLectures: number;
+  completedDpps: number;
+  notesCount: number;
+  completedTasks: number;
+  targetHoursMet: boolean;
+  qualified: boolean;
+  reasons: string[];
+}
+
+export interface StreakOverview {
+  currentStreak: number;
+  longestStreak: number;
+  activeLast84: number;
+  consistency30: number;
+  qualifiedToday: boolean;
+  todayStats: DayStudyStats;
+  dailyTargetMinutes: number;
+  byDate: Map<string, DayStudyStats>;
+}
+
+export interface StreakInputData {
+  studySessions: StudySession[];
+  lectures: Lecture[];
+  practiceSets?: PracticeSet[];
+  notes?: { createdAt?: string; updatedAt?: string }[];
+  dailyTasks?: DailyTask[];
+  dailyTargetHours?: number;
+  streakStartDate?: string;
+}
+
+export function computeStreakOverview(
+  data: StreakInputData,
+  today: string = getTodayStr()
+): StreakOverview {
+  const targetHours = Math.max(0.5, Number(data.dailyTargetHours) || 6);
+  const dailyTargetMinutes = Math.round(targetHours * 60);
+  const startFloor = data.streakStartDate && data.streakStartDate.length === 10 ? data.streakStartDate : '';
+  const map = new Map<string, DayStudyStats>();
+
+  const ensure = (rawDate: string | undefined): DayStudyStats | null => {
+    if (!rawDate || rawDate.length < 10) return null;
+    const date = rawDate.slice(0, 10);
+    if (startFloor && date < startFloor) return null;
+    let entry = map.get(date);
+    if (!entry) {
+      entry = {
+        date,
+        loggedMinutes: 0,
+        effectiveMinutes: 0,
+        completedLectures: 0,
+        completedDpps: 0,
+        notesCount: 0,
+        completedTasks: 0,
+        targetHoursMet: false,
+        qualified: false,
+        reasons: [],
+      };
+      map.set(date, entry);
+    }
+    return entry;
+  };
+
+  // Track which lectureIds already have a logged studySession on a date to avoid double counting hours
+  const sessionLectureKeys = new Set<string>();
+  for (const s of data.studySessions) {
+    const entry = ensure(s.date);
+    if (!entry) continue;
+    const mins = Math.max(0, s.durationMinutes || 0);
+    entry.loggedMinutes += mins;
+    entry.effectiveMinutes += mins;
+    if (s.lectureId) {
+      sessionLectureKeys.add(`${entry.date}::${s.lectureId}`);
+    }
+  }
+
+  for (const l of data.lectures) {
+    if (l.status !== 'COMPLETED') continue;
+    const doneDate = (l.actualStudyDate || l.updatedAt || '').slice(0, 10);
+    const entry = ensure(doneDate);
+    if (!entry) continue;
+    entry.completedLectures += 1;
+    if (!sessionLectureKeys.has(`${entry.date}::${l.id}`)) {
+      entry.effectiveMinutes += Math.max(15, l.durationMinutes || 45);
+    }
+  }
+
+  for (const ps of data.practiceSets || []) {
+    if (ps.status !== 'COMPLETED') continue;
+    const doneDate = (ps.completedAt || ps.updatedAt || '').slice(0, 10);
+    const entry = ensure(doneDate);
+    if (!entry) continue;
+    entry.completedDpps += 1;
+    entry.effectiveMinutes += 30;
+  }
+
+  for (const n of data.notes || []) {
+    const noteDate = (n.updatedAt || n.createdAt || '').slice(0, 10);
+    const entry = ensure(noteDate);
+    if (!entry) continue;
+    entry.notesCount += 1;
+  }
+
+  for (const t of data.dailyTasks || []) {
+    if (!t.completed) continue;
+    const entry = ensure(t.date);
+    if (!entry) continue;
+    entry.completedTasks += 1;
+  }
+
+  const qualifiedDates = new Set<string>();
+  for (const entry of map.values()) {
+    entry.targetHoursMet = entry.effectiveMinutes >= dailyTargetMinutes;
+    const reasons: string[] = [];
+    if (entry.targetHoursMet) reasons.push('Target hrs');
+    if (entry.completedLectures > 0) reasons.push(`${entry.completedLectures} lec`);
+    if (entry.completedDpps > 0) reasons.push(`${entry.completedDpps} DPP`);
+    if (entry.notesCount > 0) reasons.push(`${entry.notesCount} note${entry.notesCount > 1 ? 's' : ''}`);
+    entry.reasons = reasons;
+    entry.qualified = reasons.length > 0;
+    if (entry.qualified) qualifiedDates.add(entry.date);
+  }
+
+  // Current streak stays alive if yesterday qualified even before today finishes
+  let cur = 0;
+  let cursor = qualifiedDates.has(today) ? today : addDays(today, -1);
+  while (qualifiedDates.has(cursor)) {
+    cur++;
+    cursor = addDays(cursor, -1);
+    if (cur > 3650) break;
+  }
+
+  // Longest historical qualified streak
+  const sortedDates = Array.from(qualifiedDates).sort();
+  let best = cur;
+  let run = 0;
+  let prevDate: string | null = null;
+  for (const d of sortedDates) {
+    if (prevDate && addDays(prevDate, 1) === d) {
+      run++;
+    } else {
+      run = 1;
+    }
+    if (run > best) best = run;
+    prevDate = d;
+  }
+
+  let active84 = 0;
+  let active30 = 0;
+  for (let i = 0; i < 84; i++) {
+    const d = addDays(today, -i);
+    if (qualifiedDates.has(d)) {
+      active84++;
+      if (i < 30) active30++;
+    }
+  }
+
+  const todayStats: DayStudyStats = map.get(today) || {
+    date: today,
+    loggedMinutes: 0,
+    effectiveMinutes: 0,
+    completedLectures: 0,
+    completedDpps: 0,
+    notesCount: 0,
+    completedTasks: 0,
+    targetHoursMet: false,
+    qualified: false,
+    reasons: [],
+  };
+
+  return {
+    currentStreak: cur,
+    longestStreak: best,
+    activeLast84: active84,
+    consistency30: Math.round((active30 / 30) * 100),
+    qualifiedToday: todayStats.qualified,
+    todayStats,
+    dailyTargetMinutes,
+    byDate: map,
+  };
+}
+
 export function computeStudyStreak(
   sessions: StudySession[],
   dailyTasks: DailyTask[],
   lectures: Lecture[],
-  today: string = getTodayStr()
+  today: string = getTodayStr(),
+  extras?: {
+    practiceSets?: PracticeSet[];
+    notes?: { createdAt?: string; updatedAt?: string }[];
+    dailyTargetHours?: number;
+    streakStartDate?: string;
+  }
 ): number {
-  const activeDates = new Set<string>();
-  for (const s of sessions) {
-    if (s.durationMinutes > 0) activeDates.add(s.date);
-  }
-  for (const t of dailyTasks) {
-    if (t.completed) activeDates.add(t.date);
-  }
-  for (const l of lectures) {
-    if (l.status === 'COMPLETED' && l.actualStudyDate) activeDates.add(l.actualStudyDate);
-  }
-
-  let streak = 0;
-  let cursor = today;
-  // Allow streak to stay alive if today has no activity yet but yesterday did
-  if (!activeDates.has(cursor)) {
-    cursor = addDays(cursor, -1);
-  }
-  while (activeDates.has(cursor)) {
-    streak++;
-    cursor = addDays(cursor, -1);
-    if (streak > 3650) break;
-  }
-  return streak;
+  return computeStreakOverview(
+    {
+      studySessions: sessions,
+      dailyTasks,
+      lectures,
+      practiceSets: extras?.practiceSets,
+      notes: extras?.notes,
+      dailyTargetHours: extras?.dailyTargetHours,
+      streakStartDate: extras?.streakStartDate,
+    },
+    today
+  ).currentStreak;
 }
 
 export interface BacklogTrendPoint {

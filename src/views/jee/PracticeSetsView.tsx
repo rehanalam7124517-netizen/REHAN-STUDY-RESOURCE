@@ -6,13 +6,16 @@ import {
   FileText,
   Plus,
   Search,
+  Share2,
   Trash2,
   Upload,
+  Users,
   Video,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
 import {
   addPracticeSet,
   clearAllLecturesAndPracticeSets,
@@ -20,14 +23,26 @@ import {
   updatePracticeSet,
   uploadPdfFile,
 } from '../../services/jeeStore';
-import type { PracticeStatus } from '../../types/jee';
+import { publishPracticeToShared } from '../../services/sharedLibraryService';
+import type { PracticeSet, PracticeStatus } from '../../types/jee';
 
 export const PracticeSetsView: React.FC = () => {
-  const { snapshot, openPdfReader, openLecturePlayer, requestConfirm, toast } = useApp();
+  const { user, snapshot, openPdfReader, openLecturePlayer, requestConfirm, toast } = useApp();
+  const [viewMode, setViewMode] = useState<'MINE' | 'SHARED'>('MINE');
   const [subjectFilter, setSubjectFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | PracticeStatus>('ALL');
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+
+  const handleSharePractice = async (ps: PracticeSet) => {
+    try {
+      const ch = snapshot.chapters.find((c) => c.id === ps.chapterId)?.title;
+      await publishPracticeToShared(ps, ch);
+      toast('Practice set shared with all users!', 'success');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not share practice set.', 'error');
+    }
+  };
 
   const [title, setTitle] = useState('');
   const [subjectId, setSubjectId] = useState(snapshot.subjects[0]?.id || 'sub_physics');
@@ -121,7 +136,36 @@ export const PracticeSetsView: React.FC = () => {
         }}
       />
 
-      <div className="ss-card p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+      <div className="ss-segment grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          onClick={() => setViewMode('MINE')}
+          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+            viewMode === 'MINE' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          <ClipboardList size={14} /> My Sets ({snapshot.practiceSets.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('SHARED')}
+          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+            viewMode === 'SHARED' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          <Users size={14} /> Shared Library
+        </button>
+      </div>
+
+      {viewMode === 'SHARED' ? (
+        <SharedLibraryPanel itemType="PRACTICE" />
+      ) : (
+        <>
+      <div className="ss-card relative overflow-hidden p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#7C3AED] via-[#C026D3] to-[#2563EB]"
+        />
         <div className="relative flex-1 min-w-0">
           <Search
             size={15}
@@ -194,15 +238,21 @@ export const PracticeSetsView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {filtered.length === 0 ? (
           <div className="lg:col-span-2 ss-card relative overflow-hidden p-10 sm:p-12 text-center space-y-2.5">
-            <svg viewBox="0 0 120 80" className="mx-auto w-28 h-20 opacity-90" aria-hidden="true">
-              <circle cx="60" cy="40" r="30" fill="var(--hue-violet-bg)" />
-              <rect x="42" y="18" width="36" height="44" rx="7" fill="#7C3AED" />
-              <line x1="50" y1="30" x2="70" y2="30" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
-              <line x1="50" y1="40" x2="66" y2="40" stroke="#DDD6FE" strokeWidth="2.5" strokeLinecap="round" />
-              <line x1="50" y1="50" x2="62" y2="50" stroke="#DDD6FE" strokeWidth="2.5" strokeLinecap="round" />
-              <path fill="#F59E0B" d="M98 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-              <circle cx="22" cy="56" r="4" fill="#0D9488" />
-              <circle cx="24" cy="24" r="3" fill="#E11D48" />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#7C3AED] via-[#EC4899] to-[#2563EB] opacity-75"
+            />
+            <svg viewBox="0 0 120 80" className="mx-auto w-28 h-20 opacity-95" aria-hidden="true">
+              <circle cx="60" cy="40" r="30" fill="var(--hue-violet-bg)" className="ss-pulse-soft" />
+              <g className="ss-float-slow">
+                <rect x="42" y="18" width="36" height="44" rx="7" fill="#7C3AED" />
+                <line x1="50" y1="30" x2="70" y2="30" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+                <line x1="50" y1="40" x2="66" y2="40" stroke="#DDD6FE" strokeWidth="2.5" strokeLinecap="round" />
+                <line x1="50" y1="50" x2="62" y2="50" stroke="#DDD6FE" strokeWidth="2.5" strokeLinecap="round" />
+              </g>
+              <path fill="#F59E0B" className="ss-twinkle" d="M98 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+              <circle cx="22" cy="56" r="4" fill="#0D9488" className="ss-spark-drift" />
+              <circle cx="24" cy="24" r="3" fill="#E11D48" className="ss-twinkle" />
             </svg>
             <p className="font-display text-[15px] font-bold">No practice sets yet</p>
             <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
@@ -212,6 +262,7 @@ export const PracticeSetsView: React.FC = () => {
         ) : (
           filtered.map((ps) => {
             const sub = snapshot.subjects.find((s) => s.id === ps.subjectId);
+            const subColor = sub?.color || '#7C3AED';
             const pct = ps.totalQuestions
               ? Math.min(100, Math.round((ps.completedQuestions / ps.totalQuestions) * 100))
               : 0;
@@ -220,17 +271,38 @@ export const PracticeSetsView: React.FC = () => {
             return (
               <div
                 key={ps.id}
-                className="ss-card ss-card-interactive p-5 space-y-4"
+                className="ss-card ss-card-interactive relative overflow-hidden p-5 space-y-4"
                 style={{
-                  background: `linear-gradient(155deg, color-mix(in srgb, ${sub?.color || '#7C3AED'} 9%, var(--surface-card)) 0%, var(--surface-card) 68%)`,
-                  borderColor: `color-mix(in srgb, ${sub?.color || '#7C3AED'} 20%, transparent)`,
+                  background: `linear-gradient(155deg, color-mix(in srgb, ${subColor} 9%, var(--surface-card)) 0%, var(--surface-card) 68%)`,
+                  borderColor: `color-mix(in srgb, ${subColor} 22%, transparent)`,
                 }}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
+                  style={{
+                    background: `linear-gradient(90deg, ${subColor}, color-mix(in srgb, ${subColor} 45%, #7C3AED), transparent)`,
+                  }}
+                />
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 90 90"
+                  className="pointer-events-none select-none absolute -right-3 -top-3 w-24 h-24 opacity-[0.09]"
+                >
+                  <polygon points="45,8 78,27 78,63 45,82 12,63 12,27" fill="none" stroke={subColor} strokeWidth="1.5" strokeDasharray="4 4" />
+                  <circle cx="45" cy="45" r="20" fill="none" stroke={subColor} strokeWidth="1.2" />
+                  <circle cx="72" cy="24" r="2.8" fill={subColor} />
+                </svg>
+                <div className="relative z-10 flex items-start justify-between gap-2">
                   <div className="flex items-start gap-3 min-w-0">
                     <span
-                      className="w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm mt-0.5"
-                      style={{ backgroundColor: sub?.color || '#7C3AED' }}
+                      className={`w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
+                        ps.status === 'COMPLETED' ? 'ring-2 ring-teal-400/50' : 'ring-2 ring-white/40 dark:ring-white/15'
+                      }`}
+                      style={{
+                        backgroundColor: subColor,
+                        boxShadow: `0 4px 12px color-mix(in srgb, ${subColor} 35%, transparent)`,
+                      }}
                     >
                       {(sub?.shortName || 'P')[0]}
                     </span>
@@ -265,25 +337,37 @@ export const PracticeSetsView: React.FC = () => {
                     </div>
                   </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      requestConfirm({
-                        title: 'Delete Practice Set?',
-                        message: `Remove "${ps.title}"?`,
-                        confirmLabel: 'Delete',
-                        danger: true,
-                        onConfirm: async () => {
-                          await deletePracticeSet(ps.id);
-                          toast('Practice set removed.', 'info');
-                        },
-                      })
-                    }
-                    className="ss-icon-btn w-8 h-8 flex items-center justify-center hover:text-[var(--tone-danger)]"
-                    aria-label="Delete practice set"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={!user}
+                      onClick={() => void handleSharePractice(ps)}
+                      className="ss-icon-btn w-8 h-8 flex items-center justify-center hover:text-[var(--accent-text)] disabled:opacity-40"
+                      aria-label="Share practice set with all users"
+                      title={user ? 'Share with all users' : 'Sign in to share'}
+                    >
+                      <Share2 size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestConfirm({
+                          title: 'Delete Practice Set?',
+                          message: `Remove "${ps.title}"?`,
+                          confirmLabel: 'Delete',
+                          danger: true,
+                          onConfirm: async () => {
+                            await deletePracticeSet(ps.id);
+                            toast('Practice set removed.', 'info');
+                          },
+                        })
+                      }
+                      className="ss-icon-btn w-8 h-8 flex items-center justify-center hover:text-[var(--tone-danger)]"
+                      aria-label="Delete practice set"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Progress bar + question stepper */}
@@ -329,10 +413,16 @@ export const PracticeSetsView: React.FC = () => {
                       </button>
                     </div>
                   </div>
-                  <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                  <div className="h-2 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-300"
-                      style={{ width: `${pct}%`, backgroundColor: sub?.color || '#1D4ED8' }}
+                      style={{
+                        width: `${pct}%`,
+                        background:
+                          ps.status === 'COMPLETED'
+                            ? 'linear-gradient(90deg, #0D9488, #10B981)'
+                            : `linear-gradient(90deg, ${subColor}, color-mix(in srgb, ${subColor} 65%, #7C3AED))`,
+                      }}
                     />
                   </div>
                 </div>
@@ -397,7 +487,11 @@ export const PracticeSetsView: React.FC = () => {
                         ? 'text-white shadow-sm'
                         : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
                     }`}
-                    style={ps.status === 'COMPLETED' ? { backgroundColor: '#0D9488' } : undefined}
+                    style={
+                      ps.status === 'COMPLETED'
+                        ? { background: 'linear-gradient(135deg, #0D9488, #059669)', boxShadow: '0 4px 12px rgba(13, 148, 136, 0.35)' }
+                        : undefined
+                    }
                   >
                     <CheckCircle2 size={14} /> {ps.status === 'COMPLETED' ? 'Done' : 'Complete'}
                   </button>
@@ -416,8 +510,12 @@ export const PracticeSetsView: React.FC = () => {
           <form
             onSubmit={(e) => void handleAdd(e)}
             onClick={(e) => e.stopPropagation()}
-            className="ss-card max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card relative overflow-hidden max-w-md w-full p-6 space-y-4 shadow-2xl"
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#7C3AED] via-[#2563EB] to-[#0D9488]"
+            />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">Add Practice Set</h3>
               <button
@@ -494,6 +592,8 @@ export const PracticeSetsView: React.FC = () => {
             </div>
           </form>
         </div>
+      )}
+        </>
       )}
     </div>
   );

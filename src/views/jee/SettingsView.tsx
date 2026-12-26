@@ -346,18 +346,18 @@ export const SettingsView: React.FC = () => {
               <p className="text-xs text-[var(--text-primary)]">
                 Verify your email address (<strong>{user.email}</strong>) to enable cloud sync across devices.
               </p>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={() => void resendVerificationEmail()}
-                  className="ss-btn-secondary px-3.5 h-8 text-xs"
+                  className="ss-btn-secondary w-full sm:w-auto px-3.5 h-9 sm:h-8 text-xs inline-flex items-center justify-center whitespace-nowrap"
                 >
                   Resend Link
                 </button>
                 <button
                   type="button"
                   onClick={() => void refreshAuthUser()}
-                  className="ss-btn-primary px-3.5 h-8 text-xs"
+                  className="ss-btn-primary w-full sm:w-auto px-3.5 h-9 sm:h-8 text-xs inline-flex items-center justify-center whitespace-nowrap"
                 >
                   I&apos;ve Verified
                 </button>
@@ -507,15 +507,18 @@ export const SettingsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
+          <div className="grid grid-cols-2 sm:flex sm:flex-row justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
             <button
               type="button"
               onClick={() => void handleInitializeConfiguredQueue()}
-              className="ss-btn-secondary px-4 h-10 text-xs"
+              className="ss-btn-secondary w-full sm:w-auto px-4 h-10 text-xs inline-flex items-center justify-center whitespace-nowrap"
             >
               Sync {initLec}+{initPs} Queue
             </button>
-            <button type="submit" className="ss-btn-primary px-5 h-10 text-xs">
+            <button
+              type="submit"
+              className="ss-btn-primary w-full sm:w-auto px-5 h-10 text-xs inline-flex items-center justify-center whitespace-nowrap"
+            >
               Save Preferences
             </button>
           </div>

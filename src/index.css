@@ -396,6 +396,10 @@
   border-top: 1px solid var(--border-hairline);
 }
 
+.ss-group > [data-ss-ribbon="true"] + * {
+  border-top: none;
+}
+
 /* Clean crisp input & select */
 .ss-input {
   background-color: var(--surface-subtle);
@@ -568,16 +572,21 @@
   background: linear-gradient(90deg, #2563EB, #7C3AED, #0D9488, #F59E0B, #E11D48, #4F46E5, #2563EB);
   background-size: 260% 100%;
   animation: ssRibbonFlow 9s ease infinite;
+  box-shadow: 0 1px 10px rgba(79, 70, 229, 0.28);
 }
 
 /* Reusable colorful gradient PageBanner surfaces */
 .ss-banner {
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 12px 30px rgba(15, 23, 42, 0.16);
 }
 .dark .ss-banner {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 16px 38px rgba(0, 0, 0, 0.46);
 }
 
 .ss-banner-blue {
@@ -787,11 +796,14 @@
 
 .ss-spin-slow {
   animation: ssSpinSlow 42s linear infinite;
+  transform-box: fill-box;
   transform-origin: center;
 }
 
 .ss-pulse-soft {
   animation: ssPulseSoft 3.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .ss-dock-rim {
@@ -815,6 +827,50 @@
   background: linear-gradient(90deg, transparent, rgba(79,70,229,0.28), transparent);
 }
 
+/* Luminous active ring halo & jewel card accents */
+@keyframes ssTimerHalo {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes ssSparkDrift {
+  0%, 100% {
+    opacity: 0.35;
+    transform: translateY(0px) rotate(0deg) scale(0.92);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateY(-4px) rotate(16deg) scale(1.12);
+  }
+}
+
+.ss-timer-halo {
+  animation: ssTimerHalo 2.6s ease-in-out infinite;
+}
+
+.ss-spark-drift {
+  animation: ssSparkDrift 5.2s ease-in-out infinite;
+}
+
+.ss-glow-border {
+  background:
+    linear-gradient(var(--surface-card), var(--surface-card)) padding-box,
+    linear-gradient(135deg, rgba(37, 99, 235, 0.38), rgba(124, 58, 237, 0.34), rgba(13, 148, 136, 0.34), rgba(245, 158, 11, 0.28)) border-box;
+  border: 1px solid transparent;
+}
+
+.dark .ss-glow-border {
+  background:
+    linear-gradient(var(--surface-card), var(--surface-card)) padding-box,
+    linear-gradient(135deg, rgba(96, 165, 250, 0.36), rgba(167, 139, 250, 0.32), rgba(45, 212, 191, 0.30), rgba(251, 191, 36, 0.24)) border-box;
+}
+
 /* Mobile touch devices: avoid scrollbar gutter leaving an empty right strip */
 @media (max-width: 767px) {
   html, body {
@@ -824,6 +880,64 @@
   body::-webkit-scrollbar {
     display: none;
   }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom sleek translucent video player range thumb */
+.ss-player-range {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ss-player-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid rgba(59, 130, 246, 0.9);
+  box-shadow: 0 0 10px rgba(96, 165, 250, 0.75), 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.ss-player-range:hover::-webkit-slider-thumb,
+.ss-player-range:active::-webkit-slider-thumb {
+  transform: scale(1.22);
+  box-shadow: 0 0 14px rgba(96, 165, 250, 0.95), 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+.ss-player-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid rgba(59, 130, 246, 0.9);
+  box-shadow: 0 0 10px rgba(96, 165, 250, 0.75), 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: transform 0.14s ease;
+}
+
+/* Double-tap skip burst animation */
+@keyframes ssSkipRipple {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+.ss-skip-ripple {
+  animation: ssSkipRipple 0.65s ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

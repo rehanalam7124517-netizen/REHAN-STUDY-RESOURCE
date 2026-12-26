@@ -5,11 +5,14 @@ import {
   Play,
   Plus,
   Search,
+  Share2,
   Trash2,
+  Users,
   Video,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
 import { formatSeconds, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
 import {
   clearAllLecturesAndPracticeSets,
@@ -17,13 +20,33 @@ import {
   updateLecture,
 } from '../../services/jeeStore';
 import { sortLectureQueue } from '../../services/backlogEngine';
-import type { LectureStatus } from '../../types/jee';
+import { isSafeHttpUrl, publishLectureToShared } from '../../services/sharedLibraryService';
+import type { Lecture, LectureStatus } from '../../types/jee';
 
 export const LecturesView: React.FC = () => {
-  const { snapshot, openLecturePlayer, openAddLectureWizard, requestConfirm, toast } = useApp();
+  const { user, snapshot, openLecturePlayer, openAddLectureWizard, requestConfirm, toast } = useApp();
+  const [viewMode, setViewMode] = useState<'MINE' | 'SHARED'>('MINE');
   const [subjectFilter, setSubjectFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | LectureStatus>('ALL');
   const [search, setSearch] = useState('');
+  const [sharingId, setSharingId] = useState<string | null>(null);
+
+  const handleShareLecture = async (lec: Lecture) => {
+    if (!lec.youtubeUrl || !isSafeHttpUrl(lec.youtubeUrl)) {
+      toast('Add a YouTube or http(s) link first to share this lecture.', 'info');
+      return;
+    }
+    setSharingId(lec.id);
+    try {
+      const ch = snapshot.chapters.find((c) => c.id === lec.chapterId)?.title;
+      await publishLectureToShared(lec, ch);
+      toast('Shared with all users in Shared Library!', 'success');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not share lecture.', 'error');
+    } finally {
+      setSharingId(null);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -54,8 +77,38 @@ export const LecturesView: React.FC = () => {
         secondaryStatLabel="Done"
       />
 
+      {/* Full-width My Queue / Shared Library toggle */}
+      <div className="ss-segment grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          onClick={() => setViewMode('MINE')}
+          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+            viewMode === 'MINE' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          <Video size={14} /> My Queue ({snapshot.lectures.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('SHARED')}
+          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+            viewMode === 'SHARED' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          <Users size={14} /> Shared Library
+        </button>
+      </div>
+
+      {viewMode === 'SHARED' ? (
+        <SharedLibraryPanel itemType="LECTURE" />
+      ) : (
+        <>
       {/* Unified Responsive Toolbar */}
-      <div className="ss-card p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+      <div className="ss-card relative overflow-hidden p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#0D9488]"
+        />
         <div className="relative flex-1 min-w-0">
           <Search
             size={15}
@@ -128,17 +181,22 @@ export const LecturesView: React.FC = () => {
       </div>
 
       {/* Lectures List */}
-      <div className="ss-group">
+      <div className="ss-group relative">
+        <div
+          data-ss-ribbon="true"
+          aria-hidden="true"
+          className="pointer-events-none h-[2.5px] w-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488] opacity-80"
+        />
         {filtered.length === 0 ? (
           <div className="relative overflow-hidden p-10 sm:p-12 text-center space-y-2.5">
-            <svg viewBox="0 0 120 80" className="mx-auto w-28 h-20 opacity-90" aria-hidden="true">
-              <circle cx="60" cy="40" r="30" fill="var(--hue-blue-bg)" />
-              <ellipse cx="60" cy="40" rx="46" ry="15" fill="none" stroke="#2563EB" strokeWidth="1.2" strokeDasharray="4 4" transform="rotate(-14 60 40)" />
+            <svg viewBox="0 0 120 80" className="mx-auto w-28 h-20 opacity-95" aria-hidden="true">
+              <circle cx="60" cy="40" r="30" fill="var(--hue-blue-bg)" className="ss-pulse-soft" />
+              <ellipse cx="60" cy="40" rx="46" ry="15" fill="none" stroke="#2563EB" strokeWidth="1.2" strokeDasharray="4 4" transform="rotate(-14 60 40)" className="ss-spin-slow" />
               <circle cx="60" cy="40" r="18" fill="#2563EB" />
               <polygon points="56,32 70,40 56,48" fill="white" />
-              <path fill="#F59E0B" d="M98 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
-              <circle cx="20" cy="54" r="3.5" fill="#0D9488" />
-              <circle cx="102" cy="58" r="3" fill="#7C3AED" />
+              <path fill="#F59E0B" className="ss-twinkle" d="M98 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+              <circle cx="20" cy="54" r="3.5" fill="#0D9488" className="ss-spark-drift" />
+              <circle cx="102" cy="58" r="3" fill="#7C3AED" className="ss-spark-drift" />
             </svg>
             <p className="font-display text-[15px] font-bold text-[var(--text-primary)]">
               No lectures found
@@ -152,15 +210,26 @@ export const LecturesView: React.FC = () => {
             const sub = snapshot.subjects.find((s) => s.id === lec.subjectId);
             const ch = snapshot.chapters.find((c) => c.id === lec.chapterId);
             const isDone = lec.status === 'COMPLETED';
+            const subColor = sub?.color || '#2563EB';
             return (
               <div
                 key={lec.id}
-                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-subtle)]/50 transition-colors"
+                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-subtle)]/55 transition-colors"
+                style={
+                  lec.isLivePriority && !isDone
+                    ? {
+                        background: `linear-gradient(90deg, color-mix(in srgb, #E11D48 6%, transparent) 0%, transparent 55%)`,
+                      }
+                    : undefined
+                }
               >
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
                   <span
-                    className="w-8 h-8 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm mt-0.5"
-                    style={{ backgroundColor: sub?.color || '#2563EB' }}
+                    className="w-8.5 h-8.5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ring-2 ring-white/40 dark:ring-white/15"
+                    style={{
+                      backgroundColor: subColor,
+                      boxShadow: isDone ? undefined : `0 4px 12px color-mix(in srgb, ${subColor} 35%, transparent)`,
+                    }}
                   >
                     {(sub?.shortName || 'L')[0]}
                   </span>
@@ -241,6 +310,18 @@ export const LecturesView: React.FC = () => {
                   >
                     <Play size={13} /> {lec.lastWatchedSeconds > 0 ? 'Resume' : 'Play'}
                   </button>
+                  {lec.youtubeUrl && isSafeHttpUrl(lec.youtubeUrl) && (
+                    <button
+                      type="button"
+                      disabled={sharingId === lec.id || !user}
+                      onClick={() => void handleShareLecture(lec)}
+                      className="ss-icon-btn w-9 h-9 flex items-center justify-center hover:text-[var(--accent-text)] disabled:opacity-40"
+                      aria-label="Share lecture with all users"
+                      title={user ? 'Share with all users' : 'Sign in to share'}
+                    >
+                      <Share2 size={15} />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
@@ -266,6 +347,8 @@ export const LecturesView: React.FC = () => {
           })
         )}
       </div>
+        </>
+      )}
     </div>
   );
 };

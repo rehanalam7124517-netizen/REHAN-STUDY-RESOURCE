@@ -75,7 +75,7 @@ export const FoundationBridgeView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('formulas')}
-            className="h-8 px-3 rounded-full bg-white/18 hover:bg-white/28 border border-white/28 text-[11.5px] font-semibold text-white inline-flex items-center gap-1 transition whitespace-nowrap"
+            className="w-full sm:w-auto h-9 sm:h-8 px-3 rounded-full bg-white/18 hover:bg-white/28 border border-white/28 text-[11.5px] font-semibold text-white inline-flex items-center justify-center gap-1 transition whitespace-nowrap"
           >
             Formula Vault <ArrowRight size={13} />
           </button>

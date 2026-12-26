@@ -5,19 +5,24 @@ import {
   Plus,
   RotateCw,
   Search,
+  Share2,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
 import { addDays, getTodayStr } from '../../data/jeeDefaults';
 import { addRevisionTask, deleteNote, saveNote } from '../../services/jeeStore';
+import { publishNoteToShared } from '../../services/sharedLibraryService';
 import type { JeeNote, JeeNoteType } from '../../types/jee';
 
 const NOTE_TYPES: JeeNoteType[] = ['NORMAL', 'IMPORTANT', 'FORMULA', 'MISTAKE', 'REVISION'];
 
 export const JeeNotesView: React.FC = () => {
-  const { snapshot, requestConfirm, toast } = useApp();
+  const { user, snapshot, requestConfirm, toast } = useApp();
+  const [viewMode, setViewMode] = useState<'MINE' | 'SHARED'>('MINE');
   const [subjectFilter, setSubjectFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState<'ALL' | JeeNoteType>('ALL');
   const [search, setSearch] = useState('');
@@ -32,6 +37,7 @@ export const JeeNotesView: React.FC = () => {
   const [content, setContent] = useState('');
   const [isPinned, setIsPinned] = useState(false);
   const [markedForRevision, setMarkedForRevision] = useState(false);
+  const [sharePublicly, setSharePublicly] = useState(Boolean(user?.emailVerified));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -55,6 +61,7 @@ export const JeeNotesView: React.FC = () => {
     setContent('');
     setIsPinned(false);
     setMarkedForRevision(false);
+    setSharePublicly(Boolean(user?.emailVerified));
     setEditorOpen(true);
   };
 
@@ -100,8 +107,33 @@ export const JeeNotesView: React.FC = () => {
         priority: noteType === 'FORMULA' || noteType === 'IMPORTANT' ? 'HIGH' : 'MEDIUM',
       });
     }
+    let sharedOk = false;
+    if (sharePublicly && user?.emailVerified) {
+      try {
+        const chTitle = snapshot.chapters.find((c) => c.id === saved.chapterId)?.title;
+        await publishNoteToShared(saved, chTitle);
+        sharedOk = true;
+      } catch {
+        // Non-blocking: private note is already saved
+      }
+    }
     setEditorOpen(false);
-    toast(editingId ? 'Note updated.' : 'Note saved.', 'success');
+    toast(
+      editingId
+        ? `Note updated${sharedOk ? ' · Shared with all users!' : '.'}`
+        : `Note saved${sharedOk ? ' · Shared with all users!' : '.'}`,
+      'success'
+    );
+  };
+
+  const handleShareNote = async (note: JeeNote) => {
+    try {
+      const chTitle = snapshot.chapters.find((c) => c.id === note.chapterId)?.title;
+      await publishNoteToShared(note, chTitle);
+      toast('Note shared with all users!', 'success');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not share note.', 'error');
+    }
   };
 
   const sendToRevision = async (note: JeeNote) => {
@@ -140,7 +172,36 @@ export const JeeNotesView: React.FC = () => {
         secondaryStatValue={String(pinnedCount)}
         secondaryStatLabel="Pinned"
       />
-      <div className="ss-card p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+      <div className="ss-segment grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          onClick={() => setViewMode('MINE')}
+          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+            viewMode === 'MINE' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          <BookOpen size={14} /> My Notes ({snapshot.notes.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('SHARED')}
+          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+            viewMode === 'SHARED' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          <Users size={14} /> Shared Library
+        </button>
+      </div>
+
+      {viewMode === 'SHARED' ? (
+        <SharedLibraryPanel itemType="NOTE" />
+      ) : (
+        <>
+      <div className="ss-card relative overflow-hidden p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#10B981] via-[#0D9488] to-[#2563EB]"
+        />
         <div className="relative flex-1 min-w-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
@@ -192,6 +253,10 @@ export const JeeNotesView: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.length === 0 ? (
           <div className="md:col-span-2 lg:col-span-3 ss-card p-10 text-center space-y-2 relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#10B981] via-[#0D9488] to-[#2563EB] opacity-80"
+            />
             <svg viewBox="0 0 120 74" className="w-24 h-16 mx-auto opacity-90" aria-hidden="true">
               <defs>
                 <linearGradient id="notesEmptyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -246,25 +311,37 @@ export const JeeNotesView: React.FC = () => {
                       </>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      requestConfirm({
-                        title: 'Delete Note?',
-                        message: `Delete "${note.title}"?`,
-                        confirmLabel: 'Delete',
-                        danger: true,
-                        onConfirm: async () => {
-                          await deleteNote(note.id);
-                          toast('Note deleted.', 'info');
-                        },
-                      })
-                    }
-                    className="ss-icon-btn w-7 h-7 flex items-center justify-center hover:text-[var(--tone-danger)]"
-                    aria-label="Delete note"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={!user}
+                      onClick={() => void handleShareNote(note)}
+                      className="ss-icon-btn w-7 h-7 flex items-center justify-center hover:text-[var(--accent-text)] disabled:opacity-40"
+                      aria-label="Share note with all users"
+                      title={user ? 'Share with all users' : 'Sign in to share'}
+                    >
+                      <Share2 size={13.5} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestConfirm({
+                          title: 'Delete Note?',
+                          message: `Delete "${note.title}"?`,
+                          confirmLabel: 'Delete',
+                          danger: true,
+                          onConfirm: async () => {
+                            await deleteNote(note.id);
+                            toast('Note deleted.', 'info');
+                          },
+                        })
+                      }
+                      className="ss-icon-btn w-7 h-7 flex items-center justify-center hover:text-[var(--tone-danger)]"
+                      aria-label="Delete note"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
 
                 <button type="button" onClick={() => openEdit(note)} className="text-left space-y-1.5 flex-1">
@@ -305,8 +382,12 @@ export const JeeNotesView: React.FC = () => {
           <form
             onSubmit={(e) => void handleSave(e)}
             onClick={(e) => e.stopPropagation()}
-            className="ss-card max-w-lg w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card relative overflow-hidden max-w-lg w-full p-6 space-y-4 shadow-2xl"
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#10B981] via-[#0D9488] to-[#2563EB]"
+            />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">
                 {editingId ? 'Edit Note' : 'Create Note'}
@@ -417,6 +498,16 @@ export const JeeNotesView: React.FC = () => {
                 />
                 Mark for Revision
               </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={sharePublicly}
+                  disabled={!user?.emailVerified}
+                  onChange={(e) => setSharePublicly(e.target.checked)}
+                  className="accent-[var(--accent-primary)] disabled:opacity-40"
+                />
+                Share with all users
+              </label>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">
@@ -429,6 +520,8 @@ export const JeeNotesView: React.FC = () => {
             </div>
           </form>
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -85,7 +85,11 @@ export const RevisionView: React.FC = () => {
         secondaryStatValue={String(doneCount)}
         secondaryStatLabel="Revised"
       />
-      <form onSubmit={(e) => void handleAdd(e)} className="ss-card p-5 space-y-3">
+      <form onSubmit={(e) => void handleAdd(e)} className="ss-card relative overflow-hidden p-5 space-y-3">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#0D9488]"
+        />
         <div className="font-display text-[15px] font-semibold">Schedule Revision Topic</div>
         <div className="flex flex-col lg:flex-row gap-2 w-full">
           <input
@@ -151,24 +155,31 @@ export const RevisionView: React.FC = () => {
         ))}
       </div>
 
-      <div className="ss-group">
+      <div className="ss-group relative">
+        <div
+          data-ss-ribbon="true"
+          aria-hidden="true"
+          className="pointer-events-none h-[2.5px] w-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#0D9488] opacity-80"
+        />
         {filtered.length === 0 ? (
           <div className="p-10 text-center space-y-2 relative overflow-hidden">
-            <svg viewBox="0 0 120 74" className="w-24 h-16 mx-auto opacity-90" aria-hidden="true">
+            <svg viewBox="0 0 120 74" className="w-24 h-16 mx-auto opacity-95" aria-hidden="true">
               <defs>
                 <linearGradient id="revEmptyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stopColor="#6366F1" stopOpacity="0.22" />
                   <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.08" />
                 </linearGradient>
               </defs>
-              <ellipse cx="60" cy="39" rx="44" ry="26" fill="url(#revEmptyGrad)" />
-              <path d="M40 37 A20 20 0 0 1 76 26" fill="none" stroke="#4F46E5" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M77 19 L77 27 L69 26" fill="none" stroke="#4F46E5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M80 39 A20 20 0 0 1 44 50" fill="none" stroke="#7C3AED" strokeWidth="2.4" strokeLinecap="round" />
-              <path d="M43 57 L43 49 L51 50" fill="none" stroke="#7C3AED" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="60" cy="38" r="5" fill="#10B981" opacity="0.85" />
-              <path d="M92 17 L94 21 L98 23 L94 25 L92 29 L90 25 L86 23 L90 21 Z" fill="#F59E0B" />
-              <circle cx="26" cy="49" r="2.6" fill="#EC4899" opacity="0.65" />
+              <ellipse cx="60" cy="39" rx="44" ry="26" fill="url(#revEmptyGrad)" className="ss-pulse-soft" />
+              <g className="ss-spin-slow">
+                <path d="M40 37 A20 20 0 0 1 76 26" fill="none" stroke="#4F46E5" strokeWidth="2.4" strokeLinecap="round" />
+                <path d="M77 19 L77 27 L69 26" fill="none" stroke="#4F46E5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M80 39 A20 20 0 0 1 44 50" fill="none" stroke="#7C3AED" strokeWidth="2.4" strokeLinecap="round" />
+                <path d="M43 57 L43 49 L51 50" fill="none" stroke="#7C3AED" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+              <circle cx="60" cy="38" r="5" fill="#10B981" opacity="0.9" />
+              <path d="M92 17 L94 21 L98 23 L94 25 L92 29 L90 25 L86 23 L90 21 Z" fill="#F59E0B" className="ss-twinkle" />
+              <circle cx="26" cy="49" r="2.6" fill="#EC4899" opacity="0.75" className="ss-spark-drift" />
             </svg>
             <p className="font-display text-sm font-semibold">All caught up here</p>
             <p className="text-xs text-[var(--text-muted)]">
@@ -178,15 +189,29 @@ export const RevisionView: React.FC = () => {
         ) : (
           filtered.map((task) => {
             const sub = snapshot.subjects.find((s) => s.id === task.subjectId);
+            const subColor = sub?.color || '#4F46E5';
             return (
               <div
                 key={task.id}
-                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-subtle)]/50 transition-colors"
+                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--surface-subtle)]/55 transition-colors"
+                style={
+                  !task.completed && task.priority === 'HIGH'
+                    ? {
+                        background:
+                          'linear-gradient(90deg, color-mix(in srgb, #E11D48 6%, transparent) 0%, transparent 55%)',
+                      }
+                    : undefined
+                }
               >
                 <div className="flex items-start gap-3.5 min-w-0">
                   <span
-                    className="w-8 h-8 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm mt-0.5"
-                    style={{ backgroundColor: sub?.color || '#4F46E5' }}
+                    className="w-8.5 h-8.5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ring-2 ring-white/40 dark:ring-white/15"
+                    style={{
+                      backgroundColor: subColor,
+                      boxShadow: task.completed
+                        ? undefined
+                        : `0 4px 12px color-mix(in srgb, ${subColor} 35%, transparent)`,
+                    }}
                   >
                     {(sub?.shortName || 'R')[0]}
                   </span>

@@ -1316,25 +1316,7 @@ export async function migrateToolProgressToCloud(): Promise<void> {
       settingsChanged = true;
     }
 
-    const streakC = mergeStrArr(base.streakCheckins, readJson('studysync_streak_checkins_v1'), 365);
-    if (streakC) {
-      patch.streakCheckins = streakC.sort();
-      settingsChanged = true;
-    }
-
-    const localCeleb = readJson<unknown>('studysync_celebrated_milestones_v1');
-    if (Array.isArray(localCeleb)) {
-      const nums = localCeleb
-        .map((x) => Number(x))
-        .filter((n) => Number.isFinite(n) && n > 0);
-      if (nums.length > 0) {
-        const merged = Array.from(new Set([...(base.celebratedMilestones || []), ...nums])).slice(0, 50);
-        if (merged.length !== (base.celebratedMilestones || []).length) {
-          patch.celebratedMilestones = merged;
-          settingsChanged = true;
-        }
-      }
-    }
+    // Legacy manual streak check-ins are intentionally skipped (streak is now auto-earned from real study targets).
 
     const localHeat = readJson<Record<string, ChapterHeatStatus>>('studysync_chapter_heat_v1');
     if (localHeat && typeof localHeat === 'object' && !Array.isArray(localHeat)) {
@@ -1427,5 +1409,53 @@ export async function migrateToolProgressToCloud(): Promise<void> {
     localStorage.setItem(TOOL_MIGRATION_FLAG, '1');
   } catch (err) {
     console.warn('Tool progress migration warning:', err);
+  }
+}
+
+const STREAK_FRESH_RESET_FLAG = 'studysync_streak_fresh_v2';
+
+function clearLegacyLocalStreakKeys(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem('studysync_streak_checkins_v1');
+    localStorage.removeItem('studysync_celebrated_milestones_v1');
+    const toRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('studysync_daily_target_celebrated')) {
+        toRemove.push(k);
+      }
+    }
+    for (const k of toRemove) localStorage.removeItem(k);
+  } catch {
+    // ignore storage failures
+  }
+}
+
+/**
+ * Resets the user's streak cleanly to start fresh (wipes accidental manual clicks
+ * and sets `streakStartDate` to today, synced to their Firebase account).
+ */
+export async function freshResetStreak(): Promise<UserSettings> {
+  clearLegacyLocalStreakKeys();
+  return updateUserSettings({
+    streakCheckins: [],
+    celebratedMilestones: [],
+    streakStartDate: getTodayStr(),
+  });
+}
+
+/**
+ * One-time reset requested by user so accidental check-in clicks start completely fresh.
+ * Runs once per device/account transition and never wipes future earned streaks.
+ */
+export async function resetAccidentalStreakOnce(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    if (localStorage.getItem(STREAK_FRESH_RESET_FLAG) === '1') return;
+    await freshResetStreak();
+    localStorage.setItem(STREAK_FRESH_RESET_FLAG, '1');
+  } catch (err) {
+    console.warn('Streak fresh reset warning:', err);
   }
 }

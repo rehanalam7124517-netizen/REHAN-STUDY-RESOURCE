@@ -310,6 +310,31 @@
         "updatedAt": { "type": "string", "maxLength": 40 }
       },
       "required": ["id", "ownerId", "date", "subject", "errorType", "topic", "whatWentWrong", "resolved", "createdAt", "updatedAt"]
+    },
+    "SharedLibraryItem": {
+      "title": "SharedLibraryItem",
+      "description": "Publicly shared lecture link, note, practice set, or PDF link visible to all signed-in users (no PII stored).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 60 },
+        "itemType": { "type": "string", "enum": ["LECTURE", "NOTE", "PRACTICE", "PDF"] },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "chapterTitle": { "type": "string", "maxLength": 150 },
+        "title": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 10000 },
+        "url": { "type": "string", "maxLength": 1000, "pattern": "^https?://.*" },
+        "videoSourceType": { "type": "string", "enum": ["YOUTUBE", "DIRECT_URL"] },
+        "noteType": { "type": "string", "enum": ["NORMAL", "IMPORTANT", "FORMULA", "MISTAKE", "REVISION"] },
+        "pdfCategory": { "type": "string", "enum": ["PHYSICS_MODULES", "CHEMISTRY_MODULES", "MATHS_MODULES", "DPP", "NOTES", "PYQ", "MOCK_TESTS", "OTHER"] },
+        "durationMinutes": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "ownerId", "authorName", "itemType", "subjectId", "title", "isPublic", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -372,6 +397,10 @@
     "/users/{userId}/mistakeLogs/{mistakeId}": {
       "schema": "MistakeLog",
       "description": "Interactive mistake notebook entries synced per account"
+    },
+    "/sharedLibrary/{itemId}": {
+      "schema": "SharedLibraryItem",
+      "description": "Shared community lectures, notes, practice sets, and PDF links visible to all signed-in users"
     }
   }
 }

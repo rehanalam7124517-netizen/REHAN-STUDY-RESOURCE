@@ -114,14 +114,51 @@ export const PageBanner: React.FC<PageBannerProps> = ({
         <text x="546" y="132" fill="#99F6E4" fillOpacity="0.85" fontSize="15" fontWeight="700">{symC}</text>
       </svg>
 
-      {/* Soft edge radial shimmer on right so right side glows brightly */}
+      {/* Top luminous hairline accent */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-10 -bottom-12 w-40 h-40 rounded-full bg-white/15 blur-2xl"
+        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent"
       />
 
+      {/* Soft counter-glow on top-left and radial shimmer on bottom-right */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-10 -top-12 w-36 h-36 rounded-full bg-white/14 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 -bottom-12 w-44 h-44 rounded-full bg-white/18 blur-2xl"
+      />
+
+      {/* Twinkling micro-sparkles across banner */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="pointer-events-none select-none absolute top-2.5 right-[28%] w-3.5 h-3.5 text-[#FDE68A] ss-twinkle"
+      >
+        <path fill="currentColor" d="M12 1l2.4 7.6L22 11l-7.6 2.4L12 21l-2.4-7.6L2 11l7.6-2.4L12 1z" />
+      </svg>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="pointer-events-none select-none absolute bottom-2 left-[42%] w-3 h-3 text-white/80 ss-spark-drift"
+      >
+        <path fill="currentColor" d="M12 1l2.4 7.6L22 11l-7.6 2.4L12 21l-2.4-7.6L2 11l7.6-2.4L12 1z" />
+      </svg>
+
+      {/* Faint academic crest arc behind the right stats cluster */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 120 120"
+        className="pointer-events-none select-none absolute -right-6 -top-6 w-28 h-28 opacity-[0.14] ss-spin-slow hidden sm:block"
+      >
+        <circle cx="60" cy="60" r="46" fill="none" stroke="white" strokeWidth="1.2" strokeDasharray="5 7" />
+        <circle cx="60" cy="14" r="3" fill="#FDE68A" />
+        <circle cx="106" cy="60" r="2.5" fill="#99F6E4" />
+      </svg>
+
       <div className="relative z-10 flex items-center gap-3 min-w-0">
-        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/20 border border-white/35 backdrop-blur-sm flex items-center justify-center shrink-0 shadow-md">
+        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/22 border border-white/40 ring-4 ring-white/10 backdrop-blur-sm flex items-center justify-center shrink-0 shadow-md">
           <Icon size={19} strokeWidth={2.15} className="text-white" />
         </div>
         <div className="min-w-0 space-y-0.5">
@@ -134,11 +171,17 @@ export const PageBanner: React.FC<PageBannerProps> = ({
         </div>
       </div>
 
-      <div className="relative z-10 flex items-center flex-wrap gap-2.5 sm:gap-3.5 shrink-0">
+      <div className="relative z-10 w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 shrink-0">
         {(statValue || secondaryStatValue) && (
-          <div className="flex items-center gap-3.5 tabular-nums px-3.5 py-2 rounded-2xl bg-white/14 border border-white/24 backdrop-blur-md shadow-sm">
+          <div
+            className={`w-full sm:w-auto tabular-nums px-3.5 py-2.5 sm:py-2 rounded-2xl bg-white/14 border border-white/24 backdrop-blur-md shadow-sm ${
+              statValue && secondaryStatValue
+                ? 'grid grid-cols-2 sm:flex sm:items-center sm:gap-3.5'
+                : 'flex items-center justify-center sm:justify-end'
+            }`}
+          >
             {statValue && (
-              <div className="text-left sm:text-right">
+              <div className="text-center sm:text-right px-2 sm:px-0 min-w-0">
                 <div className="font-display text-[18px] sm:text-[21px] font-bold leading-none text-white">
                   {statValue}
                 </div>
@@ -150,7 +193,7 @@ export const PageBanner: React.FC<PageBannerProps> = ({
               </div>
             )}
             {secondaryStatValue && (
-              <div className="text-left sm:text-right pl-3.5 border-l border-white/28">
+              <div className="text-center sm:text-right px-2 sm:px-0 sm:pl-3.5 border-l border-white/28 min-w-0">
                 <div className="font-display text-[18px] sm:text-[21px] font-bold leading-none text-[#FDE68A]">
                   {secondaryStatValue}
                 </div>
@@ -163,7 +206,7 @@ export const PageBanner: React.FC<PageBannerProps> = ({
             )}
           </div>
         )}
-        {action}
+        {action && <div className="w-full sm:w-auto flex">{action}</div>}
       </div>
     </section>
   );

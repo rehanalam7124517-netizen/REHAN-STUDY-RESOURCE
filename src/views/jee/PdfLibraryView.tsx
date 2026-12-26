@@ -5,18 +5,22 @@ import {
   Link2,
   Pencil,
   Search,
+  Share2,
   Trash2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
 import {
   addExternalPdf,
   deletePdf,
   updatePdf,
   uploadPdfFile,
 } from '../../services/jeeStore';
+import { isSafeHttpUrl, publishPdfToShared } from '../../services/sharedLibraryService';
 import {
   PDF_CATEGORY_LABELS,
   VISIBLE_PDF_CATEGORIES,
@@ -27,11 +31,25 @@ import {
 const CATEGORIES = VISIBLE_PDF_CATEGORIES;
 
 export const PdfLibraryView: React.FC = () => {
-  const { snapshot, openPdfReader, requestConfirm, toast } = useApp();
+  const { user, snapshot, openPdfReader, requestConfirm, toast } = useApp();
+  const [viewMode, setViewMode] = useState<'MINE' | 'SHARED'>('MINE');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | PdfCategory>('ALL');
   const [search, setSearch] = useState('');
   const [showUrlModal, setShowUrlModal] = useState(false);
   const [editingPdf, setEditingPdf] = useState<PdfDocument | null>(null);
+
+  const handleSharePdf = async (pdf: PdfDocument) => {
+    if (!pdf.url || !isSafeHttpUrl(pdf.url)) {
+      toast('Only cloud-uploaded or http(s) link PDFs can be shared with all users.', 'info');
+      return;
+    }
+    try {
+      await publishPdfToShared(pdf, snapshot.subjects[0]?.id || 'sub_physics');
+      toast('PDF shared with all users!', 'success');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not share PDF.', 'error');
+    }
+  };
 
   const [uploadCategory, setUploadCategory] = useState<PdfCategory>('DPP');
   const [uploading, setUploading] = useState(false);
@@ -119,8 +137,37 @@ export const PdfLibraryView: React.FC = () => {
         }}
       />
 
+      <div className="ss-segment grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          onClick={() => setViewMode('MINE')}
+          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+            viewMode === 'MINE' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          <FileText size={14} /> My PDFs ({snapshot.pdfs.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('SHARED')}
+          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+            viewMode === 'SHARED' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          <Users size={14} /> Shared Library
+        </button>
+      </div>
+
+      {viewMode === 'SHARED' ? (
+        <SharedLibraryPanel itemType="PDF" />
+      ) : (
+        <>
       {/* Toolbar */}
-      <div className="ss-card p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+      <div className="ss-card relative overflow-hidden p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#D97706] via-[#E11D48] to-[#7C3AED]"
+        />
         <div className="relative flex-1 min-w-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
@@ -286,6 +333,18 @@ export const PdfLibraryView: React.FC = () => {
                 >
                   {pdf.lastReadPage > 1 ? `Resume p.${pdf.lastReadPage}` : 'Open Reader'}
                 </button>
+                {pdf.url && isSafeHttpUrl(pdf.url) && (
+                  <button
+                    type="button"
+                    disabled={!user}
+                    onClick={() => void handleSharePdf(pdf)}
+                    className="ss-icon-btn w-9 h-9 flex items-center justify-center hover:text-[var(--accent-text)] disabled:opacity-40"
+                    aria-label="Share PDF with all users"
+                    title={user ? 'Share with all users' : 'Sign in to share'}
+                  >
+                    <Share2 size={15} />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setEditingPdf(pdf)}
@@ -477,6 +536,8 @@ export const PdfLibraryView: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

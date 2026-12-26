@@ -1,19 +1,25 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   Award,
+  BookOpen,
   CalendarCheck,
   CheckCircle2,
+  ClipboardList,
+  Clock,
   Crown,
   Flame,
   PartyPopper,
+  RotateCcw,
   Sparkles,
   Target,
   Trophy,
+  Video,
   Zap,
 } from 'lucide-react';
 import { addDays, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
-import { updateUserSettings } from '../../services/jeeStore';
+import { computeStreakOverview } from '../../services/backlogEngine';
+import { freshResetStreak, updateUserSettings } from '../../services/jeeStore';
 import type { WorkspaceSnapshot } from '../../types/jee';
 
 interface MilestoneDef {
@@ -136,130 +142,79 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
   toast,
 }) => {
   const today = getTodayStr();
-  const checkins = useMemo(
-    () => snapshot.userSettings?.streakCheckins || [],
-    [snapshot.userSettings?.streakCheckins]
-  );
   const celebrated = useMemo(
     () => snapshot.userSettings?.celebratedMilestones || [],
     [snapshot.userSettings?.celebratedMilestones]
   );
-  const [selectedDay, setSelectedDay] = useState<{
-    date: string;
-    minutes: number;
-    checkedIn: boolean;
-    active: boolean;
-  } | null>(null);
+  const dailyTargetHours = snapshot.userSettings?.dailyStudyTargetHours || 6;
 
-  const activityByDate = useMemo(() => {
-    const map = new Map<string, { minutes: number; events: number; checkedIn: boolean }>();
-    const bump = (date: string | undefined, mins: number, isCheckin = false) => {
-      if (!date || date.length < 10) return;
-      const d = date.slice(0, 10);
-      const prev = map.get(d) || { minutes: 0, events: 0, checkedIn: false };
-      map.set(d, {
-        minutes: prev.minutes + Math.max(0, mins),
-        events: prev.events + 1,
-        checkedIn: prev.checkedIn || isCheckin,
-      });
-    };
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
 
-    for (const s of snapshot.studySessions) {
-      bump(s.date, s.durationMinutes || 0);
-    }
-    for (const l of snapshot.lectures) {
-      if (l.status === 'COMPLETED' && l.actualStudyDate) {
-        bump(l.actualStudyDate, Math.max(30, l.durationMinutes || 45));
-      }
-    }
-    for (const t of snapshot.dailyTasks) {
-      if (t.completed) {
-        bump(t.date, Math.max(20, t.targetMinutes || 25));
-      }
-    }
-    for (const ps of snapshot.practiceSets) {
-      if (ps.status === 'COMPLETED' && ps.completedAt) {
-        bump(ps.completedAt, 45);
-      }
-    }
-    for (const d of checkins) {
-      bump(d, 0, true);
-    }
+  const overview = useMemo(
+    () =>
+      computeStreakOverview(
+        {
+          studySessions: snapshot.studySessions,
+          lectures: snapshot.lectures,
+          practiceSets: snapshot.practiceSets,
+          notes: snapshot.notes,
+          dailyTasks: snapshot.dailyTasks,
+          dailyTargetHours,
+          streakStartDate: snapshot.userSettings?.streakStartDate,
+        },
+        today
+      ),
+    [
+      snapshot.studySessions,
+      snapshot.lectures,
+      snapshot.practiceSets,
+      snapshot.notes,
+      snapshot.dailyTasks,
+      dailyTargetHours,
+      snapshot.userSettings?.streakStartDate,
+      today,
+    ]
+  );
 
-    return map;
-  }, [snapshot.studySessions, snapshot.lectures, snapshot.dailyTasks, snapshot.practiceSets, checkins]);
-
-  // Current streak (stay alive if yesterday was active even before today's check-in)
-  const { currentStreak, longestStreak, activeLast84, consistency30 } = useMemo(() => {
-    let cur = 0;
-    let cursor = activityByDate.has(today) ? today : addDays(today, -1);
-    while (activityByDate.has(cursor)) {
-      cur++;
-      cursor = addDays(cursor, -1);
-      if (cur > 3650) break;
-    }
-
-    // Compute longest historical streak
-    const sortedDates = Array.from(activityByDate.keys()).sort();
-    let best = cur;
-    let run = 0;
-    let prevDate: string | null = null;
-    for (const d of sortedDates) {
-      if (prevDate && addDays(prevDate, 1) === d) {
-        run++;
-      } else {
-        run = 1;
-      }
-      if (run > best) best = run;
-      prevDate = d;
-    }
-
-    // Last 84 days active count & last 30 days consistency %
-    let active84 = 0;
-    let active30 = 0;
-    for (let i = 0; i < 84; i++) {
-      const d = addDays(today, -i);
-      if (activityByDate.has(d)) {
-        active84++;
-        if (i < 30) active30++;
-      }
-    }
-
-    return {
-      currentStreak: cur,
-      longestStreak: best,
-      activeLast84: active84,
-      consistency30: Math.round((active30 / 30) * 100),
-    };
-  }, [activityByDate, today]);
+  const {
+    currentStreak,
+    longestStreak,
+    activeLast84,
+    consistency30,
+    qualifiedToday,
+    todayStats,
+    dailyTargetMinutes,
+    byDate,
+  } = overview;
 
   // Build 12-week heatmap grid (84 days, oldest column left -> today right)
   const heatmapWeeks = useMemo(() => {
     const days: {
       date: string;
       minutes: number;
-      checkedIn: boolean;
-      active: boolean;
+      qualified: boolean;
+      reasons: string[];
       level: 0 | 1 | 2 | 3 | 4;
       isToday: boolean;
     }[] = [];
     for (let i = 83; i >= 0; i--) {
       const date = addDays(today, -i);
-      const rec = activityByDate.get(date);
-      const mins = rec?.minutes || 0;
-      const active = Boolean(rec);
+      const rec = byDate.get(date);
+      const mins = rec?.effectiveMinutes || 0;
+      const qualified = Boolean(rec?.qualified);
       let level: 0 | 1 | 2 | 3 | 4 = 0;
-      if (active) {
-        if (mins >= 180) level = 4;
-        else if (mins >= 90) level = 3;
-        else if (mins >= 30) level = 2;
+      if (qualified) {
+        if (rec?.targetHoursMet || mins >= 180) level = 4;
+        else if (mins >= 90 || (rec?.reasons.length || 0) >= 3) level = 3;
+        else if (mins >= 30 || (rec?.reasons.length || 0) >= 2) level = 2;
         else level = 1;
       }
       days.push({
         date,
         minutes: mins,
-        checkedIn: Boolean(rec?.checkedIn),
-        active,
+        qualified,
+        reasons: rec?.reasons || [],
         level,
         isToday: date === today,
       });
@@ -269,10 +224,10 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
       cols.push(days.slice(i, i + 7));
     }
     return cols;
-  }, [activityByDate, today]);
+  }, [byDate, today]);
 
-  // Auto-celebrate newly unlocked milestones (guarded so it only writes when a new milestone unlocks)
-  const celebratedRef = React.useRef<string>('');
+  // Auto-celebrate newly unlocked milestones (guarded so it only writes once per newly unlocked tier)
+  const celebratedRef = useRef<string>('');
   useEffect(() => {
     const newlyUnlocked = MILESTONES.filter(
       (m) => currentStreak >= m.days && !celebrated.includes(m.days)
@@ -290,22 +245,62 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
     toast(`Milestone unlocked: ${latest.days}d ${latest.title}!`, 'success');
   }, [currentStreak, celebrated, toast]);
 
-  const checkedInToday = checkins.includes(today);
-  const activeToday = activityByDate.has(today);
-
-  const handleDailyCheckIn = () => {
-    if (checkedInToday) {
-      fireMilestoneConfetti(false);
-      toast(`Already checked in today (${currentStreak}d streak strong)!`, 'info');
-      return;
-    }
-    const next = Array.from(new Set([...checkins, today])).sort().slice(-365);
-    void updateUserSettings({ streakCheckins: next });
-    fireMilestoneConfetti(true);
-    toast('Daily study check-in saved to your account!', 'success');
+  const handleFreshReset = async () => {
+    celebratedRef.current = '';
+    setConfirmReset(false);
+    setSelectedDate(null);
+    await freshResetStreak();
+    toast('Streak freshly reset to 0d. Complete today’s study goal to start!', 'info');
   };
 
-  const nextMilestone = MILESTONES.find((m) => currentStreak < m.days) || MILESTONES[MILESTONES.length - 1];
+  const todayHours = Math.round((todayStats.effectiveMinutes / 60) * 10) / 10;
+  const hoursPct = Math.min(100, Math.round((todayStats.effectiveMinutes / Math.max(30, dailyTargetMinutes)) * 100));
+
+  const triggers = [
+    {
+      id: 'hours',
+      label: 'Study Target',
+      value: `${todayHours}h / ${dailyTargetHours}h`,
+      done: todayStats.targetHoursMet,
+      pct: hoursPct,
+      icon: Clock,
+      color: '#2563EB',
+      bg: 'var(--hue-blue-bg)',
+    },
+    {
+      id: 'lecture',
+      label: 'Lecture Done',
+      value: `${todayStats.completedLectures} / 1+`,
+      done: todayStats.completedLectures > 0,
+      pct: todayStats.completedLectures > 0 ? 100 : 0,
+      icon: Video,
+      color: '#7C3AED',
+      bg: 'var(--hue-violet-bg)',
+    },
+    {
+      id: 'dpp',
+      label: 'DPP / Practice',
+      value: `${todayStats.completedDpps} / 1+`,
+      done: todayStats.completedDpps > 0,
+      pct: todayStats.completedDpps > 0 ? 100 : 0,
+      icon: ClipboardList,
+      color: '#D97706',
+      bg: 'var(--hue-amber-bg)',
+    },
+    {
+      id: 'note',
+      label: 'Note Saved',
+      value: `${todayStats.notesCount} / 1+`,
+      done: todayStats.notesCount > 0,
+      pct: todayStats.notesCount > 0 ? 100 : 0,
+      icon: BookOpen,
+      color: '#0D9488',
+      bg: 'var(--hue-teal-bg)',
+    },
+  ];
+
+  const nextMilestone =
+    MILESTONES.find((m) => currentStreak < m.days) || MILESTONES[MILESTONES.length - 1];
   const prevMilestoneDays =
     [...MILESTONES].reverse().find((m) => m.days <= currentStreak)?.days || 0;
   const milestoneSpan = Math.max(1, nextMilestone.days - prevMilestoneDays);
@@ -314,15 +309,17 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
       ? 100
       : Math.min(100, Math.round(((currentStreak - prevMilestoneDays) / milestoneSpan) * 100));
 
+  const inspectedDay = selectedDate ? byDate.get(selectedDate) : null;
+
   const getCellStyle = (level: 0 | 1 | 2 | 3 | 4, isToday: boolean) => {
     const base: React.CSSProperties = {};
     if (level === 0) base.backgroundColor = 'var(--surface-subtle)';
-    else if (level === 1) base.backgroundColor = 'rgba(13, 148, 136, 0.36)';
-    else if (level === 2) base.backgroundColor = 'rgba(37, 99, 235, 0.58)';
+    else if (level === 1) base.backgroundColor = 'rgba(13, 148, 136, 0.40)';
+    else if (level === 2) base.backgroundColor = 'rgba(37, 99, 235, 0.62)';
     else if (level === 3) base.backgroundColor = '#6D28D9';
     else base.background = 'linear-gradient(135deg, #F59E0B 0%, #E11D48 100%)';
     if (isToday) {
-      base.boxShadow = '0 0 0 2px #4F46E5';
+      base.boxShadow = '0 0 0 2px #4F46E5, 0 0 8px rgba(79,70,229,0.35)';
     }
     return base;
   };
@@ -332,37 +329,62 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
       className="ss-card relative overflow-hidden p-4 sm:p-5 space-y-4"
       style={{
         background:
-          'linear-gradient(135deg, color-mix(in srgb, #F59E0B 7%, var(--surface-card)) 0%, var(--surface-card) 42%, color-mix(in srgb, #7C3AED 8%, var(--surface-card)) 78%, color-mix(in srgb, #0D9488 7%, var(--surface-card)) 100%)',
-        borderColor: 'rgba(124, 58, 237, 0.22)',
+          'linear-gradient(135deg, color-mix(in srgb, #F59E0B 8%, var(--surface-card)) 0%, var(--surface-card) 42%, color-mix(in srgb, #7C3AED 9%, var(--surface-card)) 78%, color-mix(in srgb, #0D9488 8%, var(--surface-card)) 100%)',
+        borderColor: 'rgba(124, 58, 237, 0.26)',
       }}
     >
+      {/* Top luminous gradient hairline strip */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-5 top-0 h-[2.5px] rounded-full opacity-85"
+        style={{
+          background: 'linear-gradient(90deg, transparent, #F59E0B, #E11D48, #7C3AED, #0D9488, transparent)',
+        }}
+      />
+
       {/* Decorative Academic SVG Aura */}
       <svg
         aria-hidden="true"
         viewBox="0 0 420 140"
         preserveAspectRatio="xMaxYMid slice"
-        className="pointer-events-none select-none absolute inset-0 w-full h-full opacity-[0.14] dark:opacity-[0.18]"
+        className="pointer-events-none select-none absolute inset-0 w-full h-full opacity-[0.17] dark:opacity-[0.21]"
       >
         <g fill="none" strokeWidth="1.2">
           <circle cx="372" cy="52" r="46" stroke="#7C3AED" strokeDasharray="4 6" />
           <circle cx="372" cy="52" r="28" stroke="#F59E0B" />
           <ellipse cx="372" cy="52" rx="64" ry="18" stroke="#0D9488" transform="rotate(-16 372 52)" />
           <path d="M18,120 Q88,68 158,108 T298,84 T420,104" stroke="#2563EB" strokeDasharray="3 5" />
-          <path fill="#F59E0B" stroke="none" d="M322 22l2.2 5.4 5.4 2.2-5.4 2.2-2.2 5.4-2.2-5.4-5.4-2.2 5.4-2.2z" />
-          <path fill="#E11D48" stroke="none" d="M240 18l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z" />
+          <path
+            fill="#F59E0B"
+            stroke="none"
+            className="ss-twinkle"
+            d="M322 22l2.2 5.4 5.4 2.2-5.4 2.2-2.2 5.4-2.2-5.4-5.4-2.2 5.4-2.2z"
+          />
+          <path
+            fill="#E11D48"
+            stroke="none"
+            className="ss-spark-drift"
+            d="M240 18l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z"
+          />
+          <path
+            fill="#0D9488"
+            stroke="none"
+            className="ss-twinkle"
+            d="M72 32l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"
+          />
           <circle cx="402" cy="96" r="3" fill="#0D9488" stroke="none" />
           <circle cx="112" cy="24" r="2.5" fill="#7C3AED" stroke="none" />
         </g>
       </svg>
 
-      {/* Header + Check-In Action */}
+      {/* Header + Auto-Earned Status & Fresh Reset */}
       <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="w-10 h-10 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-md ss-pulse-soft"
+            className="w-10 h-10 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-md ring-4 ring-orange-500/15 ss-pulse-soft"
             style={{
               background: 'linear-gradient(135deg, #F59E0B 0%, #EA580C 50%, #E11D48 100%)',
-              boxShadow: '0 8px 20px rgba(234, 88, 12, 0.32)',
+              boxShadow: '0 8px 20px rgba(234, 88, 12, 0.34)',
             }}
           >
             <Flame size={20} strokeWidth={2.2} />
@@ -372,48 +394,66 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
               Daily Study Streak &amp; Consistency
             </h3>
             <p className="text-[11.5px] text-[var(--text-muted)] leading-snug">
-              {currentStreak > 0
-                ? `${currentStreak}-day streak active · ${
-                    currentStreak >= nextMilestone.days
-                      ? 'All milestones conquered!'
-                      : `${nextMilestone.days - currentStreak}d left to unlock ${nextMilestone.title}`
-                  }`
-                : 'Check in or finish a lecture today to ignite your streak!'}
+              {qualifiedToday
+                ? `Today’s streak earned via ${todayStats.reasons.join(' · ')}!`
+                : currentStreak > 0
+                  ? `${currentStreak}d active · finish 1 lecture, DPP, note or ${dailyTargetHours}h target today`
+                  : `Auto-earned when you finish 1 lecture, DPP, note or ${dailyTargetHours}h target`}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleDailyCheckIn}
-          className={`h-9 px-4 rounded-full text-[12px] font-bold inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
-            checkedInToday
-              ? 'bg-emerald-600/14 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-600/20'
-              : 'text-white shadow-md hover:brightness-110'
-          }`}
-          style={
-            !checkedInToday
-              ? {
-                  background: 'linear-gradient(135deg, #F59E0B 0%, #E11D48 55%, #7C3AED 100%)',
-                  boxShadow: '0 6px 18px rgba(225, 29, 72, 0.28)',
-                }
-              : undefined
-          }
-        >
-          {checkedInToday ? (
-            <>
-              <CheckCircle2 size={14} /> Checked In · Celebrate
-            </>
-          ) : activeToday ? (
-            <>
-              <PartyPopper size={14} /> Seal Today’s Streak
-            </>
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
+          {qualifiedToday ? (
+            <button
+              type="button"
+              onClick={() => {
+                fireMilestoneConfetti(true);
+                toast(`Awesome! Today’s streak earned (${todayStats.reasons.join(', ')})`, 'success');
+              }}
+              className="w-full sm:w-auto h-9 sm:h-8.5 px-3.5 rounded-full text-[11.5px] font-bold inline-flex items-center justify-center gap-1.5 bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-600/22 transition active:scale-95 whitespace-nowrap"
+            >
+              <PartyPopper size={13.5} />
+              Earned Today
+            </button>
           ) : (
-            <>
-              <Flame size={14} /> Check In Today
-            </>
+            <span className="w-full sm:w-auto h-9 sm:h-8.5 px-3 rounded-full text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 bg-[var(--surface-card)]/90 text-[var(--text-secondary)] border border-[var(--border-hairline)] whitespace-nowrap">
+              <Sparkles size={12.5} className="text-amber-500" />
+              Auto-Earned
+            </span>
           )}
-        </button>
+
+          {confirmReset ? (
+            <div className="w-full sm:w-auto inline-flex items-center justify-center gap-1 rounded-full bg-rose-500/10 border border-rose-500/30 p-0.5 pl-2.5">
+              <span className="text-[10.5px] font-bold text-rose-600 dark:text-rose-300">Reset?</span>
+              <button
+                type="button"
+                onClick={() => void handleFreshReset()}
+                className="h-7 px-2.5 rounded-full text-[10.5px] font-bold bg-rose-600 text-white hover:bg-rose-700 transition"
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="h-7 px-2 rounded-full text-[10.5px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] transition"
+              >
+                No
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              aria-label="Fresh reset streak"
+              title="Start streak fresh from today"
+              className="w-full sm:w-auto h-9 sm:h-8.5 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center justify-center gap-1 bg-[var(--surface-card)]/80 text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-300 border border-[var(--border-hairline)] hover:border-rose-400/40 transition whitespace-nowrap"
+            >
+              <RotateCcw size={12} />
+              Fresh Reset
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 4 Crisp KPI Stat Chips */}
@@ -452,19 +492,24 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
           return (
             <div
               key={kpi.label}
-              className="rounded-2xl p-2.5 sm:p-3 border flex items-center gap-2.5"
+              className="relative overflow-hidden rounded-2xl p-2.5 sm:p-3 border flex items-center gap-2.5"
               style={{
                 background: `linear-gradient(145deg, ${kpi.bg} 0%, var(--surface-card) 88%)`,
-                borderColor: `color-mix(in srgb, ${kpi.color} 22%, transparent)`,
+                borderColor: `color-mix(in srgb, ${kpi.color} 24%, transparent)`,
               }}
             >
               <span
-                className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-3 -top-3 w-10 h-10 rounded-full opacity-15"
+                style={{ backgroundColor: kpi.color }}
+              />
+              <span
+                className="relative z-10 w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
                 style={{ backgroundColor: kpi.color }}
               >
                 <Icon size={15} />
               </span>
-              <div className="min-w-0">
+              <div className="relative z-10 min-w-0">
                 <div className="font-display text-[15px] sm:text-[17px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
                   {kpi.value}
                 </div>
@@ -477,10 +522,78 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
         })}
       </div>
 
+      {/* Today's Automatic Streak Triggers Strip (Complete ANY one to earn today's streak) */}
+      <div className="relative z-10 rounded-2xl p-3 bg-[var(--surface-card)]/78 border border-[var(--border-hairline)] space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="text-[11px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5">
+            <Zap size={12.5} className="text-amber-500" />
+            Complete any 1 goal today to earn your streak
+          </span>
+          <span className="text-[10.5px] font-semibold tabular-nums text-[var(--text-muted)]">
+            {triggers.filter((t) => t.done).length}/4 goals hit
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {triggers.map((t) => {
+            const Icon = t.icon;
+            return (
+              <div
+                key={t.id}
+                className="rounded-xl p-2.5 border space-y-1.5 transition-all"
+                style={{
+                  background: t.done
+                    ? `linear-gradient(145deg, ${t.bg} 0%, var(--surface-card) 86%)`
+                    : 'var(--surface-subtle)',
+                  borderColor: t.done
+                    ? `color-mix(in srgb, ${t.color} 42%, transparent)`
+                    : 'var(--border-hairline)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <span
+                      className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: t.done ? t.color : `color-mix(in srgb, ${t.color} 15%, transparent)`,
+                        color: t.done ? '#FFFFFF' : t.color,
+                      }}
+                    >
+                      <Icon size={12} />
+                    </span>
+                    <span className="text-[11px] font-semibold text-[var(--text-primary)] truncate">
+                      {t.label}
+                    </span>
+                  </span>
+                  {t.done && (
+                    <CheckCircle2 size={13.5} className="shrink-0" style={{ color: t.color }} />
+                  )}
+                </div>
+                <div className="flex items-center justify-between text-[10px] tabular-nums font-semibold">
+                  <span style={{ color: t.done ? t.color : 'var(--text-muted)' }}>
+                    {t.done ? 'Earned!' : t.value}
+                  </span>
+                  <span className="font-math text-[var(--text-muted)]">{t.pct}%</span>
+                </div>
+                <div className="h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${Math.max(t.pct > 0 ? 8 : 0, t.pct)}%`,
+                      backgroundColor: t.color,
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* 12-Week Consistency Heatmap + Milestones side-by-side on desktop */}
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
         {/* Heatmap */}
-        <div className="lg:col-span-7 rounded-2xl p-3 sm:p-3.5 bg-[var(--surface-card)]/75 border border-[var(--border-hairline)] flex flex-col justify-between gap-2.5">
+        <div className="lg:col-span-7 rounded-2xl p-3 sm:p-3.5 bg-[var(--surface-card)]/78 border border-[var(--border-hairline)] flex flex-col justify-between gap-2.5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[11.5px] font-bold text-[var(--text-primary)]">
               12-Week Consistency Heatmap
@@ -488,8 +601,8 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
             <div className="flex items-center gap-1 text-[9.5px] font-medium text-[var(--text-muted)]">
               <span>Less</span>
               <span className="w-2.5 h-2.5 rounded-[3px] bg-[var(--surface-subtle)] border border-[var(--border-hairline)]" />
-              <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: 'rgba(13,148,136,0.36)' }} />
-              <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: 'rgba(37,99,235,0.58)' }} />
+              <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: 'rgba(13,148,136,0.40)' }} />
+              <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: 'rgba(37,99,235,0.62)' }} />
               <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: '#6D28D9' }} />
               <span className="w-2.5 h-2.5 rounded-[3px]" style={{ background: 'linear-gradient(135deg,#F59E0B,#E11D48)' }} />
               <span>More</span>
@@ -504,20 +617,11 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
                     <button
                       key={day.date}
                       type="button"
-                      onClick={() =>
-                        setSelectedDay({
-                          date: day.date,
-                          minutes: day.minutes,
-                          checkedIn: day.checkedIn,
-                          active: day.active,
-                        })
-                      }
+                      onClick={() => setSelectedDate(day.date)}
                       title={`${formatShortDate(day.date)}: ${
-                        day.minutes > 0
-                          ? `${day.minutes} mins`
-                          : day.checkedIn
-                            ? 'Checked in'
-                            : 'No activity'
+                        day.qualified
+                          ? `${day.reasons.join(' · ')} (${day.minutes}m)`
+                          : 'No qualifying study yet'
                       }`}
                       aria-label={`${day.date} study intensity ${day.level}`}
                       className="w-full aspect-square rounded-[4px] border border-black/[0.04] dark:border-white/[0.06] transition-transform hover:scale-125 focus:scale-125"
@@ -530,19 +634,21 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
           </div>
 
           <div className="flex items-center justify-between gap-2 text-[10.5px] text-[var(--text-muted)]">
-            <span className="tabular-nums">
-              {selectedDay ? (
+            <span className="tabular-nums truncate">
+              {selectedDate ? (
                 <>
-                  <strong className="text-[var(--text-primary)]">{formatShortDate(selectedDay.date)}</strong>
+                  <strong className="text-[var(--text-primary)]">{formatShortDate(selectedDate)}</strong>
                   {' · '}
-                  {selectedDay.active
-                    ? selectedDay.minutes > 0
-                      ? `${selectedDay.minutes} min studied${selectedDay.checkedIn ? ' + checked in' : ''}`
-                      : 'Checked in ✓'
-                    : 'Rest / No activity'}
+                  {inspectedDay?.qualified
+                    ? `${inspectedDay.reasons.join(' · ')}${
+                        inspectedDay.effectiveMinutes > 0
+                          ? ` (${(inspectedDay.effectiveMinutes / 60).toFixed(1)}h)`
+                          : ''
+                      }`
+                    : 'Not earned yet'}
                 </>
               ) : (
-                'Tap any square to inspect that day’s study activity'
+                'Tap any square to inspect lecture, DPP, note & study hours'
               )}
             </span>
             <span className="font-math text-[10px] shrink-0">84 days</span>
@@ -550,7 +656,7 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
         </div>
 
         {/* Interactive Milestone Badges + Progress Bar */}
-        <div className="lg:col-span-5 rounded-2xl p-3 sm:p-3.5 bg-[var(--surface-card)]/75 border border-[var(--border-hairline)] flex flex-col justify-between gap-3">
+        <div className="lg:col-span-5 rounded-2xl p-3 sm:p-3.5 bg-[var(--surface-card)]/78 border border-[var(--border-hairline)] flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11.5px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5">
               <Award size={13} className="text-violet-500" />
@@ -584,15 +690,15 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
                   style={
                     unlocked
                       ? {
-                          borderColor: `color-mix(in srgb, ${m.color} 42%, transparent)`,
-                          boxShadow: `0 4px 14px ${m.color}22`,
+                          borderColor: `color-mix(in srgb, ${m.color} 45%, transparent)`,
+                          boxShadow: `0 6px 16px ${m.color}26`,
                         }
                       : undefined
                   }
                 >
                   <span
                     className={`w-8 h-8 rounded-full flex items-center justify-center text-white ${
-                      unlocked ? 'shadow-md' : 'bg-slate-400/35 text-[var(--text-muted)]'
+                      unlocked ? 'shadow-md ring-2 ring-white/60 dark:ring-white/20' : 'bg-slate-400/35 text-[var(--text-muted)]'
                     }`}
                     style={unlocked ? { background: m.gradient } : undefined}
                   >
