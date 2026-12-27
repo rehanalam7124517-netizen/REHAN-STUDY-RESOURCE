@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { getUserContactLabel } from '../../firebase';
 import type { NavSection } from '../../types/jee';
 import { OfflinePill, PWAInstallButton } from './PWAInstallButton';
 import { AppUpdateBanner } from './AppUpdateBanner';
@@ -68,6 +69,7 @@ const PRIMARY_TABS: NavSection[] = ['dashboard', 'schedule', 'lectures', 'practi
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     activeSection,
+    activeLectureId,
     navigate,
     modeSummary,
     syncState,
@@ -320,7 +322,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 />
               ) : (
                 <div className="w-8 h-8 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center text-xs font-bold shrink-0">
-                  {(user.displayName || user.email || 'S')[0].toUpperCase()}
+                  {(user.displayName || getUserContactLabel(user) || 'S')[0].toUpperCase()}
                 </div>
               )}
               <div className="min-w-0 flex-1">
@@ -328,7 +330,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   {user.displayName || 'Student'}
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)] truncate">
-                  {user.email}
+                  {getUserContactLabel(user)}
                 </div>
               </div>
               <button
@@ -353,8 +355,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </div>
       </aside>
 
-      {/* Main Column */}
-      <div className="relative z-10 flex-1 w-full max-w-full flex flex-col min-w-0 overflow-x-clip">
+      {/* Main Column (no z-index stacking trap so fixed z-[120] fullscreen players & modals stay above APK bottom dock) */}
+      <div className="relative flex-1 w-full max-w-full flex flex-col min-w-0 overflow-x-clip">
         {/* Clean Balanced Sleek Top Bar */}
         <header className="sticky top-0 z-20 w-full border-b border-[var(--border-hairline)] ss-glass safe-top">
           <div className="ss-top-ribbon h-[3px]" aria-hidden="true" />
@@ -432,7 +434,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         {/* Main Content Viewport */}
         <main
           className={`flex-1 w-full max-w-none mx-auto px-2 sm:px-3 lg:px-4 pt-2.5 min-w-0 ss-page-enter ${
-            isNativeApp ? 'pb-[72px] lg:pb-6' : 'pb-6'
+            isNativeApp && !activeLectureId ? 'pb-[72px] lg:pb-6' : 'pb-6'
           }`}
           key={activeSection}
         >
@@ -441,8 +443,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </main>
       </div>
 
-      {/* Mobile Floating Bottom Navigation Dock — shown on Android APK only (on web, moved into Menu Drawer) */}
-      {isNativeApp && (
+      {/* Mobile Floating Bottom Navigation Dock — shown on Android APK only, hidden while watching a lecture */}
+      {isNativeApp && !activeLectureId && (
         <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-[60] px-1.5 sm:px-2.5 pt-2 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/88 to-transparent safe-bottom">
           <nav
             aria-label="Main navigation"
@@ -737,7 +739,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold truncate">{user.displayName || 'Student'}</div>
-                  <div className="text-xs text-[var(--text-muted)] truncate">{user.email}</div>
+                  <div className="text-xs text-[var(--text-muted)] truncate">{getUserContactLabel(user)}</div>
                 </div>
                 <button
                   type="button"

@@ -17,6 +17,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { getUserContactLabel, isUserVerified } from '../../firebase';
 import { PageBanner } from '../../components/jee/PageBanner';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import {
@@ -313,7 +314,7 @@ export const SettingsView: React.FC = () => {
                 <h4 className="font-display text-sm font-semibold">Cloud Sync (Firebase)</h4>
                 <p className="text-xs text-[var(--text-muted)] truncate">
                   {user
-                    ? `${user.displayName || 'Student'} · ${user.email}`
+                    ? `${user.displayName || 'Student'} · ${getUserContactLabel(user) || 'Signed in'}`
                     : 'Offline-first local mode — sign in to sync across devices.'}
                 </p>
               </div>
@@ -349,7 +350,7 @@ export const SettingsView: React.FC = () => {
             </div>
           </div>
 
-          {user && !user.emailVerified && (
+          {user && !isUserVerified(user) && Boolean(user.email) && (
             <div className="p-4 bg-[var(--tone-warning-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p className="text-xs text-[var(--text-primary)]">
                 Verify your email address (<strong>{user.email}</strong>) to enable cloud sync across devices.

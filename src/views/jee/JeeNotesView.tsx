@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { isUserVerified } from '../../firebase';
 import { PageBanner } from '../../components/jee/PageBanner';
 import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
 import { addDays, getTodayStr } from '../../data/jeeDefaults';
@@ -37,7 +38,7 @@ export const JeeNotesView: React.FC = () => {
   const [content, setContent] = useState('');
   const [isPinned, setIsPinned] = useState(false);
   const [markedForRevision, setMarkedForRevision] = useState(false);
-  const [sharePublicly, setSharePublicly] = useState(Boolean(user?.emailVerified));
+  const [sharePublicly, setSharePublicly] = useState(isUserVerified(user));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -61,7 +62,7 @@ export const JeeNotesView: React.FC = () => {
     setContent('');
     setIsPinned(false);
     setMarkedForRevision(false);
-    setSharePublicly(Boolean(user?.emailVerified));
+    setSharePublicly(isUserVerified(user));
     setEditorOpen(true);
   };
 
@@ -108,7 +109,7 @@ export const JeeNotesView: React.FC = () => {
       });
     }
     let sharedOk = false;
-    if (sharePublicly && user?.emailVerified) {
+    if (sharePublicly && isUserVerified(user)) {
       try {
         const chTitle = snapshot.chapters.find((c) => c.id === saved.chapterId)?.title;
         await publishNoteToShared(saved, chTitle);
@@ -509,7 +510,7 @@ export const JeeNotesView: React.FC = () => {
                 <input
                   type="checkbox"
                   checked={sharePublicly}
-                  disabled={!user?.emailVerified}
+                  disabled={!isUserVerified(user)}
                   onChange={(e) => setSharePublicly(e.target.checked)}
                   className="accent-[var(--accent-primary)] disabled:opacity-40"
                 />

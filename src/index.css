@@ -1008,6 +1008,43 @@
   border-radius: 9999px;
 }
 
+/* Luminous full-wide video theatre frame (zero backdrop-blur for lag-free playback) */
+.ss-theater-frame {
+  background: #090D16;
+  border: 1px solid rgba(79, 70, 229, 0.24);
+  box-shadow:
+    0 20px 44px -18px rgba(9, 13, 22, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 8px 30px -12px rgba(37, 99, 235, 0.22);
+}
+.dark .ss-theater-frame {
+  border-color: rgba(96, 165, 250, 0.26);
+  box-shadow:
+    0 24px 52px -16px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 36px -14px rgba(79, 131, 255, 0.30);
+}
+
+/* Soft tinted study tip callout surface */
+.ss-tip-box {
+  background: linear-gradient(125deg, rgba(37, 99, 235, 0.065) 0%, rgba(124, 58, 237, 0.05) 55%, rgba(13, 148, 136, 0.05) 100%);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+}
+.dark .ss-tip-box {
+  background: linear-gradient(125deg, rgba(59, 130, 246, 0.12) 0%, rgba(139, 92, 246, 0.10) 55%, rgba(45, 212, 191, 0.08) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.22);
+}
+
+/* Subtle shimmer glow line inside full-wide progress bars */
+.ss-progress-fill {
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.38);
+}
+
+/* Rich subtle luminous gradient wash on top of full-wide lecture cards */
+.ss-lecture-footer-wash {
+  background: linear-gradient(180deg, var(--surface-card) 0%, color-mix(in srgb, var(--surface-subtle) 35%, var(--surface-card)) 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

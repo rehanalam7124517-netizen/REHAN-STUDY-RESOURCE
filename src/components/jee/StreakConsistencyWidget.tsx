@@ -17,10 +17,11 @@ import {
   Video,
   Zap,
 } from 'lucide-react';
-import { addDays, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
+import { getTodayStr } from '../../data/jeeDefaults';
 import { computeStreakOverview } from '../../services/backlogEngine';
 import { freshResetStreak, updateUserSettings } from '../../services/jeeStore';
 import type { WorkspaceSnapshot } from '../../types/jee';
+import { MotivationSection } from './MotivationSection';
 
 interface MilestoneDef {
   days: number;
@@ -148,7 +149,6 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
   );
   const dailyTargetHours = snapshot.userSettings?.dailyStudyTargetHours || 6;
 
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const overview = useMemo(
@@ -185,46 +185,7 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
     qualifiedToday,
     todayStats,
     dailyTargetMinutes,
-    byDate,
   } = overview;
-
-  // Build 12-week heatmap grid (84 days, oldest column left -> today right)
-  const heatmapWeeks = useMemo(() => {
-    const days: {
-      date: string;
-      minutes: number;
-      qualified: boolean;
-      reasons: string[];
-      level: 0 | 1 | 2 | 3 | 4;
-      isToday: boolean;
-    }[] = [];
-    for (let i = 83; i >= 0; i--) {
-      const date = addDays(today, -i);
-      const rec = byDate.get(date);
-      const mins = rec?.effectiveMinutes || 0;
-      const qualified = Boolean(rec?.qualified);
-      let level: 0 | 1 | 2 | 3 | 4 = 0;
-      if (qualified) {
-        if (rec?.targetHoursMet || mins >= 180) level = 4;
-        else if (mins >= 90 || (rec?.reasons.length || 0) >= 3) level = 3;
-        else if (mins >= 30 || (rec?.reasons.length || 0) >= 2) level = 2;
-        else level = 1;
-      }
-      days.push({
-        date,
-        minutes: mins,
-        qualified,
-        reasons: rec?.reasons || [],
-        level,
-        isToday: date === today,
-      });
-    }
-    const cols: typeof days[] = [];
-    for (let i = 0; i < days.length; i += 7) {
-      cols.push(days.slice(i, i + 7));
-    }
-    return cols;
-  }, [byDate, today]);
 
   // Auto-celebrate newly unlocked milestones (guarded so it only writes once per newly unlocked tier)
   const celebratedRef = useRef<string>('');
@@ -248,7 +209,6 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
   const handleFreshReset = async () => {
     celebratedRef.current = '';
     setConfirmReset(false);
-    setSelectedDate(null);
     await freshResetStreak();
     toast('Streak freshly reset to 0d. Complete today’s study goal to start!', 'info');
   };
@@ -308,21 +268,6 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
     currentStreak >= nextMilestone.days
       ? 100
       : Math.min(100, Math.round(((currentStreak - prevMilestoneDays) / milestoneSpan) * 100));
-
-  const inspectedDay = selectedDate ? byDate.get(selectedDate) : null;
-
-  const getCellStyle = (level: 0 | 1 | 2 | 3 | 4, isToday: boolean) => {
-    const base: React.CSSProperties = {};
-    if (level === 0) base.backgroundColor = 'var(--surface-subtle)';
-    else if (level === 1) base.backgroundColor = 'rgba(13, 148, 136, 0.40)';
-    else if (level === 2) base.backgroundColor = 'rgba(37, 99, 235, 0.62)';
-    else if (level === 3) base.backgroundColor = '#6D28D9';
-    else base.background = 'linear-gradient(135deg, #F59E0B 0%, #E11D48 100%)';
-    if (isToday) {
-      base.boxShadow = '0 0 0 2px #4F46E5, 0 0 8px rgba(79,70,229,0.35)';
-    }
-    return base;
-  };
 
   return (
     <section
@@ -590,150 +535,91 @@ export const StreakConsistencyWidget: React.FC<StreakConsistencyWidgetProps> = (
         </div>
       </div>
 
-      {/* 12-Week Consistency Heatmap + Milestones side-by-side on desktop */}
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-        {/* Heatmap */}
-        <div className="lg:col-span-7 rounded-2xl p-3 sm:p-3.5 bg-[var(--surface-card)]/78 border border-[var(--border-hairline)] flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-[11.5px] font-bold text-[var(--text-primary)]">
-              12-Week Consistency Heatmap
-            </span>
-            <div className="flex items-center gap-1 text-[9.5px] font-medium text-[var(--text-muted)]">
-              <span>Less</span>
-              <span className="w-2.5 h-2.5 rounded-[3px] bg-[var(--surface-subtle)] border border-[var(--border-hairline)]" />
-              <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: 'rgba(13,148,136,0.40)' }} />
-              <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: 'rgba(37,99,235,0.62)' }} />
-              <span className="w-2.5 h-2.5 rounded-[3px]" style={{ backgroundColor: '#6D28D9' }} />
-              <span className="w-2.5 h-2.5 rounded-[3px]" style={{ background: 'linear-gradient(135deg,#F59E0B,#E11D48)' }} />
-              <span>More</span>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto pb-0.5">
-            <div className="grid grid-cols-12 gap-1.5 min-w-[260px]">
-              {heatmapWeeks.map((week, wIdx) => (
-                <div key={wIdx} className="grid grid-rows-7 gap-1.5">
-                  {week.map((day) => (
-                    <button
-                      key={day.date}
-                      type="button"
-                      onClick={() => setSelectedDate(day.date)}
-                      title={`${formatShortDate(day.date)}: ${
-                        day.qualified
-                          ? `${day.reasons.join(' · ')} (${day.minutes}m)`
-                          : 'No qualifying study yet'
-                      }`}
-                      aria-label={`${day.date} study intensity ${day.level}`}
-                      className="w-full aspect-square rounded-[4px] border border-black/[0.04] dark:border-white/[0.06] transition-transform hover:scale-125 focus:scale-125"
-                      style={getCellStyle(day.level, day.isToday)}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 text-[10.5px] text-[var(--text-muted)]">
-            <span className="tabular-nums truncate">
-              {selectedDate ? (
-                <>
-                  <strong className="text-[var(--text-primary)]">{formatShortDate(selectedDate)}</strong>
-                  {' · '}
-                  {inspectedDay?.qualified
-                    ? `${inspectedDay.reasons.join(' · ')}${
-                        inspectedDay.effectiveMinutes > 0
-                          ? ` (${(inspectedDay.effectiveMinutes / 60).toFixed(1)}h)`
-                          : ''
-                      }`
-                    : 'Not earned yet'}
-                </>
-              ) : (
-                'Tap any square to inspect lecture, DPP, note & study hours'
-              )}
-            </span>
-            <span className="font-math text-[10px] shrink-0">84 days</span>
-          </div>
+      {/* Interactive Milestone Badges + Progress Bar */}
+      <div className="relative z-10 rounded-2xl p-3.5 sm:p-4 bg-[var(--surface-card)]/86 border border-[var(--border-hairline)] space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5">
+            <Award size={14} className="text-violet-500" />
+            Milestone Badges
+          </span>
+          <span className="text-[10.5px] font-semibold text-[var(--accent-text)] tabular-nums">
+            {MILESTONES.filter((m) => currentStreak >= m.days).length}/{MILESTONES.length} unlocked
+          </span>
         </div>
 
-        {/* Interactive Milestone Badges + Progress Bar */}
-        <div className="lg:col-span-5 rounded-2xl p-3 sm:p-3.5 bg-[var(--surface-card)]/78 border border-[var(--border-hairline)] flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11.5px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1.5">
-              <Award size={13} className="text-violet-500" />
-              Milestone Badges
-            </span>
-            <span className="text-[10.5px] font-semibold text-[var(--accent-text)] tabular-nums">
-              {MILESTONES.filter((m) => currentStreak >= m.days).length}/{MILESTONES.length} unlocked
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 gap-2">
-            {MILESTONES.map((m) => {
-              const unlocked = currentStreak >= m.days;
-              return (
-                <button
-                  key={m.days}
-                  type="button"
-                  onClick={() => {
-                    if (unlocked) {
-                      fireMilestoneConfetti(true);
-                      toast(`${m.label} ${m.title} celebrated!`, 'success');
-                    } else {
-                      toast(`${m.days - currentStreak} more days to unlock ${m.title}!`, 'info');
-                    }
-                  }}
-                  className={`rounded-xl p-2 flex flex-col items-center gap-1 border transition-all active:scale-95 ${
-                    unlocked
-                      ? 'bg-[var(--surface-card)] shadow-sm'
-                      : 'bg-[var(--surface-subtle)]/60 border-[var(--border-hairline)] opacity-65 hover:opacity-90'
-                  }`}
-                  style={
-                    unlocked
-                      ? {
-                          borderColor: `color-mix(in srgb, ${m.color} 45%, transparent)`,
-                          boxShadow: `0 6px 16px ${m.color}26`,
-                        }
-                      : undefined
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          {MILESTONES.map((m) => {
+            const unlocked = currentStreak >= m.days;
+            return (
+              <button
+                key={m.days}
+                type="button"
+                onClick={() => {
+                  if (unlocked) {
+                    fireMilestoneConfetti(true);
+                    toast(`${m.label} ${m.title} celebrated!`, 'success');
+                  } else {
+                    toast(`${m.days - currentStreak} more days to unlock ${m.title}!`, 'info');
                   }
-                >
-                  <span
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-white ${
-                      unlocked ? 'shadow-md ring-2 ring-white/60 dark:ring-white/20' : 'bg-slate-400/35 text-[var(--text-muted)]'
-                    }`}
-                    style={unlocked ? { background: m.gradient } : undefined}
-                  >
-                    {renderMilestoneIcon(m.icon, 14)}
-                  </span>
-                  <span className="font-math text-[10.5px] font-bold leading-none text-[var(--text-primary)]">
-                    {m.label}
-                  </span>
-                  <span className="text-[9px] font-medium text-[var(--text-muted)] truncate max-w-full">
-                    {m.title}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[10.5px]">
-              <span className="font-semibold text-[var(--text-secondary)]">
-                Next: {nextMilestone.title} ({nextMilestone.label})
-              </span>
-              <span className="font-math font-bold text-[var(--accent-text)]">{milestonePct}%</span>
-            </div>
-            <div className="h-2 w-full rounded-full bg-[var(--surface-subtle)] overflow-hidden p-0.5">
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${milestonePct}%`,
-                  background: 'linear-gradient(90deg, #0D9488 0%, #2563EB 38%, #7C3AED 70%, #F59E0B 100%)',
                 }}
-              />
-            </div>
+                className={`rounded-xl p-2 flex flex-col items-center gap-1 border transition-all active:scale-95 ${
+                  unlocked
+                    ? 'bg-[var(--surface-card)] shadow-sm'
+                    : 'bg-[var(--surface-subtle)]/60 border-[var(--border-hairline)] opacity-65 hover:opacity-90'
+                }`}
+                style={
+                  unlocked
+                    ? {
+                        borderColor: `color-mix(in srgb, ${m.color} 45%, transparent)`,
+                        boxShadow: `0 6px 16px ${m.color}26`,
+                      }
+                    : undefined
+                }
+              >
+                <span
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-white ${
+                    unlocked ? 'shadow-md ring-2 ring-white/60 dark:ring-white/20' : 'bg-slate-400/35 text-[var(--text-muted)]'
+                  }`}
+                  style={unlocked ? { background: m.gradient } : undefined}
+                >
+                  {renderMilestoneIcon(m.icon, 14)}
+                </span>
+                <span className="font-math text-[10.5px] font-bold leading-none text-[var(--text-primary)]">
+                  {m.label}
+                </span>
+                <span className="text-[9px] font-medium text-[var(--text-muted)] truncate max-w-full">
+                  {m.title}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[10.5px]">
+            <span className="font-semibold text-[var(--text-secondary)]">
+              Next: {nextMilestone.title} ({nextMilestone.label})
+            </span>
+            <span className="font-math font-bold text-[var(--accent-text)]">{milestonePct}%</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-[var(--surface-subtle)] overflow-hidden p-0.5">
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${milestonePct}%`,
+                background: 'linear-gradient(90deg, #0D9488 0%, #2563EB 38%, #7C3AED 70%, #F59E0B 100%)',
+              }}
+            />
           </div>
         </div>
       </div>
+
+      {/* Dedicated Daily Motivation Section */}
+      <MotivationSection
+        currentStreak={currentStreak}
+        qualifiedToday={qualifiedToday}
+        toast={toast}
+      />
     </section>
   );
 };

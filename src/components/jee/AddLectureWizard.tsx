@@ -19,6 +19,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { isUserVerified } from '../../firebase';
 import { extractYouTubeVideoId, getTodayStr } from '../../data/jeeDefaults';
 import { idbSaveVideoBlob } from '../../db/indexedDb';
 import { addSmartLecture, createChapter } from '../../services/jeeStore';
@@ -73,7 +74,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
   );
   const [createPractice, setCreatePractice] = useState(true);
   const [practicePdfUrl, setPracticePdfUrl] = useState('');
-  const [sharePublicly, setSharePublicly] = useState(Boolean(user?.emailVerified));
+  const [sharePublicly, setSharePublicly] = useState(isUserVerified(user));
   const [saving, setSaving] = useState(false);
 
   const ytId = useMemo(() => extractYouTubeVideoId(videoUrl), [videoUrl]);
@@ -796,16 +797,16 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                   <div className="min-w-0">
                     <div className="text-xs font-semibold">Share with all users</div>
                     <div className="text-[11px] text-[var(--text-muted)]">
-                      {user?.emailVerified
+                      {isUserVerified(user)
                         ? 'Visible in Shared Library for every student.'
-                        : 'Verify your email in Settings to share publicly.'}
+                        : 'Sign in with Phone/Google or verify your email to share publicly.'}
                     </div>
                   </div>
                 </div>
                 <input
                   type="checkbox"
                   checked={sharePublicly}
-                  disabled={!user?.emailVerified}
+                  disabled={!isUserVerified(user)}
                   onChange={(e) => setSharePublicly(e.target.checked)}
                   className="w-4.5 h-4.5 accent-[var(--accent-primary)] shrink-0 disabled:opacity-40"
                 />

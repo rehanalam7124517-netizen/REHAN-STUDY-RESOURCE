@@ -11,6 +11,8 @@ import {
   Download,
   FileText,
   HardDrive,
+  Lightbulb,
+  Link2,
   ListVideo,
   Loader2,
   Lock,
@@ -244,11 +246,20 @@ const SubjectQueuePanel: React.FC<SubjectQueuePanelProps> = React.memo(
   }) => {
     if (items.length === 0) return null;
     return (
-      <div className="ss-card overflow-hidden">
-        <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center gap-2">
-          <ListVideo size={16} style={{ color: subColor }} className="shrink-0" />
+      <div className="ss-card relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none h-[3px] w-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488]"
+        />
+        <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center gap-2.5">
+          <div
+            className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+            style={{ backgroundColor: `color-mix(in srgb, ${subColor} 14%, transparent)`, color: subColor }}
+          >
+            <ListVideo size={15} />
+          </div>
           <h3 className="text-sm font-semibold truncate">{subjectName} Queue</h3>
-          <span className="text-xs text-[var(--text-muted)] ml-auto tabular-nums">
+          <span className="text-xs text-[var(--text-muted)] ml-auto tabular-nums font-medium">
             {currentIdx >= 0 ? `${currentIdx + 1}/${items.length}` : items.length}
           </span>
         </div>
@@ -274,14 +285,18 @@ const SubjectQueuePanel: React.FC<SubjectQueuePanelProps> = React.memo(
                 key={qLec.id}
                 type="button"
                 onClick={() => onSelectLecture(qLec.id)}
-                className={`w-full p-2.5 px-3 flex items-center gap-2.5 text-left transition-colors ${
+                className={`w-full p-3 px-4 flex items-center gap-3 text-left transition-colors ${
                   isActive
-                    ? 'bg-[#1D4ED8]/10 dark:bg-[#3B82F6]/15'
-                    : 'hover:bg-[var(--surface-subtle)]/70'
+                    ? 'bg-gradient-to-r from-[#2563EB]/12 via-[#4F46E5]/8 to-transparent dark:from-[#3B82F6]/20 dark:via-[#6366F1]/10'
+                    : 'hover:bg-[var(--surface-subtle)]/75'
                 }`}
               >
                 <div
-                  className="relative w-[132px] sm:w-[160px] aspect-video rounded-lg overflow-hidden shrink-0 ring-1 ring-black/10 dark:ring-white/10"
+                  className={`relative w-[132px] sm:w-[160px] aspect-video rounded-xl overflow-hidden shrink-0 ${
+                    isActive
+                      ? 'ring-2 ring-[#2563EB] dark:ring-[#60A5FA] shadow-md'
+                      : 'ring-1 ring-black/10 dark:ring-white/10'
+                  }`}
                   style={{
                     background: `linear-gradient(135deg, ${subColor} 0%, color-mix(in srgb, ${subColor} 58%, #0F172A) 100%)`,
                   }}
@@ -301,13 +316,27 @@ const SubjectQueuePanel: React.FC<SubjectQueuePanelProps> = React.memo(
                       Q#{qLec.queueOrder}
                     </div>
                   )}
-                  <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/80 text-white text-[9px] font-semibold leading-none tabular-nums">
+                  {isActive && (
+                    <div className="absolute inset-0 bg-black/32 flex items-center justify-center">
+                      <span className="w-8 h-8 rounded-full bg-[#2563EB]/92 border border-white/60 text-white flex items-center justify-center shadow-md">
+                        <Play size={13} className="ml-0.5 fill-current" />
+                      </span>
+                    </div>
+                  )}
+                  {!isActive && qDone && (
+                    <div className="absolute inset-0 bg-black/28 flex items-center justify-center">
+                      <span className="w-8 h-8 rounded-full bg-teal-600/90 border border-white/50 text-white flex items-center justify-center shadow-md">
+                        <CheckCircle2 size={15} />
+                      </span>
+                    </div>
+                  )}
+                  <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[9.5px] font-semibold leading-none tabular-nums">
                     {qLec.durationMinutes >= 60
                       ? `${Math.floor(qLec.durationMinutes / 60)}h${qLec.durationMinutes % 60 ? `${qLec.durationMinutes % 60}m` : ''}`
                       : `${qLec.durationMinutes}m`}
                   </span>
                   {qPct > 0 && (
-                    <div className="absolute bottom-0 inset-x-0 h-[2.5px] bg-white/25">
+                    <div className="absolute bottom-0 inset-x-0 h-[3px] bg-white/25">
                       <div
                         className="h-full"
                         style={{
@@ -1744,8 +1773,8 @@ export const YouTubePlayerView: React.FC = () => {
             title={desktopMode ? 'Switch back to responsive view' : 'Expand player section to Desktop Mode layout'}
             className={`lg:hidden ml-auto h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition border ${
               desktopMode
-                ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-sm'
-                : 'bg-[var(--surface-card)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)]'
+                ? 'ss-active-pill border-transparent'
+                : 'bg-[var(--surface-card)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)] shadow-sm'
             }`}
           >
             <Monitor size={14} />
@@ -1759,12 +1788,12 @@ export const YouTubePlayerView: React.FC = () => {
           <div className={isFullscreen ? 'w-full' : 'w-full space-y-4'}>
           {/* FULL-WIDE PRIMARY COLUMN: Video Box + Details + Linked Practice */}
           <div className={isFullscreen ? 'w-full' : 'min-w-0 w-full space-y-4'}>
-            {/* Lecture Video Box — full-wide clean rounded theatre frame */}
+            {/* Lecture Video Box — glowing full-wide rounded theatre frame */}
             <div
               className={
                 isFullscreen
                   ? 'w-full'
-                  : 'bg-[#090D16] rounded-xl sm:rounded-2xl overflow-hidden border border-black/15 dark:border-white/10 shadow-[0_18px_40px_-18px_rgba(9,13,22,0.72)]'
+                  : 'ss-theater-frame rounded-xl sm:rounded-2xl overflow-hidden'
               }
             >
               {!isFullscreen && (
@@ -2054,7 +2083,11 @@ export const YouTubePlayerView: React.FC = () => {
                   <div
                     ref={controlsTopRef}
                     style={{ pointerEvents: showFsControlsRef.current || !isPlaying || isEnded || showSpeedMenu ? 'auto' : 'none' }}
-                    className="flex items-center justify-between gap-2 px-2.5 sm:px-3 pt-2.5 pb-4 bg-gradient-to-b from-black/60 to-transparent"
+                    className={`flex items-center justify-between gap-2 pb-4 bg-gradient-to-b from-black/70 to-transparent ${
+                      isFullscreen
+                        ? 'pt-[max(env(safe-area-inset-top,0px),18px)] pl-[max(env(safe-area-inset-left,0px),14px)] pr-[max(env(safe-area-inset-right,0px),14px)]'
+                        : 'px-2.5 sm:px-3 pt-2.5'
+                    }`}
                   >
                     <div className="min-w-0 flex items-center gap-1.5">
                       {isFullscreen && (
@@ -2284,7 +2317,11 @@ export const YouTubePlayerView: React.FC = () => {
                     ref={controlsBottomRef}
                     style={{ pointerEvents: showFsControlsRef.current || !isPlaying || isEnded || showSpeedMenu ? 'auto' : 'none' }}
                     onClick={(e) => e.stopPropagation()}
-                    className="px-2.5 sm:px-3.5 pt-5 pb-2 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-white space-y-1.5"
+                    className={`pt-5 bg-gradient-to-t from-black/82 via-black/42 to-transparent text-white space-y-1.5 ${
+                      isFullscreen
+                        ? 'pb-[max(env(safe-area-inset-bottom,0px),14px)] pl-[max(env(safe-area-inset-left,0px),14px)] pr-[max(env(safe-area-inset-right,0px),14px)]'
+                        : 'px-2.5 sm:px-3.5 pb-2'
+                    }`}
                   >
                     {/* Timeline Seek Bar with Interactive Bookmark Pins & Live Scrub Preview */}
                     <div className="flex items-center gap-2">
@@ -2465,10 +2502,18 @@ export const YouTubePlayerView: React.FC = () => {
 
             {/* Wide Desktop Lecture Details Card */}
             {!isFullscreen && (
-              <div className="ss-card relative overflow-hidden w-full p-4 sm:p-5 space-y-4">
+              <div className="ss-card relative overflow-hidden w-full">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none h-[3.5px] w-full"
+                  style={{
+                    background: `linear-gradient(90deg, ${subColor} 0%, #4F46E5 50%, #0D9488 100%)`,
+                  }}
+                />
+                <div className="p-4 sm:p-5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <h2 className="text-lg sm:text-[19px] font-semibold tracking-[-0.02em] leading-snug">
+                    <h2 className="font-display text-lg sm:text-[20px] font-bold tracking-[-0.02em] leading-snug">
                       {lecture.title}
                     </h2>
                     <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)] tabular-nums">
@@ -2501,21 +2546,45 @@ export const YouTubePlayerView: React.FC = () => {
                       )}
                     </div>
                   </div>
-                  <div className="sm:text-right shrink-0 tabular-nums">
-                    <div className="text-sm font-bold text-[var(--text-primary)]">{watchedPct}% watched</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">
-                      {remainingSec > 0 ? `${formatSeconds(remainingSec)} remaining` : 'Finished'}
+                  <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                    <svg width="42" height="42" className="-rotate-90 shrink-0" aria-hidden="true">
+                      <circle
+                        cx="21"
+                        cy="21"
+                        r="17"
+                        fill="none"
+                        stroke="rgba(148,163,184,0.24)"
+                        strokeWidth="4"
+                      />
+                      <circle
+                        cx="21"
+                        cy="21"
+                        r="17"
+                        fill="none"
+                        stroke={watchedPct >= 100 ? '#0D9488' : subColor}
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        strokeDasharray={2 * Math.PI * 17}
+                        strokeDashoffset={2 * Math.PI * 17 * (1 - Math.max(0, Math.min(100, watchedPct)) / 100)}
+                        style={{ transition: 'stroke-dashoffset 0.35s ease' }}
+                      />
+                    </svg>
+                    <div className="text-left sm:text-right">
+                      <div className="text-sm font-bold text-[var(--text-primary)]">{watchedPct}% watched</div>
+                      <div className="text-[11px] text-[var(--text-muted)]">
+                        {remainingSec > 0 ? `${formatSeconds(remainingSec)} remaining` : 'Finished'}
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Live Watch Progress Bar (GPU scaleX — zero layout reflow) */}
-                <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
                   <div
-                    className="h-full w-full rounded-full origin-left transition-transform duration-300"
+                    className="ss-progress-fill h-full w-full rounded-full origin-left transition-transform duration-300"
                     style={{
                       transform: `scaleX(${watchedPct / 100})`,
-                      background: `linear-gradient(90deg, ${subColor}, #6366F1)`,
+                      background: `linear-gradient(90deg, ${subColor}, #4F46E5, #0D9488)`,
                     }}
                   />
                 </div>
@@ -2536,8 +2605,8 @@ export const YouTubePlayerView: React.FC = () => {
                         onClick={() => void handleSpeedChange(s)}
                         className={`h-8 rounded-full text-[11px] font-semibold tabular-nums transition w-full ${
                           speed === s
-                            ? 'bg-[#1D4ED8] text-white shadow-sm'
-                            : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:bg-[var(--border-hairline)]'
+                            ? 'ss-active-pill'
+                            : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
                         }`}
                       >
                         {s}x
@@ -2616,14 +2685,17 @@ export const YouTubePlayerView: React.FC = () => {
                   }
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <input
-                      type="text"
-                      value={manualTimeInput}
-                      onChange={(e) => setManualTimeInput(e.target.value)}
-                      placeholder="HH:MM:SS"
-                      className="ss-input flex-1 min-w-0 h-9 px-3.5 text-xs tabular-nums"
-                      aria-label="Manual timestamp"
-                    />
+                    <div className="relative flex-1 min-w-0">
+                      <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                      <input
+                        type="text"
+                        value={manualTimeInput}
+                        onChange={(e) => setManualTimeInput(e.target.value)}
+                        placeholder="HH:MM:SS"
+                        className="ss-input w-full h-9 pl-8 pr-3.5 text-xs tabular-nums"
+                        aria-label="Manual timestamp"
+                      />
+                    </div>
                     <button
                       type="button"
                       onClick={() => void handleManualResumeSave()}
@@ -2634,13 +2706,16 @@ export const YouTubePlayerView: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2 min-w-0">
-                    <input
-                      type="url"
-                      value={urlInput}
-                      onChange={(e) => setUrlInput(e.target.value)}
-                      placeholder="Paste lecture video URL"
-                      className="ss-input flex-1 min-w-0 h-9 px-3.5 text-xs"
-                    />
+                    <div className="relative flex-1 min-w-0">
+                      <Link2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+                      <input
+                        type="url"
+                        value={urlInput}
+                        onChange={(e) => setUrlInput(e.target.value)}
+                        placeholder="Paste lecture video URL"
+                        className="ss-input w-full h-9 pl-8 pr-3.5 text-xs"
+                      />
+                    </div>
                     <button
                       type="button"
                       onClick={() => void handleSaveUrl()}
@@ -2653,44 +2728,70 @@ export const YouTubePlayerView: React.FC = () => {
 
                 {/* Honest playback tip for 10–12h YouTube lectures */}
                 {!localVideoUrl && ytVideoId && (
-                  <div className="p-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-muted)] leading-relaxed">
-                    <strong>Long lecture tip:</strong> YouTube embeds always show YouTube&apos;s branding during play/buffering (cannot be removed inside YouTube&apos;s player). For <strong>0% YouTube UI</strong> &amp; instant seeking on 10–12h videos, upload the <strong>.mp4</strong> to Cloudflare R2, Bunny Stream, or Backblaze B2 and paste that direct URL above.
+                  <div className="ss-tip-box p-3 rounded-xl flex items-start gap-2.5 text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
+                    <Lightbulb size={15} className="text-[#2563EB] dark:text-[#60A5FA] shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-[var(--text-primary)]">Long lecture tip:</strong> YouTube embeds always show YouTube&apos;s branding during play/buffering (cannot be removed inside YouTube&apos;s player). For <strong>0% YouTube UI</strong> &amp; instant seeking on 10–12h videos, upload the <strong>.mp4</strong> to Cloudflare R2, Bunny Stream, or Backblaze B2 and paste that direct URL above.
+                    </div>
                   </div>
                 )}
+                </div>
               </div>
             )}
 
-            {/* Linked Practice Set — wide horizontal desktop card */}
-            {!isFullscreen && linkedPractice && (
-              <div className="ss-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/12 text-[#1D4ED8] flex items-center justify-center shrink-0">
-                    <FileText size={18} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold truncate">{linkedPractice.title}</div>
-                    <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                      Status: {linkedPractice.status} · {linkedPractice.completedQuestions}/{linkedPractice.totalQuestions} done
+            {/* Linked Practice Set — wide decorated horizontal desktop card */}
+            {!isFullscreen && linkedPractice && (() => {
+              const pTotal = Math.max(1, linkedPractice.totalQuestions || 0);
+              const pDone = Math.max(0, linkedPractice.completedQuestions || 0);
+              const pPct = Math.min(100, Math.round((pDone / pTotal) * 100));
+              return (
+                <div className="ss-card ss-card-interactive relative overflow-hidden">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none h-[3px] w-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#0D9488]"
+                  />
+                  <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                      <div className="w-11 h-11 rounded-2xl bg-[var(--hue-violet-bg)] text-[#6D28D9] dark:text-[#A78BFA] ring-4 ring-[#7C3AED]/10 flex items-center justify-center shrink-0">
+                        <FileText size={19} />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="text-sm font-bold truncate text-[var(--text-primary)]">
+                          {linkedPractice.title}
+                        </div>
+                        <div className="text-xs text-[var(--text-muted)] tabular-nums">
+                          Status: {linkedPractice.status} · {pDone}/{linkedPractice.totalQuestions} done · {pPct}%
+                        </div>
+                        <div className="h-1.5 w-full max-w-md rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-[width] duration-300"
+                            style={{
+                              width: `${pPct}%`,
+                              background: 'linear-gradient(90deg, #4F46E5, #7C3AED, #0D9488)',
+                            }}
+                          />
+                        </div>
+                      </div>
                     </div>
+                    {(linkedPractice.pdfId || linkedPractice.pdfUrl) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openPdfReader(
+                            linkedPractice.pdfId || linkedPractice.id,
+                            linkedPractice.lastOpenedPage || 1,
+                            linkedPractice.id
+                          )
+                        }
+                        className="ss-btn-primary h-10 px-5 text-xs sm:text-sm whitespace-nowrap shrink-0"
+                      >
+                        Open Practice PDF
+                      </button>
+                    )}
                   </div>
                 </div>
-                {(linkedPractice.pdfId || linkedPractice.pdfUrl) && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openPdfReader(
-                        linkedPractice.pdfId || linkedPractice.id,
-                        linkedPractice.lastOpenedPage || 1,
-                        linkedPractice.id
-                      )
-                    }
-                    className="ss-btn-primary h-10 px-5 text-xs sm:text-sm whitespace-nowrap shrink-0"
-                  >
-                    Open Practice PDF
-                  </button>
-                )}
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           {/* STACKED FULL-WIDE BELOW: Timestamp Bookmarks + Up Next Subject Queue */}
@@ -2702,11 +2803,13 @@ export const YouTubePlayerView: React.FC = () => {
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488]"
                 />
-                <div className="flex items-center gap-2">
-                  <Bookmark size={16} className="text-[#1D4ED8] shrink-0" />
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-[var(--hue-blue-bg)] text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                    <Bookmark size={15} />
+                  </div>
                   <h3 className="text-sm font-semibold">Timestamp Bookmarks</h3>
-                  <span className="text-xs text-[var(--text-muted)] ml-auto tabular-nums">
-                    {lectureBookmarks.length}
+                  <span className="text-xs text-[var(--text-muted)] ml-auto tabular-nums font-medium">
+                    {lectureBookmarks.length} saved
                   </span>
                 </div>
 
@@ -2742,23 +2845,39 @@ export const YouTubePlayerView: React.FC = () => {
 
                 <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)] max-h-[340px] overflow-y-auto no-scrollbar">
                   {lectureBookmarks.length === 0 ? (
-                    <p className="text-xs text-[var(--text-muted)] text-center py-4">
-                      No bookmarks yet. Capture key concepts or doubts at the current timestamp.
-                    </p>
+                    <div className="py-5 text-center space-y-1.5">
+                      <svg viewBox="0 0 96 56" className="mx-auto w-20 h-12 opacity-90" aria-hidden="true">
+                        <circle cx="48" cy="28" r="22" fill="var(--hue-blue-bg)" className="ss-pulse-soft" />
+                        <path
+                          d="M40 15h16a2 2 0 012 2v24l-10-6-10 6V17a2 2 0 012-2z"
+                          fill="#2563EB"
+                          fillOpacity="0.9"
+                        />
+                        <path fill="#F59E0B" className="ss-twinkle" d="M72 10l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z" />
+                        <circle cx="24" cy="36" r="3" fill="#0D9488" className="ss-spark-drift" />
+                      </svg>
+                      <p className="text-xs font-semibold text-[var(--text-primary)]">No bookmarks yet</p>
+                      <p className="text-[11.5px] text-[var(--text-muted)] max-w-sm mx-auto">
+                        Capture key concepts, formulas, or doubts right at the current timestamp.
+                      </p>
+                    </div>
                   ) : (
                     lectureBookmarks.map((bm) => (
                       <div
                         key={bm.id}
-                        className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-1"
+                        className="p-3 rounded-xl bg-[var(--surface-subtle)]/80 hover:bg-[var(--surface-hover)]/75 border border-[var(--border-hairline)] transition-colors space-y-1"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <button
                             type="button"
                             onClick={() => handleSeekTo(bm.timestampSeconds || 0)}
-                            className="text-left min-w-0 flex-1"
+                            className="text-left min-w-0 flex-1 space-y-0.5"
                           >
-                            <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
-                              <Play size={10} /> {formatSeconds(bm.timestampSeconds || 0)}
+                            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] tabular-nums">
+                              <span className="w-4 h-4 rounded-full bg-[#2563EB]/14 inline-flex items-center justify-center">
+                                <Play size={9} className="ml-0.5 fill-current" />
+                              </span>
+                              {formatSeconds(bm.timestampSeconds || 0)}
                             </div>
                             <div className="text-[13px] font-semibold truncate">{bm.title}</div>
                           </button>
@@ -2766,7 +2885,7 @@ export const YouTubePlayerView: React.FC = () => {
                             type="button"
                             onClick={() => void deleteBookmark(bm.id)}
                             aria-label="Delete bookmark"
-                            className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[#DC2626] shrink-0"
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--tone-danger-soft)] hover:text-[#DC2626] shrink-0 transition-colors"
                           >
                             <Trash2 size={14} />
                           </button>

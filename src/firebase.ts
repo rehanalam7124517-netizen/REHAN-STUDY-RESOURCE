@@ -37,6 +37,19 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 export { firebaseConfig };
 
+export function isUserVerified(
+  user: { emailVerified?: boolean | null; phoneNumber?: string | null } | null | undefined
+): boolean {
+  return Boolean(user && (user.emailVerified || user.phoneNumber));
+}
+
+export function getUserContactLabel(
+  user: { email?: string | null; phoneNumber?: string | null } | null | undefined
+): string {
+  if (!user) return '';
+  return user.email || user.phoneNumber || '';
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',

@@ -132,31 +132,31 @@ export const StudyDeskDecor: React.FC = () => {
       className="pointer-events-none select-none fixed inset-0 z-0 overflow-hidden"
     >
       {/* Fine engineering graph paper micro-grid */}
-      <div className="ss-grid-pattern absolute inset-0 opacity-65 dark:opacity-45" />
+      <div className="ss-grid-pattern absolute inset-0 opacity-80 dark:opacity-55" />
 
       {/* Soft vibrant aurora orbs on all edges */}
       <div
-        className="absolute -top-24 -left-24 w-72 h-72 rounded-full blur-3xl opacity-25 dark:opacity-30 ss-float-slow"
+        className="absolute -top-24 -left-24 w-80 h-80 rounded-full blur-3xl opacity-30 dark:opacity-35 ss-float-slow"
         style={{ background: 'radial-gradient(circle, #2563EB 0%, transparent 70%)' }}
       />
       <div
-        className="absolute top-[10%] -right-24 w-80 h-80 rounded-full blur-3xl opacity-25 dark:opacity-28 ss-float-mid"
+        className="absolute top-[10%] -right-24 w-80 h-80 rounded-full blur-3xl opacity-30 dark:opacity-32 ss-float-mid"
         style={{ background: 'radial-gradient(circle, #0D9488 0%, transparent 70%)' }}
       />
       <div
-        className="absolute top-[42%] left-[25%] w-72 h-72 rounded-full blur-3xl opacity-14 dark:opacity-18 ss-float-slow"
+        className="absolute top-[42%] left-[25%] w-72 h-72 rounded-full blur-3xl opacity-18 dark:opacity-22 ss-float-slow"
         style={{ background: 'radial-gradient(circle, #EC4899 0%, transparent 70%)' }}
       />
       <div
-        className="absolute top-[48%] -right-20 w-72 h-72 rounded-full blur-3xl opacity-22 dark:opacity-26 ss-float-slow"
+        className="absolute top-[48%] -right-20 w-72 h-72 rounded-full blur-3xl opacity-26 dark:opacity-30 ss-float-slow"
         style={{ background: 'radial-gradient(circle, #7C3AED 0%, transparent 70%)' }}
       />
       <div
-        className="absolute bottom-[8%] -right-16 w-64 h-64 rounded-full blur-3xl opacity-24 dark:opacity-24 ss-float-mid"
+        className="absolute bottom-[8%] -right-16 w-72 h-72 rounded-full blur-3xl opacity-28 dark:opacity-28 ss-float-mid"
         style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
       />
       <div
-        className="absolute bottom-[10%] -left-20 w-72 h-72 rounded-full blur-3xl opacity-22 dark:opacity-24 ss-float-slow"
+        className="absolute bottom-[10%] -left-20 w-72 h-72 rounded-full blur-3xl opacity-26 dark:opacity-28 ss-float-slow"
         style={{ background: 'radial-gradient(circle, #E11D48 0%, transparent 70%)' }}
       />
 

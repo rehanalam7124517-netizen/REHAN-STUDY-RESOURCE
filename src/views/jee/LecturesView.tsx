@@ -119,7 +119,7 @@ export const LecturesView: React.FC = () => {
     <div className="-mx-1 sm:-mx-1.5 lg:-mx-2.5 px-1 sm:px-1.5 lg:px-2.5 w-full space-y-3.5">
       {/* Queue Switcher Bar with Desktop Mode toggle — always normal comfortable touch size */}
       <div className="flex items-center gap-2">
-        <div className="ss-segment flex-1 grid grid-cols-2 gap-1">
+        <div className="ss-segment flex-1 grid grid-cols-2 gap-1 shadow-sm">
           <button
             type="button"
             onClick={() => setViewMode('MINE')}
@@ -146,8 +146,8 @@ export const LecturesView: React.FC = () => {
           title={desktopMode ? 'Switch back to responsive view' : 'Fit Desktop Mode layout inside mobile screen'}
           className={`lg:hidden h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition border ${
             desktopMode
-              ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-sm'
-              : 'bg-[var(--surface-card)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)]'
+              ? 'ss-active-pill border-transparent'
+              : 'bg-[var(--surface-card)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)] shadow-sm'
           }`}
         >
           <Monitor size={14} />
@@ -352,16 +352,25 @@ export const LecturesView: React.FC = () => {
                   return (
                     <article
                       key={lec.id}
-                      className="ss-card ss-card-interactive overflow-hidden flex flex-col min-w-0"
+                      className="ss-card ss-card-interactive relative overflow-hidden flex flex-col min-w-0"
                     >
-                      {/* Big 16:9 YouTube Desktop Thumbnail */}
+                      {/* Subject-tinted luminous top accent stripe */}
+                      <div
+                        aria-hidden="true"
+                        className="h-[3.5px] w-full shrink-0"
+                        style={{
+                          background: `linear-gradient(90deg, ${subColor} 0%, #4F46E5 52%, #0D9488 100%)`,
+                        }}
+                      />
+
+                      {/* Full-Wide 16:9 YouTube Desktop Thumbnail */}
                       <button
                         type="button"
                         onClick={() => openLecturePlayer(lec.id)}
                         aria-label={`Play ${lec.title}`}
                         className="group relative w-full aspect-video overflow-hidden shrink-0 text-left"
                         style={{
-                          background: `linear-gradient(135deg, ${subColor} 0%, color-mix(in srgb, ${subColor} 58%, #0F172A) 100%)`,
+                          background: `linear-gradient(135deg, ${subColor} 0%, color-mix(in srgb, ${subColor} 52%, #0F172A) 100%)`,
                         }}
                       >
                         {thumbUrl ? (
@@ -372,58 +381,127 @@ export const LecturesView: React.FC = () => {
                             decoding="async"
                             referrerPolicy="no-referrer"
                             onError={() => setFailedThumbs((prev) => ({ ...prev, [lec.id]: true }))}
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                         ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center text-white/95 gap-1">
-                            <span className="font-display text-2xl font-extrabold tracking-tight leading-none">
+                          <div className="relative w-full h-full flex flex-col items-center justify-center text-white/95 gap-1.5 overflow-hidden">
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 240 140"
+                              className="absolute inset-0 w-full h-full opacity-[0.2]"
+                            >
+                              <circle cx="120" cy="70" r="46" fill="none" stroke="white" strokeWidth="1.2" strokeDasharray="5 6" />
+                              <ellipse cx="120" cy="70" rx="82" ry="24" fill="none" stroke="white" strokeWidth="1" transform="rotate(-14 120 70)" />
+                              <ellipse cx="120" cy="70" rx="82" ry="24" fill="none" stroke="white" strokeWidth="1" transform="rotate(18 120 70)" />
+                            </svg>
+                            <span className="relative font-display text-3xl font-extrabold tracking-tight leading-none">
                               {sub?.shortName || 'LEC'}
                             </span>
-                            <span className="text-[11px] font-medium opacity-80">Queue #{lec.queueOrder}</span>
+                            <span className="relative text-xs font-medium opacity-85">Queue #{lec.queueOrder}</span>
                           </div>
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent flex items-center justify-center">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/18 to-black/10 flex items-center justify-center">
                           <span
-                            className={`w-11 h-11 rounded-full border border-white/45 flex items-center justify-center text-white shadow-lg transition-transform duration-150 group-hover:scale-110 ${
+                            className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 border-white/60 ring-4 ring-white/15 flex items-center justify-center text-white shadow-2xl transition-transform duration-150 group-hover:scale-110 ${
                               isDone ? 'bg-teal-600/88' : 'bg-black/62'
                             }`}
                           >
-                            {isDone ? <CheckCircle2 size={20} /> : <Play size={18} className="ml-0.5 fill-current" />}
+                            {isDone ? <CheckCircle2 size={24} /> : <Play size={22} className="ml-0.5 fill-current" />}
                           </span>
                         </div>
-                        <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10.5px] font-semibold leading-none tabular-nums">
+
+                        {/* Top corners: Queue index & Live Priority */}
+                        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                          <div className="flex items-center gap-1.5">
+                            {lec.isLivePriority && !isDone && (
+                              <span className="px-2 py-0.5 rounded-md bg-[#DC2626]/92 text-white text-[10.5px] font-semibold leading-none shadow-sm">
+                                Live Priority
+                              </span>
+                            )}
+                            {isDone && (
+                              <span className="px-2 py-0.5 rounded-md bg-teal-600/92 text-white text-[10.5px] font-semibold leading-none shadow-sm">
+                                Completed
+                              </span>
+                            )}
+                          </div>
+                          <span className="px-2 py-0.5 rounded-md bg-black/72 border border-white/15 text-white text-[10.5px] font-semibold leading-none tabular-nums">
+                            #{lec.queueOrder}
+                          </span>
+                        </div>
+
+                        {/* Bottom duration readout */}
+                        <span className="absolute bottom-3 right-3 px-2 py-1 rounded-md bg-black/78 border border-white/15 text-white text-[11px] font-semibold leading-none tabular-nums shadow-sm">
                           {formatDurationBadge(lec.durationMinutes)}
                         </span>
-                        {lec.isLivePriority && !isDone && (
-                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#DC2626]/90 text-white text-[10px] font-semibold leading-none">
-                            Live Priority
-                          </span>
-                        )}
+
                         {watchPct > 0 && (
-                          <div className="absolute bottom-0 inset-x-0 h-[3.5px] bg-white/25">
+                          <div className="absolute bottom-0 inset-x-0 h-[4px] bg-white/25">
                             <div
                               className="h-full transition-[width] duration-300"
                               style={{
                                 width: `${watchPct}%`,
-                                backgroundColor: isDone ? '#2DD4BF' : '#3B82F6',
+                                background: isDone
+                                  ? 'linear-gradient(90deg, #14B8A6, #5EEAD4)'
+                                  : `linear-gradient(90deg, ${subColor}, #60A5FA)`,
                               }}
                             />
                           </div>
                         )}
                       </button>
 
-                      {/* Card Body */}
-                      <div className="p-3.5 flex-1 flex flex-col gap-2.5 min-w-0">
-                        <div className="flex items-start justify-between gap-2 min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => openLecturePlayer(lec.id)}
-                            className={`text-left text-[14px] font-semibold line-clamp-2 leading-snug hover:text-[#1D4ED8] transition-colors ${
-                              isDone ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
-                            }`}
-                          >
-                            {lec.title}
-                          </button>
+                      {/* Card Body with soft luminous bottom wash */}
+                      <div
+                        className="ss-lecture-footer-wash p-4 sm:p-5 flex-1 flex flex-col gap-3 min-w-0"
+                        style={
+                          lec.isLivePriority && !isDone
+                            ? {
+                                background:
+                                  'linear-gradient(180deg, color-mix(in srgb, #E11D48 5%, var(--surface-card)) 0%, var(--surface-card) 100%)',
+                              }
+                            : undefined
+                        }
+                      >
+                        <div className="flex items-start justify-between gap-3 min-w-0">
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openLecturePlayer(lec.id)}
+                              className={`text-left text-[15px] sm:text-[17px] font-bold tracking-[-0.015em] line-clamp-2 leading-snug hover:text-[#1D4ED8] transition-colors ${
+                                isDone ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {lec.title}
+                            </button>
+
+                            <div className="text-[12px] sm:text-[12.5px] text-[var(--text-muted)] tabular-nums leading-relaxed">
+                              <span className="font-semibold" style={{ color: subColor }}>
+                                {sub?.name || 'Subject'}
+                              </span>
+                              <span aria-hidden="true"> · </span>
+                              <span>{ch?.title || 'Chapter'}</span>
+                              <span aria-hidden="true"> · </span>
+                              <span>Q#{lec.queueOrder}</span>
+                              <span aria-hidden="true"> · </span>
+                              <span>{formatShortDate(lec.scheduledDate)}</span>
+                              {lec.lastWatchedSeconds > 0 && !isDone && (
+                                <>
+                                  <span aria-hidden="true"> · </span>
+                                  <span className="font-semibold text-[var(--accent-text)]">
+                                    {formatSeconds(lec.lastWatchedSeconds)} watched
+                                  </span>
+                                </>
+                              )}
+                              {lec.videoSourceType === 'LOCAL_VIDEO' && (
+                                <>
+                                  <span aria-hidden="true"> · </span>
+                                  <span className="inline-flex items-center gap-0.5 text-[var(--tone-success)] font-medium">
+                                    <HardDrive size={11} /> Offline
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
                           <button
                             type="button"
                             onClick={() =>
@@ -433,10 +511,10 @@ export const LecturesView: React.FC = () => {
                                 actualStudyDate: isDone ? lec.actualStudyDate : getTodayStr(),
                               })
                             }
-                            className={`mt-0.5 shrink-0 transition-colors ${
+                            className={`mt-0.5 w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                               isDone
-                                ? 'text-[var(--tone-success)]'
-                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                ? 'bg-[var(--tone-success-soft)] text-[var(--tone-success)]'
+                                : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                             }`}
                             title="Toggle completion"
                             aria-label={isDone ? 'Mark pending' : 'Mark completed'}
@@ -445,30 +523,22 @@ export const LecturesView: React.FC = () => {
                           </button>
                         </div>
 
-                        <div className="text-[12px] text-[var(--text-muted)] tabular-nums leading-relaxed">
-                          <span className="font-medium text-[var(--text-secondary)]">{sub?.name || 'Subject'}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span>{ch?.title || 'Chapter'}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span>Q#{lec.queueOrder}</span>
-                          <span aria-hidden="true"> · </span>
-                          <span>{formatShortDate(lec.scheduledDate)}</span>
-                          {lec.lastWatchedSeconds > 0 && !isDone && (
-                            <>
-                              <span aria-hidden="true"> · </span>
-                              <span className="font-medium text-[var(--accent-text)]">
-                                {formatSeconds(lec.lastWatchedSeconds)} watched
-                              </span>
-                            </>
-                          )}
-                          {lec.videoSourceType === 'LOCAL_VIDEO' && (
-                            <>
-                              <span aria-hidden="true"> · </span>
-                              <span className="inline-flex items-center gap-0.5 text-[var(--tone-success)] font-medium">
-                                <HardDrive size={11} /> Offline
-                              </span>
-                            </>
-                          )}
+                        {/* Slim inline progress track + percentage */}
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 h-1.5 rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-[width] duration-300"
+                              style={{
+                                width: `${watchPct}%`,
+                                background: isDone
+                                  ? 'linear-gradient(90deg, #0D9488, #2DD4BF)'
+                                  : `linear-gradient(90deg, ${subColor}, #6366F1)`,
+                              }}
+                            />
+                          </div>
+                          <span className="text-[11px] font-semibold tabular-nums text-[var(--text-secondary)] shrink-0">
+                            {isDone ? '100% done' : `${watchPct}% watched`}
+                          </span>
                         </div>
 
                         <div className="mt-auto pt-2 border-t border-[var(--border-hairline)] flex items-center gap-2">
