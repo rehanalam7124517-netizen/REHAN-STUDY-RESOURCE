@@ -40,6 +40,7 @@ import {
   type SheetSessionState,
 } from '../../data/builtinPracticeSheets';
 import { VennDiagramSvg } from './VennDiagramSvg';
+import { SheetFigureSvg } from './SheetFigureSvg';
 
 type FilterMode = 'ALL' | 'ANSWERED' | 'LEFT' | 'CORRECT' | 'WRONG' | 'SKIPPED';
 
@@ -231,6 +232,21 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
     });
   };
 
+  const handleToggleSubjectiveMark = (q: PracticeQuestion) => {
+    if (isSubmitted) return;
+    updateAnswers((prev) => {
+      if (prev[q.num]?.selected === 'PROVED') {
+        const copy = { ...prev };
+        delete copy[q.num];
+        return copy;
+      }
+      return {
+        ...prev,
+        [q.num]: { selected: 'PROVED', checked: true },
+      };
+    });
+  };
+
   const handleChangeSubPart = (q: PracticeQuestion, idx: number, value: string) => {
     if (isSubmitted) return;
     updateAnswers((prev) => {
@@ -363,7 +379,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
     summary.attempted > 0 ? Math.round(summary.elapsedSeconds / summary.attempted) : 0;
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-8 space-y-6 pb-14">
+    <div className="w-full px-0.5 sm:px-1.5 lg:px-3 space-y-6 pb-14">
       {/* Rich decorated hero banner — background kept, Submit moved to bottom */}
       <header
         className={`ss-banner ss-banner-${bannerTone} ss-banner-sheen relative overflow-hidden rounded-[22px] p-4 sm:p-6 lg:p-7 text-white shadow-lg space-y-5 w-full`}
@@ -467,7 +483,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
         {/* KPI bar + Start/Pause Timer control (NO Submit here) */}
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
           {!isSubmitted ? (
-            <div className="inline-flex items-center gap-4 sm:gap-5 px-4 py-2.5 rounded-2xl bg-white/16 border border-white/30 tabular-nums w-fit">
+            <div className="inline-flex items-center justify-between sm:justify-start gap-4 sm:gap-5 px-4 py-2.5 rounded-2xl bg-white/16 border border-white/30 tabular-nums w-full sm:w-fit">
               <div>
                 <p className="text-base sm:text-lg font-extrabold text-white leading-none">
                   {summary.attempted}
@@ -497,7 +513,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
               </div>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-4 sm:gap-5 px-4 py-2.5 rounded-2xl bg-white/16 border border-white/30 tabular-nums w-fit">
+            <div className="inline-flex items-center justify-between sm:justify-start gap-4 sm:gap-5 px-4 py-2.5 rounded-2xl bg-white/16 border border-white/30 tabular-nums w-full sm:w-fit">
               <div>
                 <p className="text-base sm:text-lg font-extrabold text-white leading-none">
                   {summary.correct}
@@ -539,12 +555,12 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             {!isSubmitted ? (
               <button
                 type="button"
                 onClick={toggleTimer}
-                className={`h-9 px-4 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors border shadow-sm ${
+                className={`h-9 px-4 rounded-full text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors border shadow-sm flex-1 sm:flex-none ${
                   timerRunning
                     ? 'bg-white/20 hover:bg-white/30 text-white border-white/40'
                     : 'bg-white text-slate-900 hover:bg-[#FDE68A] border-white'
@@ -937,7 +953,9 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                                 className="w-1.5 h-1.5 rounded-full"
                                 style={{ backgroundColor: sheet.subjectColor }}
                               />
-                              Write Final Answer · {q.subAnswers?.length || 0} Parts
+                              {q.subAnswers?.length
+                                ? `Write Final Answer · ${q.subAnswers.length} Parts`
+                                : 'Subjective · Prove / Solve'}
                             </span>
                           )}
                           {!isSubmitted && hasAnswer && (
@@ -959,20 +977,64 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
 
                     {/* Transparent floating Venn diagram with crisp dark outlines */}
                     {q.diagram && (
-                      <div className="flex justify-center py-2 sm:pl-12">
+                      <div className="flex justify-center py-2">
                         <VennDiagramSvg
                           variant={q.diagram}
                           universalLabel={universalLabel}
                           solid={solidDiagram}
-                          className="w-full max-w-[260px]"
+                          className="w-full max-w-[280px]"
                         />
+                      </div>
+                    )}
+
+                    {/* Non-Venn inline SVG figure (number line, etc.) */}
+                    {q.figure && (
+                      <div className="flex justify-center py-2">
+                        <SheetFigureSvg variant={q.figure} className="w-full max-w-[380px]" />
+                      </div>
+                    )}
+
+                    {/* Crisp Match-the-Column table */}
+                    {q.table && (
+                      <div className="overflow-x-auto w-full">
+                        <table className="w-full border-collapse border-[1.5px] border-slate-400 dark:border-slate-500 text-xs sm:text-[13.5px]">
+                          <thead>
+                            <tr className="bg-slate-100 dark:bg-slate-800/70">
+                              <th className="border-[1.5px] border-slate-400 dark:border-slate-500 px-3 py-2 text-left font-bold text-[var(--text-primary)]">
+                                {q.table.headers[0]}
+                              </th>
+                              <th className="border-[1.5px] border-slate-400 dark:border-slate-500 px-3 py-2 text-left font-bold text-[var(--text-primary)]">
+                                {q.table.headers[1]}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {q.table.rows.map((row, rIdx) => (
+                              <tr key={rIdx}>
+                                <td className="border-[1.5px] border-slate-300 dark:border-slate-600 px-3 py-2 font-medium text-[var(--text-primary)] align-middle">
+                                  {row.left}
+                                </td>
+                                <td className="border-[1.5px] border-slate-300 dark:border-slate-600 px-3 py-2 font-medium text-[var(--text-primary)] align-middle">
+                                  {row.rightFigure ? (
+                                    <div className="flex items-center gap-2.5 flex-wrap">
+                                      <span className="font-bold">{row.right}</span>
+                                      <SheetFigureSvg variant={row.rightFigure} />
+                                    </div>
+                                  ) : (
+                                    row.right
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     )}
 
                     {/* Full-wide open bordered options with darker crisp outlines */}
                     {(q.kind === 'MCQ' || q.kind === 'MULTI') && q.options && (
                       <div
-                        className={`sm:pl-12 grid grid-cols-1 md:grid-cols-2 ${
+                        className={`w-full grid grid-cols-1 md:grid-cols-2 ${
                           hasDiagramOptions ? 'gap-3.5' : 'gap-2.5 sm:gap-3'
                         }`}
                       >
@@ -1051,9 +1113,9 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       </div>
                     )}
 
-                    {/* Numerical input — full-width dark crisp outline, silent save before submit */}
+                    {/* Numerical input — full-width, original crisp text size */}
                     {isNumerical && (
-                      <div className="sm:pl-12 space-y-2 w-full">
+                      <div className="space-y-2 w-full">
                         <input
                           type="text"
                           inputMode="decimal"
@@ -1084,9 +1146,9 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       </div>
                     )}
 
-                    {/* Solve / Subjective sub-part final answer inputs (Q32!) */}
+                    {/* Solve / Subjective sub-part final answer inputs — flat, edge-to-edge full-width! */}
                     {isSubjective && q.subAnswers && q.subAnswers.length > 0 && (
-                      <div className="sm:pl-12 space-y-2.5">
+                      <div className="space-y-3 w-full">
                         <p className="text-xs font-medium text-[var(--text-secondary)]">
                           Sirf final answer likho (braces optional, e.g.{' '}
                           <span className="font-mono font-bold text-[var(--text-primary)]">
@@ -1098,26 +1160,15 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                           </span>
                           ) — Submit ke baad auto-check ho jayega!
                         </p>
-                        <div className="grid grid-cols-1 gap-3 w-full">
+                        <div className="grid grid-cols-1 gap-3.5 w-full">
                           {q.subAnswers.map((sub, idx) => {
                             const val = subMap[idx] || '';
                             const subCorrect = isSubmitted && subEval ? subEval.results[idx] : undefined;
                             const hasSubVal = val.trim().length > 0;
 
                             return (
-                              <div
-                                key={sub.label}
-                                className={`w-full rounded-xl border-[1.5px] px-4 py-3 flex flex-col gap-2 transition-colors ${
-                                  isSubmitted
-                                    ? subCorrect
-                                      ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-500/[0.06]'
-                                      : hasSubVal
-                                        ? 'border-rose-600 dark:border-rose-400 bg-rose-500/[0.06]'
-                                        : 'border-slate-300 dark:border-slate-600'
-                                    : 'border-slate-300 dark:border-slate-500'
-                                }`}
-                              >
-                                <div className="flex items-center justify-between gap-2">
+                              <div key={sub.label} className="w-full flex flex-col gap-1.5">
+                                <div className="flex items-center justify-between gap-2 px-0.5">
                                   <label
                                     htmlFor={`q${q.num}-sub-${idx}`}
                                     className="text-xs sm:text-[13.5px] font-bold text-[var(--text-primary)]"
@@ -1145,10 +1196,18 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                                   value={val}
                                   onChange={(e) => handleChangeSubPart(q, idx, e.target.value)}
                                   placeholder="Type final answer..."
-                                  className="w-full h-11 px-3.5 text-[14.5px] font-semibold rounded-xl border-[1.5px] border-slate-400 dark:border-slate-500 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#6D28D9] dark:focus:border-violet-400 tabular-nums disabled:opacity-80"
+                                  className={`w-full h-11 px-3.5 text-[14.5px] font-semibold rounded-xl border-[1.5px] bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none tabular-nums disabled:opacity-85 transition-colors ${
+                                    isSubmitted
+                                      ? subCorrect
+                                        ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-500/[0.06]'
+                                        : hasSubVal
+                                          ? 'border-rose-600 dark:border-rose-400 bg-rose-500/[0.06]'
+                                          : 'border-slate-300 dark:border-slate-600'
+                                      : 'border-slate-400 dark:border-slate-500 focus:border-[#6D28D9] dark:focus:border-violet-400'
+                                  }`}
                                 />
                                 {isSubmitted && !subCorrect && (
-                                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums px-0.5">
                                     Correct: {sub.value}
                                   </p>
                                 )}
@@ -1159,10 +1218,28 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       </div>
                     )}
 
+                    {/* Subjective / Prove-That toggle when there are no sub-part inputs */}
+                    {isSubjective && (!q.subAnswers || q.subAnswers.length === 0) && !isSubmitted && (
+                      <div className="w-full">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSubjectiveMark(q)}
+                          className={`w-full h-11 px-5 rounded-xl border-[1.5px] text-xs sm:text-[13.5px] font-bold inline-flex items-center justify-center gap-2 transition-colors ${
+                            hasAnswer
+                              ? 'bg-[#6D28D9] border-[#6D28D9] text-white shadow-sm'
+                              : 'bg-transparent border-slate-400 dark:border-slate-500 text-[var(--text-primary)] hover:border-[#6D28D9] dark:hover:border-violet-400'
+                          }`}
+                        >
+                          <Check size={15} />
+                          {hasAnswer ? 'Marked Proved / Solved ✓' : 'Mark Solved / Proved on Paper'}
+                        </button>
+                      </div>
+                    )}
+
                     {/* Revealed solution callout ONLY after Submit */}
                     {showSolution && (
                       <div
-                        className={`sm:ml-12 border-l-[3.5px] pl-4 py-2 space-y-2 text-[13px] sm:text-[13.5px] leading-relaxed ${
+                        className={`border-l-[3.5px] pl-4 py-2 space-y-2 text-[13px] sm:text-[13.5px] leading-relaxed ${
                           !hasAnswer
                             ? 'border-slate-400 dark:border-slate-500'
                             : evaluatedCorrect
@@ -1171,7 +1248,12 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                         }`}
                       >
                         <div className="flex items-center gap-1.5 font-bold text-xs">
-                          {!hasAnswer ? (
+                          {isSubjective && (!q.subAnswers || q.subAnswers.length === 0) ? (
+                            <span style={{ color: sheet.subjectColor }}>
+                              {hasAnswer ? '✓ Marked Solved · ' : 'Self-Check · '}
+                              {q.answerLabel}
+                            </span>
+                          ) : !hasAnswer ? (
                             <span className="text-[var(--text-secondary)]">
                               Skipped · Answer: {q.answerLabel}
                             </span>

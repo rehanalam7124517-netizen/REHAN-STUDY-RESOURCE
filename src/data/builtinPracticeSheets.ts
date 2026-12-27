@@ -1,12 +1,24 @@
+import { MATHS_BASIC_SHEET } from './sheets/mathsBasicSheet';
 import { MATHS_SETS_SHEET } from './sheets/mathsSetsSheet';
+import { MATHS_TRIG_RATIOS_SHEET } from './sheets/mathsTrigRatiosSheet';
+import { MATHS_TRIG_EQUATIONS_SHEET } from './sheets/mathsTrigEquationsSheet';
+import { MATHS_QUADRATIC_SHEET } from './sheets/mathsQuadraticSheet';
+import { MATHS_SEQUENCE_SHEET } from './sheets/mathsSequenceSheet';
+import { MATHS_BINOMIAL_SHEET } from './sheets/mathsBinomialSheet';
 import type { BuiltinPracticeSheet, PracticeQuestion } from '../types/practiceSheet';
 
 /**
  * Central registry for all native, single-page built-in Practice Sheets.
- * Future chapters simply import their data file and append here.
+ * Ordered: Basic Mathematics → Sets → Trig Ratios → Trig Equations → Quadratic → Sequence & Series → Binomial Theorem.
  */
 export const BUILTIN_PRACTICE_SHEETS: BuiltinPracticeSheet[] = [
+  MATHS_BASIC_SHEET,
   MATHS_SETS_SHEET,
+  MATHS_TRIG_RATIOS_SHEET,
+  MATHS_TRIG_EQUATIONS_SHEET,
+  MATHS_QUADRATIC_SHEET,
+  MATHS_SEQUENCE_SHEET,
+  MATHS_BINOMIAL_SHEET,
 ];
 
 export interface SheetQuestionProgress {
@@ -74,12 +86,20 @@ export function normalizeNumeric(value: string): string {
 export function normalizeSetValue(value: string): string {
   const cleaned = value
     .trim()
-    .replace(/[{}()[\]]/g, '')
+    .replace(/[{}()[\]°]/g, '')
     .replace(/−/g, '-')
-    .replace(/phi/gi, '∅');
+    .replace(/phi/gi, '∅')
+    .replace(/π/g, 'pi')
+    .replace(/√/g, 'sqrt')
+    .replace(/±/g, '+-')
+    .replace(/θ/g, 'theta');
   if (!cleaned) return '';
   if (cleaned === '∅' || cleaned.toLowerCase() === 'empty' || cleaned.toLowerCase() === 'null') {
     return '∅';
+  }
+  // If it looks like a single expression (contains +,-,*,/,= or letters like n,pi,sqrt), compare compactly
+  if (/[=/*^a-z]/i.test(cleaned) && !cleaned.includes(',')) {
+    return cleaned.replace(/\s+/g, '').toLowerCase();
   }
   const tokens = cleaned
     .split(/[,\s]+/)
