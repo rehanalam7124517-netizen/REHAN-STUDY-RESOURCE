@@ -20,6 +20,7 @@ interface PageBannerProps {
   secondaryStatLabel?: string;
   secondaryStatValue?: string;
   action?: React.ReactNode;
+  forceRow?: boolean;
 }
 
 const SYMBOLS: Record<BannerTone, string[]> = {
@@ -43,12 +44,15 @@ export const PageBanner: React.FC<PageBannerProps> = ({
   secondaryStatLabel,
   secondaryStatValue,
   action,
+  forceRow = false,
 }) => {
   const [symA, symB, symC, symD, symE, symF] = SYMBOLS[tone];
 
   return (
     <section
-      className={`ss-banner ss-banner-${tone} ss-banner-sheen relative overflow-hidden rounded-[16px] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-white w-full`}
+      className={`ss-banner ss-banner-${tone} ss-banner-sheen relative overflow-hidden rounded-[16px] p-3.5 sm:p-4 flex justify-between gap-2.5 text-white w-full ${
+        forceRow ? 'flex-row items-center' : 'flex-col sm:flex-row sm:items-center'
+      }`}
     >
       {/* Full-width multi-layered academic geometric SVG collage */}
       <svg
@@ -171,18 +175,28 @@ export const PageBanner: React.FC<PageBannerProps> = ({
         </div>
       </div>
 
-      <div className="relative z-10 w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 shrink-0">
+      <div
+        className={`relative z-10 flex gap-2 shrink-0 ${
+          forceRow ? 'w-auto flex-row items-center gap-3' : 'w-full sm:w-auto flex-col sm:flex-row sm:items-center sm:gap-3'
+        }`}
+      >
         {(statValue || secondaryStatValue) && (
           <div
-            className={`w-full sm:w-auto tabular-nums px-3.5 py-2.5 sm:py-2 rounded-2xl bg-white/14 border border-white/24 backdrop-blur-md shadow-sm ${
+            className={`tabular-nums px-3.5 rounded-2xl bg-white/14 border border-white/24 backdrop-blur-md shadow-sm ${
+              forceRow ? 'w-auto py-2' : 'w-full sm:w-auto py-2.5 sm:py-2'
+            } ${
               statValue && secondaryStatValue
-                ? 'grid grid-cols-2 sm:flex sm:items-center sm:gap-3.5'
-                : 'flex items-center justify-center sm:justify-end'
+                ? forceRow
+                  ? 'flex items-center gap-3.5'
+                  : 'grid grid-cols-2 sm:flex sm:items-center sm:gap-3.5'
+                : forceRow
+                  ? 'flex items-center justify-end'
+                  : 'flex items-center justify-center sm:justify-end'
             }`}
           >
             {statValue && (
-              <div className="text-center sm:text-right px-2 sm:px-0 min-w-0">
-                <div className="font-display text-[18px] sm:text-[21px] font-bold leading-none text-white">
+              <div className={forceRow ? 'text-right px-0 min-w-0' : 'text-center sm:text-right px-2 sm:px-0 min-w-0'}>
+                <div className={`font-display font-bold leading-none text-white ${forceRow ? 'text-[21px]' : 'text-[18px] sm:text-[21px]'}`}>
                   {statValue}
                 </div>
                 {statLabel && (
@@ -193,8 +207,12 @@ export const PageBanner: React.FC<PageBannerProps> = ({
               </div>
             )}
             {secondaryStatValue && (
-              <div className="text-center sm:text-right px-2 sm:px-0 sm:pl-3.5 border-l border-white/28 min-w-0">
-                <div className="font-display text-[18px] sm:text-[21px] font-bold leading-none text-[#FDE68A]">
+              <div
+                className={`border-l border-white/28 min-w-0 ${
+                  forceRow ? 'text-right pl-3.5' : 'text-center sm:text-right px-2 sm:px-0 sm:pl-3.5'
+                }`}
+              >
+                <div className={`font-display font-bold leading-none text-[#FDE68A] ${forceRow ? 'text-[21px]' : 'text-[18px] sm:text-[21px]'}`}>
                   {secondaryStatValue}
                 </div>
                 {secondaryStatLabel && (

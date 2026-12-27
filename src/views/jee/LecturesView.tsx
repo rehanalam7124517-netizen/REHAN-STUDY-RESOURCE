@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { DesktopFitFrame } from '../../components/jee/DesktopFitFrame';
 import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
 import { extractYouTubeVideoId, formatSeconds, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
 import { useLecturesDesktopMode } from '../../hooks/useLecturesDesktopMode';
@@ -115,67 +116,64 @@ export const LecturesView: React.FC = () => {
   const isWideCanvas = desktopMode;
 
   return (
-    <div
-      className={
-        isWideCanvas
-          ? '-mx-2 sm:-mx-3 lg:-mx-2.5 px-2 sm:px-3 lg:px-2.5 overflow-x-auto lg:overflow-x-visible no-scrollbar pb-2'
-          : '-mx-1 sm:-mx-1.5 lg:-mx-2.5 px-1 sm:px-1.5 lg:px-2.5'
-      }
-    >
-      <div className={isWideCanvas ? 'min-w-[980px] lg:min-w-0 w-full space-y-4' : 'w-full space-y-4'}>
-        <PageBanner
-          tone="blue"
-          icon={Video}
-          title="Lecture Queue"
-          subtitle="Stay ahead across Physics, Chemistry, and Maths with auto-resuming video playback."
-          statValue={String(pendingCount)}
-          statLabel="Pending"
-          secondaryStatValue={String(doneCount)}
-          secondaryStatLabel="Done"
-        />
-
-        {/* Full-width Queue Switcher Bar with Desktop Mode toggle */}
-        <div className="flex items-center gap-2">
-          <div className="ss-segment flex-1 grid grid-cols-2 gap-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('MINE')}
-              className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                viewMode === 'MINE' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
-              }`}
-            >
-              <Video size={14} /> My Queue ({snapshot.lectures.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('SHARED')}
-              className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                viewMode === 'SHARED' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
-              }`}
-            >
-              <Users size={14} /> Shared Library
-            </button>
-          </div>
-
+    <div className="-mx-1 sm:-mx-1.5 lg:-mx-2.5 px-1 sm:px-1.5 lg:px-2.5 w-full space-y-3.5">
+      {/* Queue Switcher Bar with Desktop Mode toggle — always normal comfortable touch size */}
+      <div className="flex items-center gap-2">
+        <div className="ss-segment flex-1 grid grid-cols-2 gap-1">
           <button
             type="button"
-            onClick={toggleDesktopMode}
-            title={desktopMode ? 'Switch back to responsive view' : 'Expand Lectures section to Desktop Mode width'}
-            className={`lg:hidden h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition border ${
-              desktopMode
-                ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-sm'
-                : 'bg-[var(--surface-card)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)]'
+            onClick={() => setViewMode('MINE')}
+            className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              viewMode === 'MINE' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
             }`}
           >
-            <Monitor size={14} />
-            <span>{desktopMode ? 'Desktop On' : 'Desktop'}</span>
+            <Video size={14} /> My Queue ({snapshot.lectures.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('SHARED')}
+            className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              viewMode === 'SHARED' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+            }`}
+          >
+            <Users size={14} /> Shared Library
           </button>
         </div>
 
-        {viewMode === 'SHARED' ? (
-          <SharedLibraryPanel itemType="LECTURE" />
-        ) : (
-          <>
+        <button
+          type="button"
+          onClick={toggleDesktopMode}
+          title={desktopMode ? 'Switch back to responsive view' : 'Fit Desktop Mode layout inside mobile screen'}
+          className={`lg:hidden h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition border ${
+            desktopMode
+              ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-sm'
+              : 'bg-[var(--surface-card)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)]'
+          }`}
+        >
+          <Monitor size={14} />
+          <span>{desktopMode ? 'Desktop On' : 'Desktop'}</span>
+        </button>
+      </div>
+
+      {/* DesktopFitFrame scales the full desktop layout down to fit 100% inside mobile screen width */}
+      <DesktopFitFrame active={isWideCanvas} virtualWidth={960}>
+        <div className="w-full space-y-4">
+          <PageBanner
+            tone="blue"
+            icon={Video}
+            title="Lecture Queue"
+            subtitle="Stay ahead across Physics, Chemistry, and Maths with auto-resuming video playback."
+            statValue={String(pendingCount)}
+            statLabel="Pending"
+            secondaryStatValue={String(doneCount)}
+            secondaryStatLabel="Done"
+            forceRow={isWideCanvas}
+          />
+
+          {viewMode === 'SHARED' ? (
+            <SharedLibraryPanel itemType="LECTURE" />
+          ) : (
+            <>
             {/* Wide Full-Width Desktop Toolbar — no artificial max-width cap */}
             <div
               className={`ss-card relative overflow-hidden p-3 sm:px-4 sm:py-3.5 flex gap-2.5 ${
@@ -336,13 +334,7 @@ export const LecturesView: React.FC = () => {
                 </div>
               </div>
             ) : queueLayout === 'grid' ? (
-              <div
-                className={
-                  isWideCanvas
-                    ? 'grid grid-cols-3 gap-4'
-                    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4'
-                }
-              >
+              <div className="grid grid-cols-1 gap-4">
                 {filtered.map((lec) => {
                   const sub = subjectById.get(lec.subjectId);
                   const ch = chapterById.get(lec.chapterId);
@@ -565,7 +557,7 @@ export const LecturesView: React.FC = () => {
                           onClick={() => openLecturePlayer(lec.id)}
                           aria-label={`Play ${lec.title}`}
                           className={`group relative aspect-video rounded-xl overflow-hidden shrink-0 shadow-sm ring-1 ring-black/10 dark:ring-white/10 transition-transform duration-150 active:scale-95 ${
-                            isWideCanvas ? 'w-[172px]' : 'w-[104px] sm:w-[152px] lg:w-[176px]'
+                            isWideCanvas ? 'w-[220px]' : 'w-[120px] sm:w-[176px] lg:w-[216px]'
                           }`}
                           style={{
                             background: `linear-gradient(135deg, ${subColor} 0%, color-mix(in srgb, ${subColor} 58%, #0F172A) 100%)`,
@@ -734,9 +726,10 @@ export const LecturesView: React.FC = () => {
                 })}
               </div>
             )}
-          </>
-        )}
-      </div>
+            </>
+          )}
+        </div>
+      </DesktopFitFrame>
     </div>
   );
 };

@@ -38,6 +38,7 @@ import {
 } from '../../data/jeeDefaults';
 import { idbGetVideoBlob, idbSaveVideoBlob } from '../../db/indexedDb';
 import { useLecturesDesktopMode } from '../../hooks/useLecturesDesktopMode';
+import { DesktopFitFrame } from './DesktopFitFrame';
 import {
   addBookmark,
   deleteBookmark,
@@ -61,6 +62,8 @@ interface YTPlayerInstance {
   isMuted: () => boolean;
   setVolume?: (volume: number) => void;
   getVolume?: () => number;
+  unloadModule?: (moduleName: string) => void;
+  setOption?: (moduleName: string, optionName: string, value: unknown) => void;
   destroy: () => void;
 }
 
@@ -249,7 +252,7 @@ const SubjectQueuePanel: React.FC<SubjectQueuePanelProps> = React.memo(
             {currentIdx >= 0 ? `${currentIdx + 1}/${items.length}` : items.length}
           </span>
         </div>
-        <div className="divide-y divide-[var(--border-hairline)] max-h-[420px] overflow-y-auto no-scrollbar">
+        <div className="divide-y divide-[var(--border-hairline)] max-h-[560px] overflow-y-auto no-scrollbar">
           {items.map((qLec) => {
             const isActive = qLec.id === activeLectureId;
             const qDone = qLec.status === 'COMPLETED';
@@ -278,7 +281,7 @@ const SubjectQueuePanel: React.FC<SubjectQueuePanelProps> = React.memo(
                 }`}
               >
                 <div
-                  className="relative w-[108px] aspect-video rounded-lg overflow-hidden shrink-0 ring-1 ring-black/10 dark:ring-white/10"
+                  className="relative w-[132px] sm:w-[160px] aspect-video rounded-lg overflow-hidden shrink-0 ring-1 ring-black/10 dark:ring-white/10"
                   style={{
                     background: `linear-gradient(135deg, ${subColor} 0%, color-mix(in srgb, ${subColor} 58%, #0F172A) 100%)`,
                   }}
@@ -811,6 +814,18 @@ export const YouTubePlayerView: React.FC = () => {
     let cancelled = false;
     let pollTimer: number | null = null;
     let saveTimer: number | null = null;
+    let captionTimer: number | null = null;
+    const disableCaptions = (target: YTPlayerInstance | null | undefined) => {
+      if (!target) return;
+      try {
+        target.unloadModule?.('captions');
+        target.unloadModule?.('cc');
+        target.setOption?.('captions', 'track', {});
+        target.setOption?.('cc', 'track', {});
+      } catch {
+        // ignore if captions module is unavailable
+      }
+    };
     const startAt = Math.max(0, Math.floor(activeLectureSeekSec ?? lecture.lastWatchedSeconds ?? 0));
 
     void loadYouTubeIframeApi().then(() => {
@@ -827,6 +842,7 @@ export const YouTubePlayerView: React.FC = () => {
           modestbranding: 1,
           rel: 0,
           iv_load_policy: 3,
+          cc_load_policy: 0,
           fs: 0,
           disablekb: 1,
           playsinline: 1,
@@ -838,6 +854,7 @@ export const YouTubePlayerView: React.FC = () => {
             if (cancelled) return;
             setPlayerReady(true);
             setIsBuffering(false);
+            disableCaptions(e.target);
             try {
               e.target.setPlaybackRate(speedRef.current);
               const dur = e.target.getDuration();
@@ -870,6 +887,11 @@ export const YouTubePlayerView: React.FC = () => {
               setIsPlaying(true);
               setIsBuffering(false);
               setIsEnded(false);
+              disableCaptions(e.target);
+              if (captionTimer) window.clearTimeout(captionTimer);
+              captionTimer = window.setTimeout(() => {
+                if (!cancelled) disableCaptions(e.target);
+              }, 450);
               const alreadyStarted = hasStartedOnceRef.current;
               hasStartedOnceRef.current = true;
               setHasStartedOnce(true);
@@ -980,6 +1002,7 @@ export const YouTubePlayerView: React.FC = () => {
       cancelled = true;
       if (pollTimer) window.clearInterval(pollTimer);
       if (saveTimer) window.clearInterval(saveTimer);
+      if (captionTimer) window.clearTimeout(captionTimer);
       try {
         if (ytPlayerRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
           const sec = ytPlayerRef.current.getCurrentTime();
@@ -1661,20 +1684,10 @@ export const YouTubePlayerView: React.FC = () => {
       className={
         isFullscreen
           ? 'w-full'
-          : isWideDesktop
-            ? '-mx-2 sm:-mx-3 lg:-mx-2.5 px-2 sm:px-3 lg:px-2.5 overflow-x-auto lg:overflow-x-visible no-scrollbar pb-2'
-            : '-mx-1 sm:-mx-1.5 lg:-mx-2.5 px-1 sm:px-1.5 lg:px-2.5'
+          : '-mx-1 sm:-mx-1.5 lg:-mx-2.5 px-1 sm:px-1.5 lg:px-2.5'
       }
     >
-      <div
-        className={
-          isFullscreen
-            ? 'w-full'
-            : isWideDesktop
-              ? 'min-w-[980px] lg:min-w-0 w-full space-y-3.5'
-              : 'w-full space-y-3.5'
-        }
-      >
+      <div className={isFullscreen ? 'w-full' : 'w-full space-y-3.5'}>
         <input
           ref={localFileInputRef}
           type="file"
@@ -1740,24 +1753,18 @@ export const YouTubePlayerView: React.FC = () => {
           </button>
         </div>
 
-        {/* True YouTube Desktop 2-Column Theatre Grid (bypassed entirely when isFullscreen is true) */}
-        <div
-          className={
-            isFullscreen
-              ? 'w-full'
-              : isWideDesktop
-                ? 'grid grid-cols-[minmax(0,1fr)_336px] xl:grid-cols-[minmax(0,1fr)_380px] gap-4 items-start'
-                : 'space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_348px] xl:grid-cols-[minmax(0,1fr)_396px] lg:gap-4 lg:items-start'
-          }
-        >
-          {/* LEFT PRIMARY WIDE COLUMN: Locked Video Box + Wide Details + Linked Practice */}
-          <div className={isFullscreen ? 'w-full' : 'min-w-0 space-y-4'}>
-            {/* Lecture Video Box — sticky-locked on desktop, clean rounded theatre frame */}
+        {/* DesktopFitFrame scales the full-wide desktop theatre view cleanly inside mobile screen width (unwrapped during fullscreen) */}
+        <DesktopFitFrame active={isWideDesktop} virtualWidth={960}>
+          {/* Single full-wide vertical column: Video -> Details -> Practice -> Bookmarks -> Subject Queue */}
+          <div className={isFullscreen ? 'w-full' : 'w-full space-y-4'}>
+          {/* FULL-WIDE PRIMARY COLUMN: Video Box + Details + Linked Practice */}
+          <div className={isFullscreen ? 'w-full' : 'min-w-0 w-full space-y-4'}>
+            {/* Lecture Video Box — full-wide clean rounded theatre frame */}
             <div
               className={
                 isFullscreen
                   ? 'w-full'
-                  : 'lg:sticky lg:top-[56px] lg:z-[15] bg-[#090D16] rounded-xl sm:rounded-2xl overflow-hidden border border-black/15 dark:border-white/10 shadow-[0_18px_40px_-18px_rgba(9,13,22,0.72)]'
+                  : 'bg-[#090D16] rounded-xl sm:rounded-2xl overflow-hidden border border-black/15 dark:border-white/10 shadow-[0_18px_40px_-18px_rgba(9,13,22,0.72)]'
               }
             >
               {!isFullscreen && (
@@ -2686,15 +2693,9 @@ export const YouTubePlayerView: React.FC = () => {
             )}
           </div>
 
-          {/* RIGHT STICKY DESKTOP SIDEBAR: Timestamp Bookmarks + Up Next Subject Queue */}
+          {/* STACKED FULL-WIDE BELOW: Timestamp Bookmarks + Up Next Subject Queue */}
           {!isFullscreen && (
-            <aside
-              className={
-                isWideDesktop
-                  ? 'min-w-0 space-y-4 sticky top-[56px] max-h-[calc(100dvh-72px)] overflow-y-auto no-scrollbar pb-2'
-                  : 'min-w-0 space-y-4 lg:sticky lg:top-[56px] lg:max-h-[calc(100dvh-72px)] lg:overflow-y-auto no-scrollbar lg:pb-2'
-              }
-            >
+            <div className="min-w-0 w-full space-y-4">
               {/* Timestamp Bookmarks */}
               <div className="ss-card relative overflow-hidden p-4 space-y-3">
                 <div
@@ -2709,29 +2710,37 @@ export const YouTubePlayerView: React.FC = () => {
                   </span>
                 </div>
 
-                <input
-                  type="text"
-                  value={bmTitle}
-                  onChange={(e) => setBmTitle(e.target.value)}
-                  placeholder={`Bookmark title at ${formatSeconds(currentSec)}`}
-                  className="ss-input px-3.5 h-9 text-xs w-full"
-                />
-                <textarea
-                  value={bmNotes}
-                  onChange={(e) => setBmNotes(e.target.value)}
-                  placeholder="Optional note or formula..."
-                  rows={2}
-                  className="ss-input px-3.5 py-2 text-xs w-full resize-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleAddBookmark()}
-                  className="w-full ss-btn-primary h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                <div
+                  className={
+                    isWideDesktop
+                      ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2.5 items-center'
+                      : 'grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2.5 items-center'
+                  }
                 >
-                  <Plus size={15} /> Bookmark {formatSeconds(currentSec)}
-                </button>
+                  <input
+                    type="text"
+                    value={bmTitle}
+                    onChange={(e) => setBmTitle(e.target.value)}
+                    placeholder={`Bookmark title at ${formatSeconds(currentSec)}`}
+                    className="ss-input px-3.5 h-10 text-xs w-full"
+                  />
+                  <input
+                    type="text"
+                    value={bmNotes}
+                    onChange={(e) => setBmNotes(e.target.value)}
+                    placeholder="Optional note or formula..."
+                    className="ss-input px-3.5 h-10 text-xs w-full"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleAddBookmark()}
+                    className="ss-btn-primary h-10 px-4 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <Plus size={15} /> Bookmark {formatSeconds(currentSec)}
+                  </button>
+                </div>
 
-                <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)] max-h-[260px] overflow-y-auto no-scrollbar">
+                <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)] max-h-[340px] overflow-y-auto no-scrollbar">
                   {lectureBookmarks.length === 0 ? (
                     <p className="text-xs text-[var(--text-muted)] text-center py-4">
                       No bookmarks yet. Capture key concepts or doubts at the current timestamp.
@@ -2785,9 +2794,10 @@ export const YouTubePlayerView: React.FC = () => {
                 onThumbError={handleQueueThumbError}
                 onSelectLecture={openLecturePlayer}
               />
-            </aside>
+            </div>
           )}
         </div>
+        </DesktopFitFrame>
       </div>
     </div>
   );

@@ -35,6 +35,7 @@ import { OfflinePill, PWAInstallButton } from './PWAInstallButton';
 import { AppUpdateBanner } from './AppUpdateBanner';
 import { AuthModal } from './AuthModal';
 import { StudyDeskDecor } from './StudyDeskDecor';
+import { isNativeCapacitorApp } from '../../services/appUpdater';
 
 export const NAV_ITEMS: {
   id: NavSection;
@@ -80,6 +81,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     snapshot,
   } = useApp();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const isNativeApp = isNativeCapacitorApp();
 
   useEffect(() => {
     if (!sheetOpen) return;
@@ -429,7 +431,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         {/* Main Content Viewport */}
         <main
-          className="flex-1 w-full max-w-none mx-auto px-2 sm:px-3 lg:px-4 pt-2.5 pb-[72px] lg:pb-6 min-w-0 ss-page-enter"
+          className={`flex-1 w-full max-w-none mx-auto px-2 sm:px-3 lg:px-4 pt-2.5 min-w-0 ss-page-enter ${
+            isNativeApp ? 'pb-[72px] lg:pb-6' : 'pb-6'
+          }`}
           key={activeSection}
         >
           <AppUpdateBanner />
@@ -437,58 +441,60 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </main>
       </div>
 
-      {/* Mobile Floating Bottom Navigation Dock with subtle fade floor & luminous rim */}
-      <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-[60] px-1.5 sm:px-2.5 pt-2 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/88 to-transparent safe-bottom">
-        <nav
-          aria-label="Main navigation"
-          className="pointer-events-auto w-full h-[54px] mb-1.5 rounded-full ss-ios-tabbar ss-dock-rim p-1"
-        >
-          <div className="w-full h-full grid grid-cols-5 items-center gap-0.5">
-            {PRIMARY_TABS.map((id) => {
-              const item = NAV_ITEMS.find((n) => n.id === id)!;
-              const Icon = item.icon;
-              const active = activeSection === id && !sheetOpen;
-              const badge = getItemCount(id);
+      {/* Mobile Floating Bottom Navigation Dock — shown on Android APK only (on web, moved into Menu Drawer) */}
+      {isNativeApp && (
+        <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-[60] px-1.5 sm:px-2.5 pt-2 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/88 to-transparent safe-bottom">
+          <nav
+            aria-label="Main navigation"
+            className="pointer-events-auto w-full h-[54px] mb-1.5 rounded-full ss-ios-tabbar ss-dock-rim p-1"
+          >
+            <div className="w-full h-full grid grid-cols-5 items-center gap-0.5">
+              {PRIMARY_TABS.map((id) => {
+                const item = NAV_ITEMS.find((n) => n.id === id)!;
+                const Icon = item.icon;
+                const active = activeSection === id && !sheetOpen;
+                const badge = getItemCount(id);
 
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setSheetOpen(false);
-                    navigate(id);
-                  }}
-                  className={`relative h-full rounded-full flex flex-col items-center justify-center gap-[1.5px] text-[9.5px] tracking-tight transition-all duration-150 active:scale-95 whitespace-nowrap ${
-                    active
-                      ? 'ss-dock-pill-active font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] font-medium'
-                  }`}
-                >
-                  <div className="relative flex items-center justify-center">
-                    <Icon
-                      size={17}
-                      strokeWidth={active ? 2.25 : 1.85}
-                      className={`transition-transform duration-150 ${active ? 'scale-105' : ''}`}
-                    />
-                    {badge > 0 && (
-                      <span
-                        className={`absolute -top-1 -right-2.5 min-w-[14px] h-[14px] px-0.5 rounded-full text-[8.5px] font-bold flex items-center justify-center tabular-nums leading-none shadow-sm ${
-                          active
-                            ? 'bg-white text-[var(--tone-danger)]'
-                            : 'bg-[var(--tone-danger)] text-white'
-                        }`}
-                      >
-                        {badge > 99 ? '99+' : badge}
-                      </span>
-                    )}
-                  </div>
-                  <span className="leading-none">{item.shortLabel}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-      </div>
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setSheetOpen(false);
+                      navigate(id);
+                    }}
+                    className={`relative h-full rounded-full flex flex-col items-center justify-center gap-[1.5px] text-[9.5px] tracking-tight transition-all duration-150 active:scale-95 whitespace-nowrap ${
+                      active
+                        ? 'ss-dock-pill-active font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] font-medium'
+                    }`}
+                  >
+                    <div className="relative flex items-center justify-center">
+                      <Icon
+                        size={17}
+                        strokeWidth={active ? 2.25 : 1.85}
+                        className={`transition-transform duration-150 ${active ? 'scale-105' : ''}`}
+                      />
+                      {badge > 0 && (
+                        <span
+                          className={`absolute -top-1 -right-2.5 min-w-[14px] h-[14px] px-0.5 rounded-full text-[8.5px] font-bold flex items-center justify-center tabular-nums leading-none shadow-sm ${
+                            active
+                              ? 'bg-white text-[var(--tone-danger)]'
+                              : 'bg-[var(--tone-danger)] text-white'
+                          }`}
+                        >
+                          {badge > 99 ? '99+' : badge}
+                        </span>
+                      )}
+                    </div>
+                    <span className="leading-none">{item.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        </div>
+      )}
 
       {/* Mobile Full-Screen Menu */}
       {sheetOpen && (
@@ -583,6 +589,70 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </div>
             </div>
 
+            {/* Primary Navigation inside Drawer on Web only (since bottom dock is hidden on web) */}
+            {!isNativeApp && (
+              <div className="space-y-2.5">
+                <div className="px-1 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[var(--text-muted)]">
+                    Navigation
+                  </span>
+                  <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                    {PRIMARY_TABS.length} pages
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {PRIMARY_TABS.map((id) => {
+                    const item = NAV_ITEMS.find((n) => n.id === id)!;
+                    const Icon = item.icon;
+                    const active = activeSection === item.id;
+                    const badge = getItemCount(item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          navigate(item.id);
+                          setSheetOpen(false);
+                        }}
+                        className="ss-drawer-tile relative overflow-hidden p-3 flex items-center gap-2.5 text-left"
+                        style={{
+                          background: active
+                            ? `linear-gradient(145deg, ${item.bg} 0%, var(--surface-card) 92%)`
+                            : `linear-gradient(155deg, color-mix(in srgb, ${item.color} 6%, var(--surface-card)) 0%, var(--surface-card) 85%)`,
+                          borderColor: active
+                            ? item.color
+                            : `color-mix(in srgb, ${item.color} 18%, transparent)`,
+                        }}
+                      >
+                        <span
+                          className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
+                          style={{
+                            background: `linear-gradient(135deg, ${item.color} 0%, color-mix(in srgb, ${item.color} 72%, #0F172A) 100%)`,
+                            boxShadow: `0 4px 12px color-mix(in srgb, ${item.color} 28%, transparent)`,
+                          }}
+                        >
+                          <Icon size={16} strokeWidth={2.2} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[12.5px] font-semibold text-[var(--text-primary)] truncate leading-tight">
+                            {item.shortLabel}
+                          </div>
+                          <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 tabular-nums">
+                            {active ? 'Current' : badge > 0 ? `${badge} pending` : item.label}
+                          </div>
+                        </div>
+                        <ChevronRight
+                          size={14}
+                          className="shrink-0 opacity-45"
+                          style={{ color: item.color }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Colorful 2-Column App Tile Grid for Study Tools */}
             <div className="space-y-2.5">
               <div className="px-1 flex items-center justify-between">
@@ -646,7 +716,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <PWAInstallButton />
           </div>
 
-          <div className="shrink-0 px-4 pt-3.5 pb-[76px] border-t border-[var(--border-hairline)] bg-[var(--surface-sidebar)] safe-bottom">
+          <div
+            className={`shrink-0 px-4 pt-3.5 border-t border-[var(--border-hairline)] bg-[var(--surface-sidebar)] safe-bottom ${
+              isNativeApp ? 'pb-[76px]' : 'pb-4'
+            }`}
+          >
             {user ? (
               <div className="flex items-center gap-3">
                 {user.photoURL ? (
