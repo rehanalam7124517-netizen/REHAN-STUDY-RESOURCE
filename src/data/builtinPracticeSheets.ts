@@ -10,7 +10,7 @@ export const BUILTIN_PRACTICE_SHEETS: BuiltinPracticeSheet[] = [
 ];
 
 export interface SheetQuestionProgress {
-  /** Selected option id ('a'..'d'), comma-separated multi ('a,b,c,d'), numerical string, or 'done' */
+  /** Selected option id ('a'..'d'), comma-separated multi ('a,b,c,d'), numerical string, or JSON map of sub-part answers for SUBJECTIVE */
   selected?: string;
   /** True once the student has entered/picked a response */
   checked?: boolean;
@@ -67,11 +67,95 @@ export function normalizeNumeric(value: string): string {
   return Number.isFinite(n) ? String(n) : trimmed.toLowerCase();
 }
 
+/**
+ * Normalizes a set answer like "{5, 6, 7, 8}", "5,6,7,8", "8 5 7 6", or "∅"
+ * so students can type just the final answer in any order/format.
+ */
+export function normalizeSetValue(value: string): string {
+  const cleaned = value
+    .trim()
+    .replace(/[{}()[\]]/g, '')
+    .replace(/−/g, '-')
+    .replace(/phi/gi, '∅');
+  if (!cleaned) return '';
+  if (cleaned === '∅' || cleaned.toLowerCase() === 'empty' || cleaned.toLowerCase() === 'null') {
+    return '∅';
+  }
+  const tokens = cleaned
+    .split(/[,\s]+/)
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+  const unique = Array.from(new Set(tokens));
+  const allNumeric = unique.every((t) => /^-?\d+(\.\d+)?$/.test(t));
+  unique.sort((a, b) => (allNumeric ? Number(a) - Number(b) : a.localeCompare(b)));
+  return unique.join(',');
+}
+
+export function parseSubAnswersMap(selected: string | undefined): Record<number, string> {
+  if (!selected) return {};
+  try {
+    const parsed = JSON.parse(selected);
+    if (parsed && typeof parsed === 'object') {
+      return parsed as Record<number, string>;
+    }
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+export function hasAnySubAnswer(selected: string | undefined): boolean {
+  const map = parseSubAnswersMap(selected);
+  return Object.values(map).some((v) => typeof v === 'string' && v.trim().length > 0);
+}
+
+export function evaluateSubjectiveSubParts(
+  q: PracticeQuestion,
+  selected: string | undefined
+): { results: boolean[]; allCorrect: boolean; anyAnswered: boolean } {
+  if (!q.subAnswers || q.subAnswers.length === 0) {
+    return { results: [], allCorrect: false, anyAnswered: false };
+  }
+  const map = parseSubAnswersMap(selected);
+  let anyAnswered = false;
+  const results = q.subAnswers.map((sub, idx) => {
+    const userVal = (map[idx] || '').trim();
+    if (userVal) anyAnswered = true;
+    if (!userVal) return false;
+    return normalizeSetValue(userVal) === normalizeSetValue(sub.value);
+  });
+  return {
+    results,
+    allCorrect: results.length > 0 && results.every(Boolean),
+    anyAnswered,
+  };
+}
+
+export function isQuestionAnswered(
+  q: PracticeQuestion,
+  entry: SheetQuestionProgress | undefined
+): boolean {
+  if (!entry?.selected) return false;
+  if (q.kind === 'SUBJECTIVE' && q.subAnswers?.length) {
+    return hasAnySubAnswer(entry.selected);
+  }
+  return entry.selected.trim().length > 0;
+}
+
+export function isQuestionGradable(q: PracticeQuestion): boolean {
+  if (q.kind !== 'SUBJECTIVE') return true;
+  return Boolean(q.subAnswers && q.subAnswers.length > 0);
+}
+
 export function evaluateQuestionResponse(
   q: PracticeQuestion,
   selected: string | undefined
 ): boolean | undefined {
-  if (q.kind === 'SUBJECTIVE') return undefined;
+  if (q.kind === 'SUBJECTIVE') {
+    if (!q.subAnswers?.length) return undefined;
+    const { allCorrect } = evaluateSubjectiveSubParts(q, selected);
+    return allCorrect;
+  }
   const val = (selected || '').trim();
   if (!val) return false;
   if (q.kind === 'MCQ') return val.toLowerCase() === q.answer.toLowerCase();
@@ -86,13 +170,14 @@ export function loadSheetSession(sheetId: string): SheetSessionState {
   if (existing && typeof existing === 'object') {
     return {
       answers: existing.answers && typeof existing.answers === 'object' ? existing.answers : {},
-      elapsedSeconds: Number.isFinite(existing.elapsedSeconds) ? Math.max(0, Math.floor(existing.elapsedSeconds)) : 0,
+      elapsedSeconds: Number.isFinite(existing.elapsedSeconds)
+        ? Math.max(0, Math.floor(existing.elapsedSeconds))
+        : 0,
       submitted: Boolean(existing.submitted),
       submittedAt: existing.submittedAt,
     };
   }
 
-  // Fallback migration from v1 answers map
   try {
     const legacyRaw = window.localStorage.getItem(LEGACY_KEY);
     if (legacyRaw) {
@@ -171,22 +256,20 @@ export function summarizeSheetSession(
   let gradedTotal = 0;
 
   for (const q of sheet.questions) {
-    const isGraded = q.kind !== 'SUBJECTIVE';
+    const isGraded = isQuestionGradable(q);
     if (isGraded) gradedTotal += 1;
 
     const entry = session.answers[q.num];
-    const hasAnswer = Boolean(entry?.selected && entry.selected.trim().length > 0);
+    const hasAnswer = isQuestionAnswered(q, entry);
     if (hasAnswer) attempted += 1;
 
-    if (session.submitted && isGraded) {
-      if (hasAnswer) {
-        const ok =
-          entry?.correct !== undefined
-            ? entry.correct
-            : evaluateQuestionResponse(q, entry?.selected);
-        if (ok) correct += 1;
-        else wrong += 1;
-      }
+    if (session.submitted && isGraded && hasAnswer) {
+      const ok =
+        entry?.correct !== undefined
+          ? entry.correct
+          : evaluateQuestionResponse(q, entry?.selected);
+      if (ok) correct += 1;
+      else wrong += 1;
     }
   }
 

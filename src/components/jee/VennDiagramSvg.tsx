@@ -56,8 +56,8 @@ export const VennDiagramSvg: React.FC<VennDiagramSvgProps> = ({
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
-            <rect width="6" height="6" fill="rgba(79, 70, 229, 0.16)" />
-            <line x1="0" y1="0" x2="0" y2="6" stroke="#4F46E5" strokeWidth="1.8" />
+            <rect width="6" height="6" fill="rgba(79, 70, 229, 0.18)" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#4F46E5" strokeWidth="2.1" />
           </pattern>
           <clipPath id={clipA}>
             <circle cx={ax} cy={ay} r={r} />
@@ -76,9 +76,9 @@ export const VennDiagramSvg: React.FC<VennDiagramSvgProps> = ({
           <circle cx={cx} cy={cy} r={r} fill={fillStyle} />
         </g>
 
-        <circle cx={ax} cy={ay} r={r} fill="none" stroke={strokeColor} strokeWidth="1.8" />
-        <circle cx={bx} cy={by} r={r} fill="none" stroke={strokeColor} strokeWidth="1.8" />
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke={strokeColor} strokeWidth="1.8" />
+        <circle cx={ax} cy={ay} r={r} fill="none" stroke={strokeColor} strokeWidth="2.2" />
+        <circle cx={bx} cy={by} r={r} fill="none" stroke={strokeColor} strokeWidth="2.2" />
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke={strokeColor} strokeWidth="2.2" />
 
         <text x={ax} y={13} textAnchor="middle" fontSize="13" fontWeight="700" fill={strokeColor}>
           A
@@ -114,8 +114,8 @@ export const VennDiagramSvg: React.FC<VennDiagramSvgProps> = ({
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(-45)"
         >
-          <rect width="6" height="6" fill="rgba(79, 70, 229, 0.14)" />
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#4F46E5" strokeWidth="1.8" />
+          <rect width="6" height="6" fill="rgba(79, 70, 229, 0.17)" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#4F46E5" strokeWidth="2.1" />
         </pattern>
         <clipPath id={clipA}>
           <circle cx={ax} cy={cy} r={r} />
@@ -154,7 +154,7 @@ export const VennDiagramSvg: React.FC<VennDiagramSvgProps> = ({
         rx="6"
         fill="transparent"
         stroke={strokeColor}
-        strokeWidth="1.7"
+        strokeWidth="2.2"
       />
 
       {/* Shaded target region */}
@@ -212,8 +212,8 @@ export const VennDiagramSvg: React.FC<VennDiagramSvgProps> = ({
       )}
 
       {/* Circle outlines on top */}
-      <circle cx={ax} cy={cy} r={r} fill="none" stroke={strokeColor} strokeWidth="1.7" />
-      <circle cx={bx} cy={cy} r={r} fill="none" stroke={strokeColor} strokeWidth="1.7" />
+      <circle cx={ax} cy={cy} r={r} fill="none" stroke={strokeColor} strokeWidth="2.2" />
+      <circle cx={bx} cy={cy} r={r} fill="none" stroke={strokeColor} strokeWidth="2.2" />
 
       {/* Labels */}
       <text x="20" y="25" fontSize="11.5" fontWeight="700" fill={strokeColor}>

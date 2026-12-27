@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
@@ -17,6 +17,7 @@ import {
   Target,
   XCircle,
 } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
 import type {
   BuiltinPracticeSheet,
   PracticeQuestion,
@@ -25,9 +26,14 @@ import type {
 import {
   clearSheetSession,
   evaluateQuestionResponse,
+  evaluateSubjectiveSubParts,
   formatElapsedTime,
+  hasAnySubAnswer,
+  isQuestionAnswered,
+  isQuestionGradable,
   loadSheetSession,
   normalizeMulti,
+  parseSubAnswersMap,
   saveSheetSession,
   summarizeSheetSession,
   type SheetProgressMap,
@@ -91,8 +97,10 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
   toast,
   onRequestReset,
 }) => {
+  const { setActiveHeaderTimer } = useApp();
   const [session, setSession] = useState<SheetSessionState>(() => loadSheetSession(sheet.id));
-  const [paused, setPaused] = useState(false);
+  // Manual start: timer stays stopped until user explicitly clicks Start Timer
+  const [timerRunning, setTimerRunning] = useState(false);
   const [filter, setFilter] = useState<FilterMode>('ALL');
   const [showSolutionsInReview, setShowSolutionsInReview] = useState(true);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
@@ -108,9 +116,32 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
   const [symA, symB, symC, symD, symE, symF] =
     SUBJECT_SYMBOLS[sheet.subject] || SUBJECT_SYMBOLS.MATHEMATICS;
 
-  // Live timer (runs while sheet is NOT submitted and NOT paused)
+  const toggleTimer = useCallback(() => {
+    if (sessionRef.current.submitted) return;
+    setTimerRunning((prev) => !prev);
+  }, []);
+
+  // Push live timer readout directly into sticky top app header
   useEffect(() => {
-    if (isSubmitted || paused) return;
+    setActiveHeaderTimer({
+      formatted: formatElapsedTime(session.elapsedSeconds),
+      running: timerRunning && !isSubmitted,
+      submitted: isSubmitted,
+      onToggle: toggleTimer,
+    });
+  }, [session.elapsedSeconds, timerRunning, isSubmitted, toggleTimer, setActiveHeaderTimer]);
+
+  // Clear header timer when leaving the practice sheet
+  useEffect(() => {
+    return () => {
+      setActiveHeaderTimer(null);
+      saveSheetSession(sheet.id, sessionRef.current);
+    };
+  }, [setActiveHeaderTimer, sheet.id]);
+
+  // Live timer ticks only after user taps Start
+  useEffect(() => {
+    if (isSubmitted || !timerRunning) return;
     const id = window.setInterval(() => {
       setSession((prev) => {
         if (prev.submitted) return prev;
@@ -118,7 +149,6 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
           ...prev,
           elapsedSeconds: prev.elapsedSeconds + 1,
         };
-        // Persist every 5s to avoid excessive localStorage writes
         if (next.elapsedSeconds % 5 === 0) {
           saveSheetSession(sheet.id, next);
         }
@@ -130,18 +160,14 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
       window.clearInterval(id);
       saveSheetSession(sheet.id, sessionRef.current);
     };
-  }, [isSubmitted, paused, sheet.id]);
+  }, [isSubmitted, timerRunning, sheet.id]);
 
-  // Save elapsed time cleanly when leaving/unmounting or tab hidden
   useEffect(() => {
     const onVisibility = () => {
       if (document.hidden) saveSheetSession(sheet.id, sessionRef.current);
     };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      saveSheetSession(sheet.id, sessionRef.current);
-    };
+    return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [sheet.id]);
 
   const updateAnswers = (updater: (prev: SheetProgressMap) => SheetProgressMap) => {
@@ -159,7 +185,6 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
   const handleSelectMcq = (q: PracticeQuestion, optionId: string) => {
     if (isSubmitted) return;
     updateAnswers((prev) => {
-      // Allow tapping again to unselect before submitting
       if (prev[q.num]?.selected === optionId) {
         const copy = { ...prev };
         delete copy[q.num];
@@ -206,24 +231,31 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
     });
   };
 
-  const handleToggleSubjectiveDone = (q: PracticeQuestion) => {
+  const handleChangeSubPart = (q: PracticeQuestion, idx: number, value: string) => {
     if (isSubmitted) return;
     updateAnswers((prev) => {
-      if (prev[q.num]?.selected === 'done') {
+      const map = { ...parseSubAnswersMap(prev[q.num]?.selected) };
+      if (!value.trim()) {
+        delete map[idx];
+      } else {
+        map[idx] = value;
+      }
+      const serialized = JSON.stringify(map);
+      if (!hasAnySubAnswer(serialized)) {
         const copy = { ...prev };
         delete copy[q.num];
         return copy;
       }
       return {
         ...prev,
-        [q.num]: { selected: 'done', checked: true },
+        [q.num]: { selected: serialized, checked: true },
       };
     });
   };
 
   const finalizeSubmit = () => {
     setConfirmSubmitOpen(false);
-    setPaused(true);
+    setTimerRunning(false);
 
     const gradedAnswers: SheetProgressMap = {};
     let correctCount = 0;
@@ -231,8 +263,8 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
 
     for (const q of sheet.questions) {
       const prevEntry = session.answers[q.num];
-      const hasVal = Boolean(prevEntry?.selected && prevEntry.selected.trim().length > 0);
-      if (q.kind !== 'SUBJECTIVE') gradedCount += 1;
+      const hasVal = isQuestionAnswered(q, prevEntry);
+      if (isQuestionGradable(q)) gradedCount += 1;
 
       if (hasVal) {
         const correct = evaluateQuestionResponse(q, prevEntry?.selected);
@@ -293,10 +325,10 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
       elapsedSeconds: 0,
       submitted: false,
     });
-    setPaused(false);
+    setTimerRunning(false);
     setFilter('ALL');
     setConfirmSubmitOpen(false);
-    toast('Sheet reset — timer restarted!', 'info');
+    toast('Sheet reset — tap Start Timer whenever ready!', 'info');
   };
 
   const handleResetClick = () => {
@@ -310,13 +342,14 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
   const visibleQuestions = useMemo(() => {
     return sheet.questions.filter((q) => {
       const entry = session.answers[q.num];
-      const hasAnswer = Boolean(entry?.selected && entry.selected.trim().length > 0);
+      const hasAnswer = isQuestionAnswered(q, entry);
+      const isGraded = isQuestionGradable(q);
       if (filter === 'ALL') return true;
       if (filter === 'ANSWERED') return hasAnswer;
       if (filter === 'LEFT') return !hasAnswer;
-      if (filter === 'CORRECT') return isSubmitted && q.kind !== 'SUBJECTIVE' && hasAnswer && entry?.correct === true;
-      if (filter === 'WRONG') return isSubmitted && q.kind !== 'SUBJECTIVE' && hasAnswer && entry?.correct === false;
-      if (filter === 'SKIPPED') return isSubmitted && q.kind !== 'SUBJECTIVE' && !hasAnswer;
+      if (filter === 'CORRECT') return isSubmitted && isGraded && hasAnswer && entry?.correct === true;
+      if (filter === 'WRONG') return isSubmitted && isGraded && hasAnswer && entry?.correct === false;
+      if (filter === 'SKIPPED') return isSubmitted && isGraded && !hasAnswer;
       return true;
     });
   }, [sheet.questions, session.answers, filter, isSubmitted]);
@@ -330,10 +363,10 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
     summary.attempted > 0 ? Math.round(summary.elapsedSeconds / summary.attempted) : 0;
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Rich decorated subject gradient hero banner with live timer */}
+    <div className="w-full px-3 sm:px-5 lg:px-8 space-y-6 pb-14">
+      {/* Rich decorated hero banner — background kept, Submit moved to bottom */}
       <header
-        className={`ss-banner ss-banner-${bannerTone} ss-banner-sheen relative overflow-hidden rounded-[22px] p-4 sm:p-6 text-white shadow-lg space-y-5`}
+        className={`ss-banner ss-banner-${bannerTone} ss-banner-sheen relative overflow-hidden rounded-[22px] p-4 sm:p-6 lg:p-7 text-white shadow-lg space-y-5 w-full`}
       >
         <div
           aria-hidden="true"
@@ -355,7 +388,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
           preserveAspectRatio="xMidYMid slice"
           className="pointer-events-none select-none absolute inset-0 w-full h-full opacity-[0.22]"
         >
-          <g fill="none" stroke="white" strokeWidth="1.15">
+          <g fill="none" stroke="white" strokeWidth="1.2">
             <line x1="0" y1="100" x2="720" y2="100" strokeDasharray="3 9" strokeOpacity="0.32" />
             <line x1="210" y1="0" x2="210" y2="200" strokeDasharray="3 9" strokeOpacity="0.24" />
             <line x1="510" y1="0" x2="510" y2="200" strokeDasharray="3 9" strokeOpacity="0.24" />
@@ -400,128 +433,107 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
           <circle cx="106" cy="60" r="2.5" fill="#99F6E4" />
         </svg>
 
-        {/* Top row: back + title + live timer pill */}
-        <div className="relative z-10 flex items-start justify-between gap-3 flex-wrap">
-          <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
-            <button
-              type="button"
-              onClick={onBack}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/18 hover:bg-white/28 border border-white/35 text-white flex items-center justify-center shrink-0 mt-0.5 transition-colors shadow-sm"
-              aria-label="Back to sheets"
-            >
-              <ArrowLeft size={17} />
-            </button>
+        {/* Top row: back + subject pill + title */}
+        <div className="relative z-10 flex items-start gap-3 sm:gap-4">
+          <button
+            type="button"
+            onClick={onBack}
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/18 hover:bg-white/28 border border-white/40 text-white flex items-center justify-center shrink-0 mt-0.5 transition-colors shadow-sm"
+            aria-label="Back to sheets"
+          >
+            <ArrowLeft size={17} />
+          </button>
 
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 border border-white/30 text-[11px] font-bold text-white tracking-wide">
-                  <Sparkles size={11} className="text-[#FDE68A]" /> {sheet.subjectLabel}
-                </span>
-                <span className="text-[11px] font-semibold text-white/85 tabular-nums">
-                  {summary.total} Questions · {isSubmitted ? 'Result Ready' : 'Test Mode'}
-                </span>
-              </div>
-              <h2 className="font-display text-xl sm:text-[26px] font-extrabold tracking-tight leading-tight text-white">
-                {sheet.title}
-              </h2>
-              <p className="text-xs sm:text-[13px] text-white/88 leading-relaxed max-w-2xl">
-                {isSubmitted
-                  ? 'All answers and step-by-step solutions are now revealed below.'
-                  : 'Answers stay hidden until you submit — solve at your pace while the timer tracks your speed.'}
-              </p>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 border border-white/35 text-[11px] font-bold text-white tracking-wide">
+                <Sparkles size={11} className="text-[#FDE68A]" /> {sheet.subjectLabel}
+              </span>
+              <span className="text-[11px] font-semibold text-white/90 tabular-nums">
+                {summary.total} Questions · {isSubmitted ? 'Result Ready' : 'Full-Page Sheet'}
+              </span>
             </div>
-          </div>
-
-          {/* Live Timer badge */}
-          <div className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/18 border border-white/30 text-white shrink-0 shadow-sm">
-            <Clock size={15} className={isSubmitted || paused ? 'text-white/75' : 'text-[#FDE68A]'} />
-            <span className="font-mono text-sm sm:text-base font-extrabold tabular-nums tracking-wide">
-              {formatElapsedTime(session.elapsedSeconds)}
-            </span>
-            {!isSubmitted && (
-              <button
-                type="button"
-                onClick={() => setPaused((p) => !p)}
-                className="ml-1 w-6 h-6 rounded-full bg-white/20 hover:bg-white/35 flex items-center justify-center transition-colors"
-                aria-label={paused ? 'Resume timer' : 'Pause timer'}
-                title={paused ? 'Resume timer' : 'Pause timer'}
-              >
-                {paused ? <Play size={11} /> : <Pause size={11} />}
-              </button>
-            )}
+            <h2 className="font-display text-xl sm:text-[26px] lg:text-[28px] font-extrabold tracking-tight leading-tight text-white">
+              {sheet.title}
+            </h2>
+            <p className="text-xs sm:text-[13.5px] text-white/90 leading-relaxed max-w-3xl">
+              {isSubmitted
+                ? 'All answers and step-by-step solutions are now revealed below.'
+                : 'Tap Start Timer when you begin. Type final answers for solve/numerical questions — Submit button is at the bottom!'}
+            </p>
           </div>
         </div>
 
-        {/* KPI bar + primary action controls */}
+        {/* KPI bar + Start/Pause Timer control (NO Submit here) */}
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
           {!isSubmitted ? (
-            <div className="inline-flex items-center gap-4 sm:gap-5 px-4 py-2.5 rounded-2xl bg-white/14 border border-white/24 tabular-nums w-fit">
+            <div className="inline-flex items-center gap-4 sm:gap-5 px-4 py-2.5 rounded-2xl bg-white/16 border border-white/30 tabular-nums w-fit">
               <div>
                 <p className="text-base sm:text-lg font-extrabold text-white leading-none">
                   {summary.attempted}
-                  <span className="text-[11px] font-semibold text-white/75">/{summary.total}</span>
+                  <span className="text-[11px] font-semibold text-white/80">/{summary.total}</span>
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/80 mt-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/85 mt-1">
                   Answered
                 </p>
               </div>
-              <div className="h-7 w-px bg-white/25" aria-hidden="true" />
+              <div className="h-7 w-px bg-white/30" aria-hidden="true" />
               <div>
                 <p className="text-base sm:text-lg font-extrabold text-[#FDE68A] leading-none">
                   {leftCount}
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/80 mt-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/85 mt-1">
                   Remaining
                 </p>
               </div>
-              <div className="h-7 w-px bg-white/25" aria-hidden="true" />
+              <div className="h-7 w-px bg-white/30" aria-hidden="true" />
               <div>
-                <p className="text-base sm:text-lg font-extrabold text-[#99F6E4] leading-none">
-                  {paused ? 'Paused' : 'Live'}
+                <p className="text-base sm:text-lg font-extrabold text-[#99F6E4] leading-none font-mono">
+                  {formatElapsedTime(session.elapsedSeconds)}
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/80 mt-1">
-                  Timer
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/85 mt-1">
+                  {timerRunning ? 'Running' : 'Stopped'}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="inline-flex items-center gap-4 sm:gap-5 px-4 py-2.5 rounded-2xl bg-white/14 border border-white/24 tabular-nums w-fit">
+            <div className="inline-flex items-center gap-4 sm:gap-5 px-4 py-2.5 rounded-2xl bg-white/16 border border-white/30 tabular-nums w-fit">
               <div>
                 <p className="text-base sm:text-lg font-extrabold text-white leading-none">
                   {summary.correct}
-                  <span className="text-[11px] font-semibold text-white/75">
+                  <span className="text-[11px] font-semibold text-white/80">
                     /{summary.gradedTotal}
                   </span>
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/80 mt-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/85 mt-1">
                   Score
                 </p>
               </div>
-              <div className="h-7 w-px bg-white/25" aria-hidden="true" />
+              <div className="h-7 w-px bg-white/30" aria-hidden="true" />
               <div>
                 <p className="text-base sm:text-lg font-extrabold text-[#99F6E4] leading-none">
                   {summary.accuracy}%
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/80 mt-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/85 mt-1">
                   Accuracy
                 </p>
               </div>
-              <div className="h-7 w-px bg-white/25" aria-hidden="true" />
+              <div className="h-7 w-px bg-white/30" aria-hidden="true" />
               <div>
                 <p className="text-base sm:text-lg font-extrabold text-[#FECDD3] leading-none">
                   {summary.wrong}
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/80 mt-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/85 mt-1">
                   Wrong
                 </p>
               </div>
-              <div className="hidden sm:block h-7 w-px bg-white/25" aria-hidden="true" />
+              <div className="hidden sm:block h-7 w-px bg-white/30" aria-hidden="true" />
               <div className="hidden sm:block">
-                <p className="text-base sm:text-lg font-extrabold text-[#FDE68A] leading-none">
-                  {summary.skipped}
+                <p className="text-base sm:text-lg font-extrabold text-[#FDE68A] leading-none font-mono">
+                  {formatElapsedTime(session.elapsedSeconds)}
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/80 mt-1">
-                  Skipped
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/85 mt-1">
+                  Time
                 </p>
               </div>
             </div>
@@ -531,10 +543,19 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
             {!isSubmitted ? (
               <button
                 type="button"
-                onClick={handleSubmitClick}
-                className="h-9 px-4 rounded-full bg-white text-slate-900 hover:bg-[#FDE68A] text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors shadow-sm"
+                onClick={toggleTimer}
+                className={`h-9 px-4 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors border shadow-sm ${
+                  timerRunning
+                    ? 'bg-white/20 hover:bg-white/30 text-white border-white/40'
+                    : 'bg-white text-slate-900 hover:bg-[#FDE68A] border-white'
+                }`}
               >
-                <Send size={13} /> Submit & See Result
+                {timerRunning ? <Pause size={13} /> : <Play size={13} />}
+                {timerRunning
+                  ? 'Pause Timer'
+                  : session.elapsedSeconds > 0
+                    ? 'Resume Timer'
+                    : 'Start Timer'}
               </button>
             ) : (
               <button
@@ -543,7 +564,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                 className={`h-9 px-4 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition-colors border ${
                   showSolutionsInReview
                     ? 'bg-white text-slate-900 border-white shadow-sm'
-                    : 'bg-white/16 hover:bg-white/26 text-white border-white/30'
+                    : 'bg-white/18 hover:bg-white/28 text-white border-white/35'
                 }`}
               >
                 {showSolutionsInReview ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -551,11 +572,11 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
               </button>
             )}
 
-            {(summary.attempted > 0 || session.elapsedSeconds > 10 || isSubmitted) && (
+            {(summary.attempted > 0 || session.elapsedSeconds > 0 || isSubmitted) && (
               <button
                 type="button"
                 onClick={handleResetClick}
-                className="h-9 px-3.5 rounded-full bg-rose-500/25 hover:bg-rose-500/45 border border-rose-200/40 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                className="h-9 px-3.5 rounded-full bg-rose-500/28 hover:bg-rose-500/48 border border-rose-200/50 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
               >
                 <RotateCcw size={13} /> {isSubmitted ? 'Reattempt' : 'Reset'}
               </button>
@@ -565,13 +586,13 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
 
         {/* Luminous progress track */}
         <div className="relative z-10 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-white/85 tabular-nums">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-white/90 tabular-nums">
             <span>{isSubmitted ? 'Final Score' : 'Sheet Attempted'}</span>
             <span className="text-[#FDE68A] font-bold">
               {isSubmitted ? `${scorePct}%` : `${summary.pct}%`}
             </span>
           </div>
-          <div className="h-2 w-full rounded-full bg-white/20 overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-white/22 overflow-hidden">
             <div
               className="h-full rounded-full transition-all duration-500"
               style={{
@@ -587,10 +608,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
       {isSubmitted && (
         <section
           ref={resultRef}
-          className="ss-card relative overflow-hidden p-5 sm:p-6 space-y-5"
-          style={{
-            borderColor: `color-mix(in srgb, ${perfMeta.color} 35%, transparent)`,
-          }}
+          className="ss-card relative overflow-hidden p-5 sm:p-6 space-y-5 border-[1.5px] border-slate-300 dark:border-slate-600"
         >
           <div
             aria-hidden="true"
@@ -611,14 +629,12 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                 <Award size={24} />
               </div>
               <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className="text-xs font-extrabold uppercase tracking-wider"
-                    style={{ color: perfMeta.color }}
-                  >
-                    Overall Result · {perfMeta.label}
-                  </span>
-                </div>
+                <span
+                  className="text-xs font-extrabold uppercase tracking-wider"
+                  style={{ color: perfMeta.color }}
+                >
+                  Overall Result · {perfMeta.label}
+                </span>
                 <h3 className="font-display text-2xl font-extrabold tabular-nums leading-tight">
                   {summary.correct} / {summary.gradedTotal}{' '}
                   <span className="text-base font-bold text-[var(--text-muted)]">
@@ -639,7 +655,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                   questionsStartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
                 disabled={summary.wrong === 0}
-                className="ss-btn-secondary h-9 px-3.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-40"
+                className="ss-btn-secondary h-9 px-3.5 text-xs inline-flex items-center gap-1.5 border-[1.5px] border-slate-300 dark:border-slate-500 disabled:opacity-40"
               >
                 <XCircle size={13} className="text-rose-500" /> Review Wrong ({summary.wrong})
               </button>
@@ -653,34 +669,33 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
             </div>
           </div>
 
-          {/* 4 clean metric columns */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] px-3.5 py-2.5 tabular-nums">
-              <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+            <div className="rounded-xl border-[1.5px] border-emerald-500/50 bg-emerald-500/[0.06] px-3.5 py-2.5 tabular-nums">
+              <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
                 <CheckCircle2 size={13} /> Correct
               </p>
               <p className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
                 {summary.correct}
               </p>
             </div>
-            <div className="rounded-xl border border-rose-500/25 bg-rose-500/[0.05] px-3.5 py-2.5 tabular-nums">
-              <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1">
+            <div className="rounded-xl border-[1.5px] border-rose-500/50 bg-rose-500/[0.06] px-3.5 py-2.5 tabular-nums">
+              <p className="text-[11px] font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1">
                 <XCircle size={13} /> Wrong
               </p>
               <p className="text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">
                 {summary.wrong}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--border-hairline)] px-3.5 py-2.5 tabular-nums">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)] flex items-center gap-1">
+            <div className="rounded-xl border-[1.5px] border-slate-300 dark:border-slate-600 px-3.5 py-2.5 tabular-nums">
+              <p className="text-[11px] font-bold text-[var(--text-secondary)] flex items-center gap-1">
                 <Target size={13} /> Accuracy
               </p>
               <p className="text-xl font-extrabold text-[var(--text-primary)] mt-0.5">
                 {summary.accuracy}%
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--border-hairline)] px-3.5 py-2.5 tabular-nums">
-              <p className="text-[11px] font-semibold text-[var(--text-muted)] flex items-center gap-1">
+            <div className="rounded-xl border-[1.5px] border-slate-300 dark:border-slate-600 px-3.5 py-2.5 tabular-nums">
+              <p className="text-[11px] font-bold text-[var(--text-secondary)] flex items-center gap-1">
                 <Clock size={13} /> Total Time
               </p>
               <p className="text-xl font-extrabold text-[var(--text-primary)] mt-0.5 font-mono">
@@ -694,9 +709,8 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
             </div>
           </div>
 
-          {/* Segmented breakdown bar */}
           <div className="space-y-1.5">
-            <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[var(--border-hairline)]">
+            <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-700">
               <div
                 className="h-full bg-emerald-500 transition-all duration-500"
                 style={{
@@ -710,10 +724,9 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                 }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] tabular-nums">
+            <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)] tabular-nums">
               <span>
-                Graded: <strong className="text-[var(--text-primary)]">{summary.gradedTotal}</strong> Qs
-                {summary.total > summary.gradedTotal && ' (+1 subjective self-check)'}
+                Total Graded: <strong className="text-[var(--text-primary)]">{summary.gradedTotal}</strong> Qs
               </span>
               <span>Skipped: {summary.skipped}</span>
             </div>
@@ -721,11 +734,11 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
         </section>
       )}
 
-      {/* Clean underline filter tabs — zero box background */}
+      {/* Clean underline filter tabs with crisp darker baseline */}
       <nav
         ref={questionsStartRef}
         aria-label="Filter questions"
-        className="flex items-center gap-4 sm:gap-6 border-b border-[var(--border-hairline)] overflow-x-auto no-scrollbar px-0.5"
+        className="flex items-center gap-5 sm:gap-7 border-b-[1.5px] border-slate-300 dark:border-slate-600 overflow-x-auto no-scrollbar px-0.5"
       >
         {(isSubmitted
           ? [
@@ -747,15 +760,15 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setFilter(id)}
-              className={`relative pb-2.5 px-1 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative pb-2.5 px-1 text-xs sm:text-[13.5px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                 active
                   ? 'text-[var(--text-primary)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               <span>{tab.label}</span>
               <span
-                className={`text-[11px] tabular-nums ${active ? 'font-extrabold' : 'opacity-70'}`}
+                className={`text-[11px] tabular-nums ${active ? 'font-extrabold' : 'opacity-75'}`}
                 style={active ? { color: sheet.subjectColor } : undefined}
               >
                 {tab.count}
@@ -763,7 +776,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[2.5px] rounded-full"
+                  className="absolute inset-x-0 bottom-0 h-[3px] rounded-full"
                   style={{
                     background: `linear-gradient(90deg, ${sheet.subjectColor}, #2563EB)`,
                   }}
@@ -774,12 +787,12 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
         })}
       </nav>
 
-      {/* Open, background-free continuous question stream */}
+      {/* Full-wide, background-free continuous question stream with sharp dark outlines */}
       {visibleQuestions.length === 0 ? (
         <div className="py-16 text-center space-y-2.5">
-          <svg viewBox="0 0 90 64" className="mx-auto w-24 h-16 opacity-80" aria-hidden="true">
-            <circle cx="36" cy="32" r="20" fill="none" stroke={sheet.subjectColor} strokeWidth="2" />
-            <circle cx="54" cy="32" r="20" fill="none" stroke="#2563EB" strokeWidth="2" strokeDasharray="4 3" />
+          <svg viewBox="0 0 90 64" className="mx-auto w-24 h-16 opacity-85" aria-hidden="true">
+            <circle cx="36" cy="32" r="20" fill="none" stroke={sheet.subjectColor} strokeWidth="2.2" />
+            <circle cx="54" cy="32" r="20" fill="none" stroke="#2563EB" strokeWidth="2.2" strokeDasharray="4 3" />
             <circle cx="45" cy="32" r="4" fill="#0D9488" />
           </svg>
           <p className="font-display text-sm font-bold">No questions match this filter</p>
@@ -788,14 +801,14 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-[var(--border-hairline)]">
+        <div className="divide-y divide-slate-300 dark:divide-slate-600">
           {(() => {
             let lastSection = '';
             let lastPassage = '';
 
             return visibleQuestions.map((q) => {
               const entry = session.answers[q.num];
-              const hasAnswer = Boolean(entry?.selected && entry.selected.trim().length > 0);
+              const hasAnswer = isQuestionAnswered(q, entry);
               const isMulti = q.kind === 'MULTI';
               const isNumerical = q.kind === 'NUMERICAL';
               const isSubjective = q.kind === 'SUBJECTIVE';
@@ -807,24 +820,30 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
               const showPassage = Boolean(q.passage && q.passage !== lastPassage);
               if (q.passage) lastPassage = q.passage;
 
-              const selectedMulti = isMulti && entry?.selected ? entry.selected.split(',').filter(Boolean) : [];
+              const selectedMulti =
+                isMulti && entry?.selected ? entry.selected.split(',').filter(Boolean) : [];
               const numValue = isNumerical ? entry?.selected || '' : '';
+              const subMap = isSubjective ? parseSubAnswersMap(entry?.selected) : {};
+              const subEval = isSubjective
+                ? evaluateSubjectiveSubParts(q, entry?.selected)
+                : null;
               const showSolution = isSubmitted && showSolutionsInReview;
 
               const universalLabel = q.num === 29 ? 'X' : 'U';
               const solidDiagram = q.num === 30;
 
-              const evaluatedCorrect = isSubmitted && !isSubjective && hasAnswer ? entry?.correct === true : undefined;
+              const evaluatedCorrect =
+                isSubmitted && hasAnswer ? entry?.correct === true : undefined;
 
               const badgeClass =
-                isSubmitted && !isSubjective && hasAnswer
+                isSubmitted && hasAnswer
                   ? evaluatedCorrect
                     ? 'bg-emerald-600 text-white'
                     : 'bg-rose-600 text-white'
                   : 'text-white';
 
               const badgeStyle =
-                isSubmitted && !isSubjective && hasAnswer
+                isSubmitted && hasAnswer
                   ? undefined
                   : !isSubmitted && hasAnswer
                     ? { backgroundColor: sheet.subjectColor }
@@ -844,17 +863,17 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                         >
                           <Sparkles size={13} />
                         </span>
-                        <h3 className="font-display text-xs sm:text-[13px] font-extrabold uppercase tracking-[0.14em] text-[var(--text-primary)]">
+                        <h3 className="font-display text-xs sm:text-[13.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--text-primary)]">
                           {q.section}
                         </h3>
                         <div
-                          className="h-[1.5px] flex-1 rounded-full opacity-40"
+                          className="h-[2px] flex-1 rounded-full opacity-55"
                           style={{
                             background: `linear-gradient(90deg, ${sheet.subjectColor}, #2563EB, transparent)`,
                           }}
                         />
                         <span
-                          className="text-[11px] font-bold opacity-60 hidden sm:inline"
+                          className="text-xs font-bold opacity-75 hidden sm:inline"
                           style={{ color: sheet.subjectColor }}
                           aria-hidden="true"
                         >
@@ -866,7 +885,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
 
                   {showPassage && q.passage && (
                     <div
-                      className="my-4 pl-4 sm:pl-5 py-3 border-l-[3px] border-t-0 space-y-1.5"
+                      className="my-4 pl-4 sm:pl-5 py-3 border-l-[4px] border-t-0 space-y-1.5"
                       style={{ borderLeftColor: sheet.subjectColor }}
                     >
                       <div
@@ -875,20 +894,20 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       >
                         <BookOpen size={13} /> Comprehension Passage · Q39 – Q40
                       </div>
-                      <p className="text-[13.5px] sm:text-[14.5px] leading-relaxed text-[var(--text-secondary)] italic">
+                      <p className="text-[14px] sm:text-[15px] leading-relaxed text-[var(--text-secondary)] italic">
                         {q.passage}
                       </p>
                     </div>
                   )}
 
-                  {/* Completely open question — ZERO background box */}
+                  {/* Open, full-wide question — ZERO background box */}
                   <article id={`sheet-q-${q.num}`} className="py-5 sm:py-6 space-y-4">
-                    <div className="flex items-start gap-3 sm:gap-3.5">
+                    <div className="flex items-start gap-3.5 sm:gap-4">
                       <span
                         className={`w-8 h-8 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums mt-0.5 shadow-sm ${badgeClass}`}
                         style={badgeStyle}
                       >
-                        {isSubmitted && !isSubjective && hasAnswer && evaluatedCorrect ? (
+                        {isSubmitted && hasAnswer && evaluatedCorrect ? (
                           <Check size={14} strokeWidth={3} />
                         ) : (
                           q.num
@@ -898,15 +917,15 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       <div className="min-w-0 flex-1 space-y-1.5 pt-0.5">
                         <div className="flex items-center gap-2.5 flex-wrap">
                           {isMulti && (
-                            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                               Multi-Correct
                             </span>
                           )}
                           {isNumerical && (
-                            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
                               <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-                              Numerical Type
+                              Numerical · Final Answer
                             </span>
                           )}
                           {isSubjective && (
@@ -918,43 +937,43 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                                 className="w-1.5 h-1.5 rounded-full"
                                 style={{ backgroundColor: sheet.subjectColor }}
                               />
-                              Subjective · 7 Sub-parts
+                              Write Final Answer · {q.subAnswers?.length || 0} Parts
                             </span>
                           )}
                           {!isSubmitted && hasAnswer && (
-                            <span className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                            <span className="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                               • Saved
                             </span>
                           )}
-                          {isSubmitted && !isSubjective && !hasAnswer && (
+                          {isSubmitted && !hasAnswer && (
                             <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                               • Skipped
                             </span>
                           )}
                         </div>
-                        <p className="text-[14.5px] sm:text-[15.5px] leading-relaxed font-semibold text-[var(--text-primary)]">
+                        <p className="text-[15px] sm:text-[16px] leading-relaxed font-semibold text-[var(--text-primary)]">
                           {q.stem}
                         </p>
                       </div>
                     </div>
 
-                    {/* Transparent floating Venn diagram */}
+                    {/* Transparent floating Venn diagram with crisp dark outlines */}
                     {q.diagram && (
-                      <div className="flex justify-center py-2 sm:pl-11">
+                      <div className="flex justify-center py-2 sm:pl-12">
                         <VennDiagramSvg
                           variant={q.diagram}
                           universalLabel={universalLabel}
                           solid={solidDiagram}
-                          className="w-full max-w-[245px]"
+                          className="w-full max-w-[260px]"
                         />
                       </div>
                     )}
 
-                    {/* Open bordered options — answers NEVER revealed before Submit */}
+                    {/* Full-wide open bordered options with darker crisp outlines */}
                     {(q.kind === 'MCQ' || q.kind === 'MULTI') && q.options && (
                       <div
-                        className={`sm:pl-11 grid grid-cols-1 sm:grid-cols-2 ${
-                          hasDiagramOptions ? 'gap-3' : 'gap-2.5'
+                        className={`sm:pl-12 grid grid-cols-1 md:grid-cols-2 ${
+                          hasDiagramOptions ? 'gap-3.5' : 'gap-2.5 sm:gap-3'
                         }`}
                       >
                         {q.options.map((opt) => {
@@ -964,22 +983,22 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                           const isCorrectOption = correctIds.includes(opt.id);
 
                           let stateClasses =
-                            'bg-transparent border-[var(--border-hairline)] hover:border-[#7C3AED]/65 text-[var(--text-primary)]';
+                            'bg-transparent border-slate-300 dark:border-slate-500 hover:border-[#6D28D9] dark:hover:border-violet-400 text-[var(--text-primary)]';
 
                           if (isSubmitted) {
                             if (isCorrectOption) {
                               stateClasses =
-                                'bg-emerald-500/[0.06] border-emerald-500/75 text-emerald-900 dark:text-emerald-200';
+                                'bg-emerald-500/[0.08] border-emerald-600 dark:border-emerald-400 text-emerald-900 dark:text-emerald-200';
                             } else if (isPicked && !isCorrectOption) {
                               stateClasses =
-                                'bg-rose-500/[0.06] border-rose-500/75 text-rose-900 dark:text-rose-200';
+                                'bg-rose-500/[0.08] border-rose-600 dark:border-rose-400 text-rose-900 dark:text-rose-200';
                             } else {
                               stateClasses =
-                                'bg-transparent border-[var(--border-hairline)] opacity-55 text-[var(--text-secondary)]';
+                                'bg-transparent border-slate-300/70 dark:border-slate-600 opacity-60 text-[var(--text-secondary)]';
                             }
                           } else if (isPicked) {
                             stateClasses =
-                              'bg-[#7C3AED]/[0.07] border-[#7C3AED] text-[var(--text-primary)]';
+                              'bg-[#7C3AED]/[0.08] border-[#6D28D9] dark:border-violet-400 text-[var(--text-primary)]';
                           }
 
                           return (
@@ -990,20 +1009,20 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                               onClick={() =>
                                 isMulti ? handleToggleMulti(q, opt.id) : handleSelectMcq(q, opt.id)
                               }
-                              className={`w-full text-left rounded-xl border px-3.5 py-2.5 transition-all flex flex-col gap-2.5 disabled:cursor-default ${stateClasses}`}
+                              className={`w-full text-left rounded-xl border-[1.5px] px-3.5 py-2.5 transition-all flex flex-col gap-2.5 disabled:cursor-default ${stateClasses}`}
                             >
                               <div className="flex items-start gap-2.5 w-full">
                                 <span
                                   className={`w-5 h-5 ${
                                     isMulti ? 'rounded-md' : 'rounded-full'
-                                  } text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 uppercase border transition-colors ${
+                                  } text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 uppercase border-[1.5px] transition-colors ${
                                     isSubmitted && isCorrectOption
                                       ? 'bg-emerald-600 border-emerald-600 text-white'
                                       : isSubmitted && isPicked && !isCorrectOption
                                         ? 'bg-rose-600 border-rose-600 text-white'
                                         : isPicked
-                                          ? 'bg-[#7C3AED] border-[#7C3AED] text-white'
-                                          : 'border-[var(--border-strong,var(--border-hairline))] text-[var(--text-secondary)]'
+                                          ? 'bg-[#6D28D9] border-[#6D28D9] text-white'
+                                          : 'border-slate-400 dark:border-slate-400 text-[var(--text-primary)]'
                                   }`}
                                 >
                                   {isSubmitted && isCorrectOption ? (
@@ -1012,7 +1031,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                                     opt.id
                                   )}
                                 </span>
-                                <span className="text-[13.5px] leading-snug flex-1 font-medium">
+                                <span className="text-[13.5px] sm:text-[14px] leading-snug flex-1 font-medium">
                                   {opt.text}
                                 </span>
                               </div>
@@ -1022,7 +1041,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                                     variant={opt.diagram}
                                     universalLabel={universalLabel}
                                     solid={solidDiagram}
-                                    className="w-full max-w-[185px]"
+                                    className="w-full max-w-[195px]"
                                   />
                                 </div>
                               )}
@@ -1032,18 +1051,18 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       </div>
                     )}
 
-                    {/* Numerical input (silent save before submit) */}
+                    {/* Numerical input — full-width dark crisp outline, silent save before submit */}
                     {isNumerical && (
-                      <div className="sm:pl-11 flex flex-wrap items-center gap-2.5">
+                      <div className="sm:pl-12 space-y-2 w-full">
                         <input
                           type="text"
                           inputMode="decimal"
                           disabled={isSubmitted}
                           value={numValue}
                           onChange={(e) => handleChangeNumerical(q, e.target.value)}
-                          placeholder="Type your answer..."
-                          className="ss-input h-9 px-3 text-sm w-48 tabular-nums bg-transparent disabled:opacity-80"
-                          aria-label={`Answer for question ${q.num}`}
+                          placeholder="Type your final answer (e.g. 170)"
+                          className="w-full h-11 sm:h-12 px-4 text-[15px] font-semibold rounded-xl border-[1.5px] border-slate-400 dark:border-slate-500 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#6D28D9] dark:focus:border-violet-400 tabular-nums disabled:opacity-80"
+                          aria-label={`Final answer for question ${q.num}`}
                         />
                         {isSubmitted && (
                           <span
@@ -1051,8 +1070,8 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                               !hasAnswer
                                 ? 'text-[var(--text-muted)]'
                                 : evaluatedCorrect
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-rose-600 dark:text-rose-400'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-rose-700 dark:text-rose-400'
                             }`}
                           >
                             {!hasAnswer
@@ -1065,43 +1084,94 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       </div>
                     )}
 
-                    {/* Subjective self-mark button (answers reveal after submit) */}
-                    {isSubjective && !isSubmitted && (
-                      <div className="sm:pl-11 flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleSubjectiveDone(q)}
-                          className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${
-                            hasAnswer
-                              ? 'bg-[#7C3AED] border-[#7C3AED] text-white'
-                              : 'bg-transparent border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[#7C3AED]/60'
-                          }`}
-                        >
-                          <Check size={13} />
-                          {hasAnswer ? 'Marked Solved on Paper' : 'Mark Solved on Paper'}
-                        </button>
+                    {/* Solve / Subjective sub-part final answer inputs (Q32!) */}
+                    {isSubjective && q.subAnswers && q.subAnswers.length > 0 && (
+                      <div className="sm:pl-12 space-y-2.5">
+                        <p className="text-xs font-medium text-[var(--text-secondary)]">
+                          Sirf final answer likho (braces optional, e.g.{' '}
+                          <span className="font-mono font-bold text-[var(--text-primary)]">
+                            5, 6, 7, 8
+                          </span>{' '}
+                          ya{' '}
+                          <span className="font-mono font-bold text-[var(--text-primary)]">
+                            {'{5, 6, 7, 8}'}
+                          </span>
+                          ) — Submit ke baad auto-check ho jayega!
+                        </p>
+                        <div className="grid grid-cols-1 gap-3 w-full">
+                          {q.subAnswers.map((sub, idx) => {
+                            const val = subMap[idx] || '';
+                            const subCorrect = isSubmitted && subEval ? subEval.results[idx] : undefined;
+                            const hasSubVal = val.trim().length > 0;
+
+                            return (
+                              <div
+                                key={sub.label}
+                                className={`w-full rounded-xl border-[1.5px] px-4 py-3 flex flex-col gap-2 transition-colors ${
+                                  isSubmitted
+                                    ? subCorrect
+                                      ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-500/[0.06]'
+                                      : hasSubVal
+                                        ? 'border-rose-600 dark:border-rose-400 bg-rose-500/[0.06]'
+                                        : 'border-slate-300 dark:border-slate-600'
+                                    : 'border-slate-300 dark:border-slate-500'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <label
+                                    htmlFor={`q${q.num}-sub-${idx}`}
+                                    className="text-xs sm:text-[13.5px] font-bold text-[var(--text-primary)]"
+                                  >
+                                    {sub.label}
+                                  </label>
+                                  {isSubmitted && (
+                                    <span
+                                      className={`text-[11px] font-bold ${
+                                        subCorrect
+                                          ? 'text-emerald-700 dark:text-emerald-400'
+                                          : hasSubVal
+                                            ? 'text-rose-700 dark:text-rose-400'
+                                            : 'text-[var(--text-muted)]'
+                                      }`}
+                                    >
+                                      {subCorrect ? '✓ Right' : hasSubVal ? '✗ Wrong' : 'Skipped'}
+                                    </span>
+                                  )}
+                                </div>
+                                <input
+                                  id={`q${q.num}-sub-${idx}`}
+                                  type="text"
+                                  disabled={isSubmitted}
+                                  value={val}
+                                  onChange={(e) => handleChangeSubPart(q, idx, e.target.value)}
+                                  placeholder="Type final answer..."
+                                  className="w-full h-11 px-3.5 text-[14.5px] font-semibold rounded-xl border-[1.5px] border-slate-400 dark:border-slate-500 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#6D28D9] dark:focus:border-violet-400 tabular-nums disabled:opacity-80"
+                                />
+                                {isSubmitted && !subCorrect && (
+                                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                    Correct: {sub.value}
+                                  </p>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
 
                     {/* Revealed solution callout ONLY after Submit */}
                     {showSolution && (
                       <div
-                        className={`sm:ml-11 border-l-[3px] pl-3.5 py-2 space-y-2 text-[13px] leading-relaxed ${
-                          isSubjective
-                            ? 'border-[#7C3AED]/75'
-                            : !hasAnswer
-                              ? 'border-[var(--border-strong,var(--border-hairline))]'
-                              : evaluatedCorrect
-                                ? 'border-emerald-500'
-                                : 'border-rose-500'
+                        className={`sm:ml-12 border-l-[3.5px] pl-4 py-2 space-y-2 text-[13px] sm:text-[13.5px] leading-relaxed ${
+                          !hasAnswer
+                            ? 'border-slate-400 dark:border-slate-500'
+                            : evaluatedCorrect
+                              ? 'border-emerald-600'
+                              : 'border-rose-600'
                         }`}
                       >
                         <div className="flex items-center gap-1.5 font-bold text-xs">
-                          {isSubjective ? (
-                            <span style={{ color: sheet.subjectColor }}>
-                              Self-Check Answer: {q.answerLabel}
-                            </span>
-                          ) : !hasAnswer ? (
+                          {!hasAnswer ? (
                             <span className="text-[var(--text-secondary)]">
                               Skipped · Answer: {q.answerLabel}
                             </span>
@@ -1122,22 +1192,6 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                           )}
                         </div>
 
-                        {q.subAnswers && q.subAnswers.length > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 pt-0.5">
-                            {q.subAnswers.map((sub) => (
-                              <div
-                                key={sub.label}
-                                className="border-b border-dashed border-[var(--border-hairline)] pb-1 text-xs flex items-center justify-between gap-2 tabular-nums"
-                              >
-                                <span className="font-bold text-[var(--text-primary)]">
-                                  {sub.label}
-                                </span>
-                                <span className="text-[var(--text-secondary)]">{sub.value}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
                         <p className="text-[var(--text-secondary)]">{q.solution}</p>
                       </div>
                     )}
@@ -1149,38 +1203,38 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
         </div>
       )}
 
-      {/* Bottom Finish & Submit CTA */}
+      {/* Submit button EXCLUSIVELY at the very bottom */}
       {!isSubmitted && (
-        <div className="pt-6 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="pt-6 border-t-[1.5px] border-slate-300 dark:border-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-0.5">
             <p className="font-display text-sm sm:text-base font-bold text-[var(--text-primary)] tabular-nums">
               {summary.attempted} of {summary.total} questions answered ·{' '}
               <span className="font-mono">{formatElapsedTime(session.elapsedSeconds)}</span>
             </p>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-xs text-[var(--text-secondary)]">
               {leftCount === 0
-                ? 'All questions answered! Submit now to reveal answers and your final result.'
-                : `${leftCount} question(s) remaining. You can still submit anytime to view results.`}
+                ? 'Saare questions complete! Submit karo aur final result + solutions dekho.'
+                : `${leftCount} question(s) baaki hain. Chaaho toh abhi bhi submit kar sakte ho.`}
             </p>
           </div>
           <button
             type="button"
             onClick={handleSubmitClick}
-            className="ss-btn-primary h-11 px-6 text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0"
+            className="ss-btn-primary w-full sm:w-auto sm:min-w-[290px] h-12 px-8 text-[14.5px] font-bold inline-flex items-center justify-center gap-2 shrink-0 shadow-md"
           >
-            <Send size={15} /> Submit Sheet & View Result
+            <Send size={16} /> Submit Sheet & View Result
           </button>
         </div>
       )}
 
-      {/* Clean inline submit confirmation modal when some questions are still unanswered */}
+      {/* Inline confirm modal when submitting with unanswered questions */}
       {confirmSubmitOpen && (
         <div
           className="fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-4"
           onClick={() => setConfirmSubmitOpen(false)}
         >
           <div
-            className="ss-card ss-modal-enter relative overflow-hidden max-w-sm w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card ss-modal-enter relative overflow-hidden max-w-sm w-full p-6 space-y-4 shadow-2xl border-[1.5px] border-slate-300 dark:border-slate-600"
             onClick={(e) => e.stopPropagation()}
           >
             <div
@@ -1202,7 +1256,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmSubmitOpen(false)}
-                className="ss-btn-secondary h-10 text-xs font-semibold"
+                className="ss-btn-secondary h-10 text-xs font-semibold border-[1.5px] border-slate-300 dark:border-slate-500"
               >
                 Keep Solving
               </button>

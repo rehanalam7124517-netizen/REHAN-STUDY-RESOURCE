@@ -221,10 +221,9 @@ export const PracticeSetsView: React.FC = () => {
                     setActiveSheetId(sheet.id);
                   }
                 }}
-                className="ss-card ss-card-interactive relative overflow-hidden p-5 space-y-4 cursor-pointer text-left"
+                className="ss-card ss-card-interactive relative overflow-hidden p-5 space-y-4 cursor-pointer text-left border-[1.5px] border-slate-300 dark:border-slate-600"
                 style={{
                   background: `linear-gradient(150deg, color-mix(in srgb, ${sheet.subjectColor} 11%, var(--surface-card)) 0%, var(--surface-card) 68%)`,
-                  borderColor: `color-mix(in srgb, ${sheet.subjectColor} 26%, transparent)`,
                 }}
               >
                 <div

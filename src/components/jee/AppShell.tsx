@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ChevronRight,
   ClipboardList,
+  Clock,
   Cloud,
   CloudOff,
   FileText,
@@ -20,6 +21,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  Pause,
+  Play,
   Plus,
   RefreshCw,
   RotateCw,
@@ -80,6 +83,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     signOutUser,
     syncNow,
     snapshot,
+    activeHeaderTimer,
   } = useApp();
   const [sheetOpen, setSheetOpen] = useState(false);
   const isNativeApp = isNativeCapacitorApp();
@@ -401,7 +405,45 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {renderSyncButton()}
+              {activeHeaderTimer && (
+                <button
+                  type="button"
+                  onClick={activeHeaderTimer.onToggle}
+                  disabled={activeHeaderTimer.submitted}
+                  aria-label={
+                    activeHeaderTimer.submitted
+                      ? 'Final time'
+                      : activeHeaderTimer.running
+                        ? 'Pause timer'
+                        : 'Start timer'
+                  }
+                  className={`h-[32px] px-2.5 sm:px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-bold tabular-nums border-[1.5px] transition-colors shrink-0 ${
+                    activeHeaderTimer.submitted
+                      ? 'border-emerald-500/60 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 cursor-default'
+                      : activeHeaderTimer.running
+                        ? 'border-violet-600 bg-violet-600 text-white shadow-sm'
+                        : 'border-slate-400 dark:border-slate-500 bg-[var(--surface-card)] text-[var(--text-primary)] hover:border-violet-600'
+                  }`}
+                >
+                  <Clock size={13} className="shrink-0" />
+                  <span className="font-mono">{activeHeaderTimer.formatted}</span>
+                  {!activeHeaderTimer.submitted && (
+                    <span className="inline-flex items-center gap-0.5 text-[10.5px] font-extrabold opacity-95">
+                      {activeHeaderTimer.running ? (
+                        <Pause size={11} />
+                      ) : (
+                        <>
+                          <Play size={11} />
+                          <span className="hidden sm:inline">Start</span>
+                        </>
+                      )}
+                    </span>
+                  )}
+                </button>
+              )}
+              <div className={activeHeaderTimer ? 'hidden sm:flex items-center' : 'flex items-center'}>
+                {renderSyncButton()}
+              </div>
               <button
                 type="button"
                 onClick={toggleTheme}

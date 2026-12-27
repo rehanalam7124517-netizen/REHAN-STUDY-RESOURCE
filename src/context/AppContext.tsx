@@ -53,6 +53,13 @@ export interface ConfirmOptions {
   onConfirm: () => void | Promise<void>;
 }
 
+export interface ActiveHeaderTimer {
+  formatted: string;
+  running: boolean;
+  submitted: boolean;
+  onToggle: () => void;
+}
+
 const VALID_SECTION_MAP: Record<NavSection, true> = {
   dashboard: true,
   schedule: true,
@@ -120,6 +127,8 @@ interface AppContextValue {
   dismissToast: (id: string) => void;
   requestConfirm: (options: ConfirmOptions) => void;
   closeConfirm: () => void;
+  activeHeaderTimer: ActiveHeaderTimer | null;
+  setActiveHeaderTimer: (timer: ActiveHeaderTimer | null) => void;
 }
 
 const EMPTY_SNAPSHOT: WorkspaceSnapshot = {
@@ -162,6 +171,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activePdfId, setActivePdfId] = useState<string | null>(null);
   const [activePdfPage, setActivePdfPage] = useState<number | null>(null);
   const [activePracticeSetId, setActivePracticeSetId] = useState<string | null>(null);
+  const [activeHeaderTimer, setActiveHeaderTimer] = useState<ActiveHeaderTimer | null>(null);
   const [addLectureWizardOpen, setAddLectureWizardOpen] = useState(false);
   const [addLectureDefaultSubject, setAddLectureDefaultSubject] = useState<string | undefined>(undefined);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -659,6 +669,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     dismissToast,
     requestConfirm: setConfirmState,
     closeConfirm: () => setConfirmState(null),
+    activeHeaderTimer,
+    setActiveHeaderTimer,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
