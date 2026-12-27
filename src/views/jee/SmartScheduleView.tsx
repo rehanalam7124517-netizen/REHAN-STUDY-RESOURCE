@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { formatShortDate, getTodayStr, isSunday } from '../../data/jeeDefaults';
 import {
   addSundayRecoveryBatch,
@@ -197,16 +198,22 @@ export const SmartScheduleView: React.FC = () => {
 
       {tab === 'queues' && (
         <div className="space-y-4">
-          {/* Subject selector (Full Width — fits all 3 subjects cleanly with no horizontal clipping) */}
-          <div
-            className={`grid gap-2 w-full ${
-              subjectMetrics.length === 3
-                ? 'grid-cols-3'
-                : subjectMetrics.length === 2
-                  ? 'grid-cols-2'
-                  : 'grid-cols-2 sm:grid-cols-3'
-            }`}
-          >
+          {/* Subject selector */}
+          <div className="w-full flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <ProSelect
+              value={activeSubjectId}
+              onChange={setSelectedSubject}
+              ariaLabel="Select subject queue"
+              size="md"
+              className="w-full sm:w-72"
+              options={subjectMetrics.map((m) => ({
+                value: m.subject.id,
+                label: m.subject.name,
+                color: m.subject.color,
+                badge: m.pendingLectures,
+              }))}
+            />
+            <div className="hidden lg:flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto">
             {subjectMetrics.map((m) => {
               const active = activeSubjectId === m.subject.id;
               return (
@@ -232,6 +239,7 @@ export const SmartScheduleView: React.FC = () => {
                 </button>
               );
             })}
+            </div>
           </div>
 
           {activeMetric && (
@@ -398,10 +406,10 @@ export const SmartScheduleView: React.FC = () => {
 
       {tab === 'sunday' && (
         <div className="space-y-5">
-          <form onSubmit={(e) => void handleSubmitSundayBatch(e)} className="ss-card relative overflow-hidden p-5 sm:p-6 space-y-5">
+          <form onSubmit={(e) => void handleSubmitSundayBatch(e)} className="ss-card relative overflow-visible p-5 sm:p-6 space-y-5">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0D9488] via-[#2563EB] to-[#7C3AED]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[inherit] bg-gradient-to-r from-[#0D9488] via-[#2563EB] to-[#7C3AED]"
             />
             <div className="space-y-1">
               <h3 className="font-display text-lg font-semibold">Smart Sunday Recovery</h3>
@@ -458,42 +466,41 @@ export const SmartScheduleView: React.FC = () => {
                       )}
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      <select
+                      <ProSelect
                         value={row.subjectId}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           setDraftItems((prev) =>
                             prev.map((it, i) =>
-                              i === idx ? { ...it, subjectId: e.target.value, chapterId: '' } : it
+                              i === idx ? { ...it, subjectId: val, chapterId: '' } : it
                             )
                           )
                         }
-                        className="ss-input px-3 h-9 text-xs"
-                      >
-                        {snapshot.subjects.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
+                        ariaLabel="Subject"
+                        options={snapshot.subjects.map((s) => ({
+                          value: s.id,
+                          label: s.name,
+                          color: s.color,
+                        }))}
+                      />
 
-                      <select
+                      <ProSelect
                         value={row.chapterId}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           setDraftItems((prev) =>
                             prev.map((it, i) =>
-                              i === idx ? { ...it, chapterId: e.target.value } : it
+                              i === idx ? { ...it, chapterId: val } : it
                             )
                           )
                         }
-                        className="ss-input px-3 h-9 text-xs"
-                      >
-                        <option value="">New / Default Chapter</option>
-                        {chapters.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.title}
-                          </option>
-                        ))}
-                      </select>
+                        ariaLabel="Chapter"
+                        options={[
+                          { value: '', label: 'New / Default Chapter' },
+                          ...chapters.map((c) => ({
+                            value: c.id,
+                            label: c.title,
+                          })),
+                        ]}
+                      />
 
                       <input
                         type="text"

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import {
   CHEM_CHEAT_PACKS,
   JEE_CONSTANTS,
@@ -136,18 +137,21 @@ export const ReferenceHubView: React.FC = () => {
               />
             </div>
             {tab === 'PERIODIC' && (
-              <select
+              <ProSelect
                 value={blockFilter}
-                onChange={(e) => setBlockFilter(e.target.value as 'ALL' | 's' | 'p' | 'd' | 'f')}
-                className="ss-input px-2.5 h-9 text-[12px] w-28 shrink-0"
-                aria-label="Filter periodic block"
-              >
-                <option value="ALL">All Blocks</option>
-                <option value="s">s-block</option>
-                <option value="p">p-block</option>
-                <option value="d">d-block</option>
-                <option value="f">f-block</option>
-              </select>
+                onChange={(v) => setBlockFilter(v as 'ALL' | 's' | 'p' | 'd' | 'f')}
+                ariaLabel="Filter periodic block"
+                fullWidth={false}
+                align="right"
+                className="w-36 shrink-0"
+                options={[
+                  { value: 'ALL', label: 'All Blocks' },
+                  { value: 's', label: 's-block', color: BLOCK_STYLES.s.color },
+                  { value: 'p', label: 'p-block', color: BLOCK_STYLES.p.color },
+                  { value: 'd', label: 'd-block', color: BLOCK_STYLES.d.color },
+                  { value: 'f', label: 'f-block', color: BLOCK_STYLES.f.color },
+                ]}
+              />
             )}
           </div>
         )}

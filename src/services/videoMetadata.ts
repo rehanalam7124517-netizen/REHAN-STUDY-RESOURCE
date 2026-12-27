@@ -27,9 +27,19 @@ const SUBJECT_KEYWORDS: Array<{ id: string; keywords: RegExp }> = [
       /\b(physics|kinematics|motion|projectile|newton|nlm|friction|work\s*energy|power|circular\s*motion|centre\s*of\s*mass|center\s*of\s*mass|com|momentum|collision|rotational|rotation|torque|moment\s*of\s*inertia|gravitation|shm|simple\s*harmonic|wave(s)?|sound|doppler|fluid(s)?|elasticity|surface\s*tension|viscosity|thermal|heat|calorimetry|ktg|thermodynamics|electrostatics|gauss|capacitor|capacitance|current\s*electricity|ohm|kirchhoff|magnetism|magnetic|emi|faraday|alternating\s*current|\bac\b|optics|ray\s*optics|wave\s*optics|lens|mirror|prism|modern\s*physics|photoelectric|bohr|nuclear|atom(s)?|semiconductor|logic\s*gate|unit(s)?\s*(and|&)?\s*dimension|vector(s)?|error\s*analysis)\b/i,
   },
   {
-    id: 'sub_chemistry',
+    id: 'sub_organic_chem',
     keywords:
-      /\b(chemistry|chem|mole\s*concept|stoichiometry|atomic\s*structure|periodic(\s*table)?|chemical\s*bonding|hybridization|vsepr|gaseous\s*state|states\s*of\s*matter|equilibrium|ionic\s*equilibrium|ph\b|buffer|redox|solutions|colligative|electrochemistry|nernst|chemical\s*kinetics|surface\s*chemistry|solid\s*state|metallurgy|p[\s-]*block|d[\s-]*block|f[\s-]*block|s[\s-]*block|coordination(\s*compounds)?|organic|goc|isomerism|hydrocarbon(s)?|alkane|alkene|alkyne|haloalkane|haloarene|alcohol|phenol|ether|aldehyde|ketone|carboxylic|amine(s)?|biomolecule(s)?|polymer(s)?|iupac|reaction\s*mechanism|sn1|sn2|aromatic|benzene|inorganic)\b/i,
+      /\b(organic|goc|isomerism|hydrocarbon(s)?|alkane|alkene|alkyne|haloalkane|haloarene|alcohol|phenol|ether|aldehyde|ketone|carboxylic|amine(s)?|biomolecule(s)?|polymer(s)?|iupac|reaction\s*mechanism|sn1|sn2|aromatic|benzene)\b/i,
+  },
+  {
+    id: 'sub_inorganic_chem',
+    keywords:
+      /\b(inorganic|periodic(\s*table)?|chemical\s*bonding|hybridization|vsepr|metallurgy|p[\s-]*block|d[\s-]*block|f[\s-]*block|s[\s-]*block|coordination(\s*compounds)?|salt\s*analysis)\b/i,
+  },
+  {
+    id: 'sub_physical_chem',
+    keywords:
+      /\b(physical\s*chem|chemistry|chem|mole\s*concept|stoichiometry|atomic\s*structure|structure\s*of\s*atom|gaseous\s*state|states\s*of\s*matter|equilibrium|ionic\s*equilibrium|ph\b|buffer|redox|solutions|colligative|electrochemistry|nernst|chemical\s*kinetics|surface\s*chemistry|solid\s*state)\b/i,
   },
   {
     id: 'sub_maths',

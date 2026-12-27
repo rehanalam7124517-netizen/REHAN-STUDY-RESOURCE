@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Play, Pause, RotateCcw, Check, Clock } from 'lucide-react';
 import type { StudentId, StudentProfile, StudySession, TimerBlockType } from '../types';
 import { recordStudySession, getStudySessions } from '../services/timerService';
+import { ProSelect } from './jee/ProSelect';
 
 interface StudyTimerModalProps {
   isOpen: boolean;
@@ -258,17 +259,15 @@ export const StudyTimerModal: React.FC<StudyTimerModalProps> = ({
                 <label className="text-[12px] font-medium text-[#636366] block mb-1">
                   Subject
                 </label>
-                <select
+                <ProSelect
                   value={selectedSubject}
-                  onChange={(e) => setSelectedSubject(e.target.value)}
-                  className="w-full min-h-[38px] px-2.5 rounded-[10px] bg-white border border-black/[0.08] text-[13px] font-medium text-[#1C1C1E] focus:outline-none focus:border-[#007AFF]"
-                >
-                  {profile.subjects.map((s) => (
-                    <option key={s} value={s} className="bg-white">
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedSubject}
+                  ariaLabel="Subject"
+                  options={profile.subjects.map((s) => ({
+                    value: s,
+                    label: s,
+                  }))}
+                />
               </div>
 
               <div>

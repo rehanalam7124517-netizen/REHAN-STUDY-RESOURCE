@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
 import {
   addExternalPdf,
@@ -163,10 +164,10 @@ export const PdfLibraryView: React.FC = () => {
       ) : (
         <>
       {/* Toolbar */}
-      <div className="ss-card relative overflow-hidden p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+      <div className="ss-card relative overflow-visible p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#D97706] via-[#E11D48] to-[#7C3AED]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[inherit] bg-gradient-to-r from-[#D97706] via-[#E11D48] to-[#7C3AED]"
         />
         <div className="relative flex-1 min-w-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -179,19 +180,17 @@ export const PdfLibraryView: React.FC = () => {
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 w-full lg:w-auto lg:flex-1 lg:max-w-xl">
-          <select
+        <div className="grid grid-cols-[1.2fr_0.9fr_1fr] gap-2 w-full lg:w-auto lg:flex-1 lg:max-w-xl">
+          <ProSelect
             value={uploadCategory}
-            onChange={(e) => setUploadCategory(e.target.value as PdfCategory)}
-            className="ss-input px-2.5 h-9 text-[12px] w-full min-w-0"
-            aria-label="Category for new upload"
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {PDF_CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setUploadCategory(v as PdfCategory)}
+            ariaLabel="Category for new upload"
+            options={CATEGORIES.map((c, idx) => ({
+              value: c,
+              label: PDF_CATEGORY_LABELS[c],
+              color: pdfColors[idx % pdfColors.length],
+            }))}
+          />
 
           <button
             type="button"
@@ -398,11 +397,11 @@ export const PdfLibraryView: React.FC = () => {
           <form
             onSubmit={(e) => void handleAddExternal(e)}
             onClick={(e) => e.stopPropagation()}
-            className="ss-card ss-modal-enter relative overflow-hidden max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card ss-modal-enter relative overflow-visible max-w-md w-full p-6 space-y-4 shadow-2xl"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#D97706] via-[#E11D48] to-[#7C3AED]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[inherit] bg-gradient-to-r from-[#D97706] via-[#E11D48] to-[#7C3AED]"
             />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">Add External PDF Link</h3>
@@ -432,29 +431,31 @@ export const PdfLibraryView: React.FC = () => {
               className="ss-input px-3.5 h-10 text-xs w-full"
             />
             <div className="grid grid-cols-2 gap-2.5">
-              <select
+              <ProSelect
                 value={urlCategory}
-                onChange={(e) => setUrlCategory(e.target.value as PdfCategory)}
-                className="ss-input px-3 h-10 text-xs w-full"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {PDF_CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </select>
-              <select
+                onChange={(v) => setUrlCategory(v as PdfCategory)}
+                ariaLabel="PDF category"
+                size="md"
+                options={CATEGORIES.map((c, idx) => ({
+                  value: c,
+                  label: PDF_CATEGORY_LABELS[c],
+                  color: pdfColors[idx % pdfColors.length],
+                }))}
+              />
+              <ProSelect
                 value={urlSubject}
-                onChange={(e) => setUrlSubject(e.target.value)}
-                className="ss-input px-3 h-10 text-xs w-full"
-              >
-                <option value="">Subject (optional)</option>
-                {snapshot.subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setUrlSubject}
+                ariaLabel="PDF subject"
+                size="md"
+                options={[
+                  { value: '', label: 'Subject (optional)' },
+                  ...snapshot.subjects.map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                    color: s.color,
+                  })),
+                ]}
+              />
             </div>
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button type="button" onClick={() => setShowUrlModal(false)} className="ss-btn-secondary h-10 text-xs">
@@ -476,11 +477,11 @@ export const PdfLibraryView: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="ss-card ss-modal-enter relative overflow-hidden max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card ss-modal-enter relative overflow-visible max-w-md w-full p-6 space-y-4 shadow-2xl"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#D97706] via-[#2563EB] to-[#0D9488]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[inherit] bg-gradient-to-r from-[#D97706] via-[#2563EB] to-[#0D9488]"
             />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">Edit PDF Details</h3>
@@ -500,42 +501,45 @@ export const PdfLibraryView: React.FC = () => {
               className="ss-input px-3.5 h-10 text-sm w-full"
             />
             <div className="grid grid-cols-2 gap-2.5">
-              <select
+              <ProSelect
                 value={editingPdf.category}
-                onChange={(e) => setEditingPdf({ ...editingPdf, category: e.target.value as PdfCategory })}
-                className="ss-input px-3 h-10 text-xs w-full"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {PDF_CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </select>
-              <select
+                onChange={(v) => setEditingPdf({ ...editingPdf, category: v as PdfCategory })}
+                ariaLabel="PDF category"
+                size="md"
+                options={CATEGORIES.map((c, idx) => ({
+                  value: c,
+                  label: PDF_CATEGORY_LABELS[c],
+                  color: pdfColors[idx % pdfColors.length],
+                }))}
+              />
+              <ProSelect
                 value={editingPdf.subjectId || ''}
-                onChange={(e) => setEditingPdf({ ...editingPdf, subjectId: e.target.value || undefined })}
-                className="ss-input px-3 h-10 text-xs w-full"
-              >
-                <option value="">No subject</option>
-                {snapshot.subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setEditingPdf({ ...editingPdf, subjectId: v || undefined })}
+                ariaLabel="PDF subject"
+                size="md"
+                options={[
+                  { value: '', label: 'No subject' },
+                  ...snapshot.subjects.map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                    color: s.color,
+                  })),
+                ]}
+              />
             </div>
-            <select
+            <ProSelect
               value={editingPdf.lectureId || ''}
-              onChange={(e) => setEditingPdf({ ...editingPdf, lectureId: e.target.value || undefined })}
-              className="ss-input px-3 h-10 text-xs w-full"
-            >
-              <option value="">No linked lecture</option>
-              {snapshot.lectures.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.title}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setEditingPdf({ ...editingPdf, lectureId: v || undefined })}
+              ariaLabel="Linked lecture"
+              size="md"
+              options={[
+                { value: '', label: 'No linked lecture' },
+                ...snapshot.lectures.map((l) => ({
+                  value: l.id,
+                  label: l.title,
+                })),
+              ]}
+            />
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button type="button" onClick={() => setEditingPdf(null)} className="ss-btn-secondary h-10 text-xs">
                 Cancel

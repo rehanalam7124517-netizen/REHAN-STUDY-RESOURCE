@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import {
   checkForAppUpdate,
@@ -481,17 +482,17 @@ export const SettingsView: React.FC = () => {
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                 Default Playback Speed
               </label>
-              <select
-                value={defaultSpeed}
-                onChange={(e) => setDefaultSpeed(Number(e.target.value))}
-                className="ss-input px-3.5 h-10 text-xs w-full"
-              >
-                {[0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => (
-                  <option key={s} value={s}>
-                    {s}x
-                  </option>
-                ))}
-              </select>
+              <ProSelect
+                value={String(defaultSpeed)}
+                onChange={(v) => setDefaultSpeed(Number(v))}
+                ariaLabel="Default Playback Speed"
+                size="md"
+                options={[0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => ({
+                  value: String(s),
+                  label: `${s}x`,
+                  description: s === 1 ? 'Normal speed' : s > 1 ? 'Faster lecture pace' : 'Slower review pace',
+                }))}
+              />
             </div>
             <div className="flex flex-col justify-end gap-2 text-xs text-[var(--text-secondary)]">
               <label className="inline-flex items-center gap-2">

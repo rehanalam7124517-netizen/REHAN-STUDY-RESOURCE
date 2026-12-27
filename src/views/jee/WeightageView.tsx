@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { BarChart2, Flame, Search, Sparkles, TrendingUp } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { JEE_CHAPTER_WEIGHTAGE, type WeightageTier } from '../../data/jeeWeightage';
 import { FORMULA_SUBJECT_META, type FormulaSubject } from '../../data/jeeFormulas';
 import { updateUserSettings } from '../../services/jeeStore';
@@ -136,40 +137,40 @@ export const WeightageView: React.FC = () => {
             className="ss-input pl-9 pr-3.5 h-9 text-[12.5px] w-full"
           />
         </div>
-        <div className="grid grid-cols-3 gap-1.5 w-full">
-          <select
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full">
+          <ProSelect
             value={subject}
-            onChange={(e) => setSubject(e.target.value as 'ALL' | FormulaSubject)}
-            className="ss-input px-2 h-9 text-[12px] w-full"
-            aria-label="Filter subject"
-          >
-            <option value="ALL">All Subjects</option>
-            <option value="PHYSICS">Physics</option>
-            <option value="CHEMISTRY">Chemistry</option>
-            <option value="MATHS">Maths</option>
-          </select>
-          <select
+            onChange={(v) => setSubject(v as 'ALL' | FormulaSubject)}
+            ariaLabel="Filter subject"
+            options={[
+              { value: 'ALL', label: 'All Subjects' },
+              { value: 'PHYSICS', label: 'Physics', color: '#2563EB' },
+              { value: 'CHEMISTRY', label: 'Chemistry', color: '#0D9488' },
+              { value: 'MATHS', label: 'Maths', color: '#7C3AED' },
+            ]}
+          />
+          <ProSelect
             value={classFilter}
-            onChange={(e) => setClassFilter(e.target.value as 'ALL' | '11' | '12')}
-            className="ss-input px-2 h-9 text-[12px] w-full"
-            aria-label="Filter class"
-          >
-            <option value="ALL">All Class</option>
-            <option value="11">Class 11th</option>
-            <option value="12">Class 12th</option>
-          </select>
-          <select
+            onChange={(v) => setClassFilter(v as 'ALL' | '11' | '12')}
+            ariaLabel="Filter class"
+            options={[
+              { value: 'ALL', label: 'All Class' },
+              { value: '11', label: 'Class 11th' },
+              { value: '12', label: 'Class 12th' },
+            ]}
+          />
+          <ProSelect
             value={heatFilter}
-            onChange={(e) => setHeatFilter(e.target.value as 'ALL' | ChapterHeat)}
-            className="ss-input px-2 h-9 text-[12px] w-full"
-            aria-label="Filter status"
-          >
-            <option value="ALL">All Status</option>
-            <option value="WEAK">Weak</option>
-            <option value="REVISING">Revising</option>
-            <option value="STRONG">Strong</option>
-            <option value="NOT_STARTED">Todo</option>
-          </select>
+            onChange={(v) => setHeatFilter(v as 'ALL' | ChapterHeat)}
+            ariaLabel="Filter status"
+            options={[
+              { value: 'ALL', label: 'All Status' },
+              { value: 'WEAK', label: 'Weak', color: '#E11D48' },
+              { value: 'REVISING', label: 'Revising', color: '#D97706' },
+              { value: 'STRONG', label: 'Strong', color: '#059669' },
+              { value: 'NOT_STARTED', label: 'Todo', color: '#64748B' },
+            ]}
+          />
         </div>
       </div>
 

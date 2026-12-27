@@ -73,12 +73,34 @@ export function buildDefaultSubjects(ownerId: string): Subject[] {
       updatedAt: now,
     },
     {
-      id: 'sub_chemistry',
+      id: 'sub_physical_chem',
       ownerId,
-      name: 'Chemistry',
-      shortName: 'CHEM',
-      color: '#10B981',
+      name: 'Physical Chemistry',
+      shortName: 'PHY-C',
+      color: '#0D9488',
       order: 2,
+      courseName: 'JEE 2028 Core',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'sub_inorganic_chem',
+      ownerId,
+      name: 'Inorganic Chemistry',
+      shortName: 'INORG',
+      color: '#D97706',
+      order: 3,
+      courseName: 'JEE 2028 Core',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'sub_organic_chem',
+      ownerId,
+      name: 'Organic Chemistry',
+      shortName: 'ORG',
+      color: '#DB2777',
+      order: 4,
       courseName: 'JEE 2028 Core',
       createdAt: now,
       updatedAt: now,
@@ -88,8 +110,8 @@ export function buildDefaultSubjects(ownerId: string): Subject[] {
       ownerId,
       name: 'Mathematics',
       shortName: 'MATH',
-      color: '#8B5CF6',
-      order: 3,
+      color: '#7C3AED',
+      order: 5,
       courseName: 'JEE 2028 Core',
       createdAt: now,
       updatedAt: now,
@@ -119,7 +141,7 @@ export function buildDefaultSettings(ownerId: string, theme: 'dark' | 'light' = 
 
 /**
  * Explicitly user-triggered initializer to create a configurable initial backlog queue
- * (default: 24 pending lectures + 24 linked practice sets across the 3 JEE subjects).
+ * (default: 24 pending lectures + 24 linked practice sets across the 5 JEE subjects).
  * Never invoked automatically to avoid fake data.
  */
 export function buildInitialBacklogBundle(
@@ -136,14 +158,9 @@ export function buildInitialBacklogBundle(
 
   const templateChapters: Record<string, string[]> = {
     sub_physics: ['Basic Maths & Vectors', 'Units & Dimensions', 'Kinematics'],
-    sub_chemistry: [
-      'Mole Concept',
-      'Atomic Structure',
-      'IUPAC Nomenclature',
-      'General Organic Chemistry',
-      'Periodic Classification',
-      'Chemical Bonding',
-    ],
+    sub_physical_chem: ['Mole Concept', 'Atomic Structure'],
+    sub_inorganic_chem: ['Periodic Classification', 'Chemical Bonding'],
+    sub_organic_chem: ['IUPAC Nomenclature', 'Isomerism & GOC'],
     sub_maths: ['Basic Mathematics', 'Sets & Relations', 'Quadratic Equations'],
   };
 

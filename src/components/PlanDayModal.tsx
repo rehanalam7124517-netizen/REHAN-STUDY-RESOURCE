@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Check } from 'lucide-react';
 import type { PlanDay, PlanStatus } from '../types';
+import { ProSelect } from './jee/ProSelect';
 
 interface PlanDayModalProps {
   day: PlanDay | null;
@@ -125,17 +126,15 @@ export const PlanDayModal: React.FC<PlanDayModalProps> = ({
               <label className="text-[12px] font-medium text-[#636366] block mb-1">
                 Subject
               </label>
-              <select
+              <ProSelect
                 value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="apple-input w-full min-h-[40px] px-3 text-[13px] font-medium"
-              >
-                {availableSubjects.map((s) => (
-                  <option key={s} value={s} className="bg-white text-[#1C1C1E]">
-                    {s}
-                  </option>
-                ))}
-              </select>
+                onChange={setSubject}
+                ariaLabel="Subject"
+                options={availableSubjects.map((s) => ({
+                  value: s,
+                  label: s,
+                }))}
+              />
             </div>
 
             <div>

@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { CheckCircle2, Plus, RotateCw, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { addDays, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
 import {
   addRevisionTask,
@@ -85,10 +86,10 @@ export const RevisionView: React.FC = () => {
         secondaryStatValue={String(doneCount)}
         secondaryStatLabel="Revised"
       />
-      <form onSubmit={(e) => void handleAdd(e)} className="ss-card relative overflow-hidden p-5 space-y-3">
+      <form onSubmit={(e) => void handleAdd(e)} className="ss-card relative overflow-visible p-5 space-y-3">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#0D9488]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[inherit] bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#0D9488]"
         />
         <div className="font-display text-[15px] font-semibold">Schedule Revision Topic</div>
         <div className="flex flex-col lg:flex-row gap-2 w-full">
@@ -100,36 +101,34 @@ export const RevisionView: React.FC = () => {
             onChange={(e) => setTitle(e.target.value)}
             className="ss-input px-3 h-9 text-[12.5px] w-full lg:flex-1 min-w-0"
           />
-          <div className="grid grid-cols-4 gap-1.5 w-full lg:w-[440px] shrink-0">
-            <select
+          <div className="grid grid-cols-2 sm:grid-cols-[1.25fr_1fr_0.9fr_auto] gap-2 w-full lg:w-[500px] shrink-0">
+            <ProSelect
               value={subjectId}
-              onChange={(e) => setSubjectId(e.target.value)}
-              className="ss-input px-2 h-9 text-[12px] w-full min-w-0"
-              aria-label="Subject"
-            >
-              {snapshot.subjects.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.shortName}
-                </option>
-              ))}
-            </select>
+              onChange={setSubjectId}
+              ariaLabel="Subject"
+              options={snapshot.subjects.map((s) => ({
+                value: s.id,
+                label: s.shortName,
+                color: s.color,
+              }))}
+            />
             <input
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="ss-input px-1.5 h-9 text-[11px] w-full min-w-0"
+              className="ss-input px-2 h-9.5 text-[11.5px] w-full min-w-0"
               aria-label="Due date"
             />
-            <select
+            <ProSelect
               value={priority}
-              onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-              className="ss-input px-2 h-9 text-[12px] w-full min-w-0"
-              aria-label="Priority"
-            >
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Med</option>
-              <option value="LOW">Low</option>
-            </select>
+              onChange={(v) => setPriority(v as PriorityLevel)}
+              ariaLabel="Priority"
+              options={[
+                { value: 'HIGH', label: 'High', color: '#E11D48' },
+                { value: 'MEDIUM', label: 'Medium', color: '#D97706' },
+                { value: 'LOW', label: 'Low', color: '#0D9488' },
+              ]}
+            />
             <button
               type="submit"
               className="ss-btn-primary h-9 px-2 text-[12px] w-full min-w-0 inline-flex items-center justify-center gap-1 whitespace-nowrap"

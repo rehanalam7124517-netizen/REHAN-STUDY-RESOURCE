@@ -138,78 +138,77 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
   let finalScheduleHistory = scheduleHistory;
   let finalSettings = settingsList.find((s) => s.id === 'default') || settingsList[0] || null;
 
-  // Bootstrap empty structural defaults (3 JEE subjects + neutral settings) without fake progress
+  // Bootstrap structural defaults (5 JEE subjects: Physics, Physical/Inorganic/Organic Chem, Maths)
   if (finalSubjects.length === 0) {
     const ownerId = getOwnerId();
     finalSubjects = buildDefaultSubjects(ownerId);
     await idbPutMany('subjects', finalSubjects);
   } else {
-    // Non-destructively consolidate legacy Physical / Organic / Inorganic Chemistry into one Chemistry subject
-    const LEGACY_CHEM_ORDER: Record<string, number> = {
-      sub_physical_chem: 0,
-      sub_organic_chem: 1,
-      sub_inorganic_chem: 2,
-    };
-    const isLegacyChem = (id?: string) => Boolean(id && id in LEGACY_CHEM_ORDER);
-    const legacyChemSubjects = finalSubjects.filter((s) => isLegacyChem(s.id));
-    const hasLegacyRefs =
-      legacyChemSubjects.length > 0 ||
-      finalChapters.some((x) => isLegacyChem(x.subjectId)) ||
-      finalLectures.some((x) => isLegacyChem(x.subjectId)) ||
-      finalPracticeSets.some((x) => isLegacyChem(x.subjectId)) ||
-      finalPdfs.some((x) => isLegacyChem(x.subjectId)) ||
-      finalBookmarks.some((x) => isLegacyChem(x.subjectId)) ||
-      finalNotes.some((x) => isLegacyChem(x.subjectId)) ||
-      finalDailyTasks.some((x) => isLegacyChem(x.subjectId)) ||
-      finalStudySessions.some((x) => isLegacyChem(x.subjectId)) ||
-      finalRevisionTasks.some((x) => isLegacyChem(x.subjectId)) ||
-      finalScheduleHistory.some((x) => isLegacyChem(x.subjectId));
+    // Non-destructively ensure Physical, Inorganic & Organic Chemistry are 3 separate subjects
+    const ownerId = getOwnerId();
+    const now = new Date().toISOString();
+    const defaults = buildDefaultSubjects(ownerId);
+    const defaultById = new Map(defaults.map((d) => [d.id, d]));
+    const chemBranchIds = ['sub_physical_chem', 'sub_inorganic_chem', 'sub_organic_chem'] as const;
+    const missingChemBranches = chemBranchIds.filter((id) => !finalSubjects.some((s) => s.id === id));
+    const unifiedChem = finalSubjects.find((s) => s.id === 'sub_chemistry');
 
-    if (hasLegacyRefs) {
-      const ownerId = getOwnerId();
-      const now = new Date().toISOString();
-      const hasUnifiedChem = finalSubjects.some((s) => s.id === 'sub_chemistry');
-      const keptSubjects: Subject[] = finalSubjects
-        .filter((s) => !isLegacyChem(s.id))
-        .map((s) => (s.id === 'sub_maths' && s.order === 5 ? { ...s, order: 3, updatedAt: now } : s));
+    if (missingChemBranches.length > 0 || unifiedChem) {
+      const nextSubjects: Subject[] = finalSubjects
+        .filter((s) => s.id !== 'sub_chemistry')
+        .map((s) => {
+          const def = defaultById.get(s.id);
+          if (s.id === 'sub_maths' && s.order !== 5) {
+            return { ...s, order: 5, updatedAt: now };
+          }
+          if (def && (s.id === 'sub_physical_chem' || s.id === 'sub_inorganic_chem' || s.id === 'sub_organic_chem')) {
+            return { ...s, order: def.order, updatedAt: now };
+          }
+          return s;
+        });
 
-      if (!hasUnifiedChem) {
-        const chemSub: Subject = {
-          id: 'sub_chemistry',
-          ownerId,
-          name: 'Chemistry',
-          shortName: 'CHEM',
-          color: '#10B981',
-          order: 2,
-          courseName: legacyChemSubjects[0]?.courseName || 'JEE 2028 Core',
-          createdAt: legacyChemSubjects[0]?.createdAt || now,
-          updatedAt: now,
-        };
-        keptSubjects.push(chemSub);
-        await idbPut('subjects', chemSub);
-        await queueSyncSet('subjects', chemSub.id, chemSub as unknown as Record<string, unknown>);
+      for (const id of missingChemBranches) {
+        const created = defaultById.get(id)!;
+        nextSubjects.push(created);
+        await idbPut('subjects', created);
+        await queueSyncSet('subjects', created.id, created as unknown as Record<string, unknown>);
       }
 
-      const mathsToUpdate = keptSubjects.find((s) => s.id === 'sub_maths' && s.updatedAt === now);
-      if (mathsToUpdate) {
-        await idbPut('subjects', mathsToUpdate);
-        await queueSyncSet('subjects', mathsToUpdate.id, mathsToUpdate as unknown as Record<string, unknown>);
+      if (unifiedChem) {
+        await idbDelete('subjects', 'sub_chemistry');
+        await queueSyncDelete('subjects', 'sub_chemistry');
       }
 
-      for (const oldSub of legacyChemSubjects) {
-        await idbDelete('subjects', oldSub.id);
-        await queueSyncDelete('subjects', oldSub.id);
+      const changedOrderSubs = nextSubjects.filter(
+        (s) => s.updatedAt === now && !missingChemBranches.includes(s.id as (typeof chemBranchIds)[number])
+      );
+      if (changedOrderSubs.length > 0) {
+        await idbPutMany('subjects', changedOrderSubs);
+        for (const s of changedOrderSubs) {
+          await queueSyncSet('subjects', s.id, s as unknown as Record<string, unknown>);
+        }
       }
-      finalSubjects = keptSubjects;
+      finalSubjects = nextSubjects.sort((a, b) => a.order - b.order);
 
-      const remapCollection = async <T extends { id: string; subjectId?: string; updatedAt: string }>(
+      const inferChemBranch = (text = ''): string => {
+        const t = text.toLowerCase();
+        if (/(iupac|isomer|organic|goc|hydrocarbon|alkane|alkene|alkyne|alcohol|phenol|ether|aldehyde|ketone|acid|amine|haloalkane|biomolecule|polymer|sn1|sn2|benzene|aromatic)/.test(t)) {
+          return 'sub_organic_chem';
+        }
+        if (/(periodic|bonding|vsepr|mot|coordination|p[\s-]*block|d[\s-]*block|f[\s-]*block|s[\s-]*block|metallurgy|inorganic|salt)/.test(t)) {
+          return 'sub_inorganic_chem';
+        }
+        return 'sub_physical_chem';
+      };
+
+      const remapChemRefs = async <T extends { id: string; subjectId?: string; title?: string; updatedAt: string }>(
         col: CollectionName,
         rows: T[]
       ): Promise<T[]> => {
         const changed: T[] = [];
         const next = rows.map((row) => {
-          if (isLegacyChem(row.subjectId)) {
-            const updated = { ...row, subjectId: 'sub_chemistry', updatedAt: now };
+          if (row.subjectId === 'sub_chemistry') {
+            const updated = { ...row, subjectId: inferChemBranch(row.title || ''), updatedAt: now };
             changed.push(updated);
             return updated;
           }
@@ -224,50 +223,16 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
         return next;
       };
 
-      // Re-sequence merged Chemistry lecture queueOrder cleanly without interrupting backlog order
-      const chemLecturesOrig = finalLectures
-        .filter((l) => l.subjectId === 'sub_chemistry' || isLegacyChem(l.subjectId))
-        .sort((a, b) => {
-          const ao = a.subjectId === 'sub_chemistry' ? -1 : LEGACY_CHEM_ORDER[a.subjectId] ?? 9;
-          const bo = b.subjectId === 'sub_chemistry' ? -1 : LEGACY_CHEM_ORDER[b.subjectId] ?? 9;
-          if (ao !== bo) return ao - bo;
-          if (a.queueOrder !== b.queueOrder) return a.queueOrder - b.queueOrder;
-          return a.scheduledDate.localeCompare(b.scheduledDate);
-        });
-      if (chemLecturesOrig.length > 0) {
-        const changedLecs: Lecture[] = [];
-        const lecPatch = new Map<string, Lecture>();
-        chemLecturesOrig.forEach((lec, idx) => {
-          const nextOrder = idx + 1;
-          if (isLegacyChem(lec.subjectId) || lec.queueOrder !== nextOrder) {
-            const updated: Lecture = {
-              ...lec,
-              subjectId: 'sub_chemistry',
-              queueOrder: nextOrder,
-              updatedAt: now,
-            };
-            changedLecs.push(updated);
-            lecPatch.set(updated.id, updated);
-          }
-        });
-        if (changedLecs.length > 0) {
-          await idbPutMany('lectures', changedLecs);
-          for (const item of changedLecs) {
-            await queueSyncSet('lectures', item.id, item as unknown as Record<string, unknown>);
-          }
-          finalLectures = finalLectures.map((l) => lecPatch.get(l.id) || l);
-        }
-      }
-
-      finalChapters = await remapCollection('chapters', finalChapters);
-      finalPracticeSets = await remapCollection('practiceSets', finalPracticeSets);
-      finalPdfs = await remapCollection('pdfs', finalPdfs);
-      finalBookmarks = await remapCollection('bookmarks', finalBookmarks);
-      finalNotes = await remapCollection('notes', finalNotes);
-      finalDailyTasks = await remapCollection('dailyTasks', finalDailyTasks);
-      finalStudySessions = await remapCollection('studySessions', finalStudySessions);
-      finalRevisionTasks = await remapCollection('revisionTasks', finalRevisionTasks);
-      finalScheduleHistory = await remapCollection('scheduleHistory', finalScheduleHistory);
+      finalChapters = await remapChemRefs('chapters', finalChapters);
+      finalLectures = await remapChemRefs('lectures', finalLectures);
+      finalPracticeSets = await remapChemRefs('practiceSets', finalPracticeSets);
+      finalPdfs = await remapChemRefs('pdfs', finalPdfs);
+      finalBookmarks = await remapChemRefs('bookmarks', finalBookmarks);
+      finalNotes = await remapChemRefs('notes', finalNotes);
+      finalDailyTasks = await remapChemRefs('dailyTasks', finalDailyTasks);
+      finalStudySessions = await remapChemRefs('studySessions', finalStudySessions);
+      finalRevisionTasks = await remapChemRefs('revisionTasks', finalRevisionTasks);
+      finalScheduleHistory = await remapChemRefs('scheduleHistory', finalScheduleHistory);
     }
   }
   if (!finalSettings) {
@@ -1022,7 +987,9 @@ export async function migrateLegacyLocalStorageData(): Promise<{
   const subjectLookup = (name = ''): string => {
     const n = name.toLowerCase();
     if (n.includes('physic')) return 'sub_physics';
-    if (n.includes('chem') || n.includes('organic')) return 'sub_chemistry';
+    if (n.includes('organic') || n.includes('iupac') || n.includes('isomer')) return 'sub_organic_chem';
+    if (n.includes('inorganic') || n.includes('periodic') || n.includes('bond')) return 'sub_inorganic_chem';
+    if (n.includes('chem')) return 'sub_physical_chem';
     if (n.includes('math')) return 'sub_maths';
     return defaultSubId;
   };

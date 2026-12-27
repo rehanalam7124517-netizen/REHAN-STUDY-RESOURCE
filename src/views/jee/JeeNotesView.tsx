@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
 import { addDays, getTodayStr } from '../../data/jeeDefaults';
 import { addRevisionTask, deleteNote, saveNote } from '../../services/jeeStore';
@@ -197,10 +198,10 @@ export const JeeNotesView: React.FC = () => {
         <SharedLibraryPanel itemType="NOTE" />
       ) : (
         <>
-      <div className="ss-card relative overflow-hidden p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
+      <div className="ss-card relative overflow-visible p-4 flex flex-col lg:flex-row lg:items-center gap-2.5">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#10B981] via-[#0D9488] to-[#2563EB]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[inherit] bg-gradient-to-r from-[#10B981] via-[#0D9488] to-[#2563EB]"
         />
         <div className="relative flex-1 min-w-0">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -212,33 +213,34 @@ export const JeeNotesView: React.FC = () => {
             className="ss-input pl-9 pr-3.5 h-10 text-[13px] w-full"
           />
         </div>
-        <div className="grid grid-cols-3 gap-1.5 w-full lg:w-auto lg:flex-1 lg:max-w-xl">
-          <select
+        <div className="grid grid-cols-2 sm:grid-cols-[1.2fr_1fr_auto] gap-2 w-full lg:w-auto lg:flex-1 lg:max-w-xl">
+          <ProSelect
             value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-            className="ss-input px-2.5 h-9 text-[12px] w-full min-w-0"
-            aria-label="Filter subject"
-          >
-            <option value="ALL">Subjects</option>
-            {snapshot.subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={setSubjectFilter}
+            ariaLabel="Filter subject"
+            options={[
+              { value: 'ALL', label: 'All Subjects', badge: snapshot.notes.length },
+              ...snapshot.subjects.map((s) => ({
+                value: s.id,
+                label: s.name,
+                color: s.color,
+                badge: snapshot.notes.filter((n) => n.subjectId === s.id).length,
+              })),
+            ]}
+          />
+          <ProSelect
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as 'ALL' | JeeNoteType)}
-            className="ss-input px-2.5 h-9 text-[12px] w-full min-w-0"
-            aria-label="Filter note type"
-          >
-            <option value="ALL">Types</option>
-            {NOTE_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t.charAt(0) + t.slice(1).toLowerCase()}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setTypeFilter(v as 'ALL' | JeeNoteType)}
+            ariaLabel="Filter note type"
+            options={[
+              { value: 'ALL', label: 'All Types' },
+              ...NOTE_TYPES.map((t) => ({
+                value: t,
+                label: t.charAt(0) + t.slice(1).toLowerCase(),
+                color: typeColors[t],
+              })),
+            ]}
+          />
 
           <button
             type="button"
@@ -389,11 +391,11 @@ export const JeeNotesView: React.FC = () => {
           <form
             onSubmit={(e) => void handleSave(e)}
             onClick={(e) => e.stopPropagation()}
-            className="ss-card ss-modal-enter relative overflow-hidden max-w-lg w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card ss-modal-enter relative overflow-visible max-w-lg w-full p-6 space-y-4 shadow-2xl"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#10B981] via-[#0D9488] to-[#2563EB]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[inherit] bg-gradient-to-r from-[#10B981] via-[#0D9488] to-[#2563EB]"
             />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">
@@ -419,62 +421,64 @@ export const JeeNotesView: React.FC = () => {
             />
 
             <div className="grid grid-cols-2 gap-2.5">
-              <select
+              <ProSelect
                 value={subjectId}
-                onChange={(e) => {
-                  setSubjectId(e.target.value);
+                onChange={(val) => {
+                  setSubjectId(val);
                   setChapterId('');
                 }}
-                className="ss-input px-3 h-10 text-xs"
-              >
-                {snapshot.subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <select
+                ariaLabel="Subject"
+                size="md"
+                options={snapshot.subjects.map((s) => ({
+                  value: s.id,
+                  label: s.name,
+                  color: s.color,
+                }))}
+              />
+              <ProSelect
                 value={noteType}
-                onChange={(e) => setNoteType(e.target.value as JeeNoteType)}
-                className="ss-input px-3 h-10 text-xs"
-              >
-                {NOTE_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t.charAt(0) + t.slice(1).toLowerCase()}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setNoteType(v as JeeNoteType)}
+                ariaLabel="Note type"
+                size="md"
+                options={NOTE_TYPES.map((t) => ({
+                  value: t,
+                  label: t.charAt(0) + t.slice(1).toLowerCase(),
+                  color: typeColors[t],
+                }))}
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <select
+              <ProSelect
                 value={chapterId}
-                onChange={(e) => setChapterId(e.target.value)}
-                className="ss-input px-3 h-10 text-xs"
-              >
-                <option value="">Chapter (optional)</option>
-                {snapshot.chapters
-                  .filter((c) => c.subjectId === subjectId)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title}
-                    </option>
-                  ))}
-              </select>
-              <select
+                onChange={setChapterId}
+                ariaLabel="Chapter"
+                size="md"
+                options={[
+                  { value: '', label: 'Chapter (optional)' },
+                  ...snapshot.chapters
+                    .filter((c) => c.subjectId === subjectId)
+                    .map((c) => ({
+                      value: c.id,
+                      label: c.title,
+                    })),
+                ]}
+              />
+              <ProSelect
                 value={lectureId}
-                onChange={(e) => setLectureId(e.target.value)}
-                className="ss-input px-3 h-10 text-xs"
-              >
-                <option value="">Attach Lecture (opt)</option>
-                {snapshot.lectures
-                  .filter((l) => l.subjectId === subjectId)
-                  .map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.title}
-                    </option>
-                  ))}
-              </select>
+                onChange={setLectureId}
+                ariaLabel="Attach lecture"
+                size="md"
+                options={[
+                  { value: '', label: 'Attach Lecture (opt)' },
+                  ...snapshot.lectures
+                    .filter((l) => l.subjectId === subjectId)
+                    .map((l) => ({
+                      value: l.id,
+                      label: l.title,
+                    })),
+                ]}
+              />
             </div>
 
             <textarea

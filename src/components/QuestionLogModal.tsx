@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Plus, BarChart } from 'lucide-react';
+import { ProSelect } from './jee/ProSelect';
 
 interface QuestionLogModalProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export const QuestionLogModal: React.FC<QuestionLogModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/35 backdrop-blur-xs">
-      <div className="bg-white w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] shadow-2xl overflow-hidden">
+      <div className="bg-white w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] shadow-2xl overflow-visible">
         <div className="sm:hidden pt-2.5 flex justify-center">
           <div className="w-10 h-1 rounded-full bg-[#D1D1D6]" />
         </div>
@@ -75,17 +76,15 @@ export const QuestionLogModal: React.FC<QuestionLogModalProps> = ({
               <label className="text-[12px] font-medium text-[#636366] block mb-1">
                 Subject
               </label>
-              <select
+              <ProSelect
                 value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="apple-input w-full min-h-[40px] px-3 text-[13px] font-medium"
-              >
-                {availableSubjects.map((s) => (
-                  <option key={s} value={s} className="bg-white">
-                    {s}
-                  </option>
-                ))}
-              </select>
+                onChange={setSubject}
+                ariaLabel="Subject"
+                options={availableSubjects.map((s) => ({
+                  value: s,
+                  label: s,
+                }))}
+              />
             </div>
 
             <div>

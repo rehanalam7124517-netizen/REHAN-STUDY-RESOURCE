@@ -5,13 +5,31 @@ import { MATHS_TRIG_EQUATIONS_SHEET } from './sheets/mathsTrigEquationsSheet';
 import { MATHS_QUADRATIC_SHEET } from './sheets/mathsQuadraticSheet';
 import { MATHS_SEQUENCE_SHEET } from './sheets/mathsSequenceSheet';
 import { MATHS_BINOMIAL_SHEET } from './sheets/mathsBinomialSheet';
+import { PHYSICS_BASIC_MATHS_SHEET } from './sheets/physicsBasicMathsSheet';
+import { PHYSICS_UNITS_SHEET } from './sheets/physicsUnitsSheet';
+import { PHYSICS_VECTOR_SHEET } from './sheets/physicsVectorSheet';
+import { PHYSICS_MOTION_PLANE_SHEET } from './sheets/physicsMotionPlaneSheet';
+import { PHYSICS_RELATIVE_MOTION_SHEET } from './sheets/physicsRelativeMotionSheet';
+import { PHYSICS_NLM_SHEET } from './sheets/physicsNlmSheet';
+import { PHYSICS_FRICTION_SHEET } from './sheets/physicsFrictionSheet';
+import { PHYSICS_CIRCULAR_MOTION_SHEET } from './sheets/physicsCircularMotionSheet';
+import { PHYSICS_WORK_POWER_ENERGY_SHEET } from './sheets/physicsWorkPowerEnergySheet';
+import { CHEM_MOLE_CONCEPT_SHEET } from './sheets/chemMoleConceptSheet';
+import { CHEM_STRUCTURE_ATOM_SHEET } from './sheets/chemStructureAtomSheet';
+import { CHEM_PERIODIC_TABLE_SHEET } from './sheets/chemPeriodicTableSheet';
+import { CHEM_CHEMICAL_BONDING_SHEET } from './sheets/chemChemicalBondingSheet';
+import { CHEM_IUPAC_SHEET } from './sheets/chemIupacSheet';
+import { CHEM_IUPAC_WORKSHEET } from './sheets/chemIupacPracticeSheet';
+import { CHEM_ISOMERISM_SHEET } from './sheets/chemIsomerismSheet';
 import type { BuiltinPracticeSheet, PracticeQuestion } from '../types/practiceSheet';
 
 /**
  * Central registry for all native, single-page built-in Practice Sheets.
- * Ordered: Basic Mathematics → Sets → Trig Ratios → Trig Equations → Quadratic → Sequence & Series → Binomial Theorem.
+ * Grouped by subject:
+ *   Mathematics (7) → Physics (9) → Physical Chemistry (2) → Inorganic Chemistry (2) → Organic Chemistry (3)
  */
 export const BUILTIN_PRACTICE_SHEETS: BuiltinPracticeSheet[] = [
+  // Mathematics (exact original order)
   MATHS_BASIC_SHEET,
   MATHS_SETS_SHEET,
   MATHS_TRIG_RATIOS_SHEET,
@@ -19,6 +37,26 @@ export const BUILTIN_PRACTICE_SHEETS: BuiltinPracticeSheet[] = [
   MATHS_QUADRATIC_SHEET,
   MATHS_SEQUENCE_SHEET,
   MATHS_BINOMIAL_SHEET,
+  // Physics
+  PHYSICS_BASIC_MATHS_SHEET,
+  PHYSICS_UNITS_SHEET,
+  PHYSICS_VECTOR_SHEET,
+  PHYSICS_MOTION_PLANE_SHEET,
+  PHYSICS_RELATIVE_MOTION_SHEET,
+  PHYSICS_NLM_SHEET,
+  PHYSICS_FRICTION_SHEET,
+  PHYSICS_CIRCULAR_MOTION_SHEET,
+  PHYSICS_WORK_POWER_ENERGY_SHEET,
+  // Physical Chemistry
+  CHEM_MOLE_CONCEPT_SHEET,
+  CHEM_STRUCTURE_ATOM_SHEET,
+  // Inorganic Chemistry
+  CHEM_PERIODIC_TABLE_SHEET,
+  CHEM_CHEMICAL_BONDING_SHEET,
+  // Organic Chemistry (both IUPAC sheets + Isomerism)
+  CHEM_IUPAC_WORKSHEET,
+  CHEM_IUPAC_SHEET,
+  CHEM_ISOMERISM_SHEET,
 ];
 
 export interface SheetQuestionProgress {

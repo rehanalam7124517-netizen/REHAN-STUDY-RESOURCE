@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { DesktopFitFrame } from '../../components/jee/DesktopFitFrame';
 import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
 import { extractYouTubeVideoId, formatSeconds, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
@@ -176,13 +177,13 @@ export const LecturesView: React.FC = () => {
             <>
             {/* Wide Full-Width Desktop Toolbar — no artificial max-width cap */}
             <div
-              className={`ss-card relative overflow-hidden p-3 sm:px-4 sm:py-3.5 flex gap-2.5 ${
+              className={`ss-card relative overflow-visible p-3 sm:px-4 sm:py-3.5 flex gap-2.5 ${
                 isWideCanvas ? 'flex-row items-center' : 'flex-col md:flex-row md:items-center'
               }`}
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#0D9488]"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[3px] rounded-t-[inherit] bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#0D9488]"
               />
               <div className="relative flex-1 min-w-0">
                 <Search
@@ -203,35 +204,36 @@ export const LecturesView: React.FC = () => {
                   isWideCanvas ? 'shrink-0' : 'w-full md:w-auto flex-wrap sm:flex-nowrap'
                 }`}
               >
-                <select
+                <ProSelect
                   value={subjectFilter}
-                  onChange={(e) => setSubjectFilter(e.target.value)}
-                  className={`ss-input px-2.5 h-9 text-[12px] ${
-                    isWideCanvas ? 'w-[140px]' : 'flex-1 sm:flex-none sm:w-[138px] min-w-0'
-                  }`}
-                  aria-label="Filter subject"
-                >
-                  <option value="ALL">All Subjects</option>
-                  {snapshot.subjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSubjectFilter}
+                  ariaLabel="Filter subject"
+                  fullWidth={false}
+                  className={isWideCanvas ? 'w-[180px]' : 'flex-1 sm:flex-none sm:w-[178px] min-w-[138px]'}
+                  options={[
+                    { value: 'ALL', label: 'All Subjects', badge: snapshot.lectures.length },
+                    ...snapshot.subjects.map((s) => ({
+                      value: s.id,
+                      label: s.name,
+                      color: s.color,
+                      badge: snapshot.lectures.filter((l) => l.subjectId === s.id).length,
+                    })),
+                  ]}
+                />
 
-                <select
+                <ProSelect
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as 'ALL' | LectureStatus)}
-                  className={`ss-input px-2.5 h-9 text-[12px] ${
-                    isWideCanvas ? 'w-[132px]' : 'flex-1 sm:flex-none sm:w-[126px] min-w-0'
-                  }`}
-                  aria-label="Filter status"
-                >
-                  <option value="ALL">All Status</option>
-                  <option value="PENDING">Pending</option>
-                  <option value="IN_PROGRESS">In Progress</option>
-                  <option value="COMPLETED">Done</option>
-                </select>
+                  onChange={(v) => setStatusFilter(v as 'ALL' | LectureStatus)}
+                  ariaLabel="Filter status"
+                  fullWidth={false}
+                  className={isWideCanvas ? 'w-[144px]' : 'flex-1 sm:flex-none sm:w-[142px] min-w-[118px]'}
+                  options={[
+                    { value: 'ALL', label: 'All Status' },
+                    { value: 'PENDING', label: 'Pending', color: '#D97706' },
+                    { value: 'IN_PROGRESS', label: 'In Progress', color: '#2563EB' },
+                    { value: 'COMPLETED', label: 'Done', color: '#059669' },
+                  ]}
+                />
 
                 {/* Grid / List View Switch */}
                 <div className="inline-flex items-center p-0.5 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] shrink-0">

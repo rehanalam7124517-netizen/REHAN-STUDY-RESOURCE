@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { getTodayStr } from '../../data/jeeDefaults';
 import { FORMULA_SUBJECT_META, type FormulaSubject } from '../../data/jeeFormulas';
 import { addMistakeLog, deleteMistakeLog, updateMistakeLog } from '../../services/jeeStore';
@@ -111,28 +112,28 @@ export const MistakeLogView: React.FC = () => {
       {/* Quick Add Mistake Form */}
       <form onSubmit={handleAdd} className="ss-card p-3.5 sm:p-4 space-y-2.5">
         <div className="font-display text-[14px] font-bold">Log a New Mistake</div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full">
-          <select
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
+          <ProSelect
             value={subject}
-            onChange={(e) => setSubject(e.target.value as FormulaSubject)}
-            className="ss-input px-2 h-9 text-[12px] w-full"
-            aria-label="Subject"
-          >
-            <option value="PHYSICS">Physics</option>
-            <option value="CHEMISTRY">Chemistry</option>
-            <option value="MATHS">Maths</option>
-          </select>
-          <select
+            onChange={(v) => setSubject(v as FormulaSubject)}
+            ariaLabel="Subject"
+            options={[
+              { value: 'PHYSICS', label: 'Physics', color: '#2563EB' },
+              { value: 'CHEMISTRY', label: 'Chemistry', color: '#0D9488' },
+              { value: 'MATHS', label: 'Maths', color: '#7C3AED' },
+            ]}
+          />
+          <ProSelect
             value={errorType}
-            onChange={(e) => setErrorType(e.target.value as MistakeType)}
-            className="ss-input px-2 h-9 text-[12px] w-full"
-            aria-label="Error type"
-          >
-            <option value="SILLY">Silly Error</option>
-            <option value="CONCEPT">Concept Gap</option>
-            <option value="FORMULA">Formula Forgot</option>
-            <option value="TIME">Time Pressure</option>
-          </select>
+            onChange={(v) => setErrorType(v as MistakeType)}
+            ariaLabel="Error type"
+            options={[
+              { value: 'SILLY', label: 'Silly Error', color: '#D97706' },
+              { value: 'CONCEPT', label: 'Concept Gap', color: '#E11D48' },
+              { value: 'FORMULA', label: 'Formula Forgot', color: '#7C3AED' },
+              { value: 'TIME', label: 'Time Pressure', color: '#0284C7' },
+            ]}
+          />
           <input
             type="text"
             placeholder="Chapter / Topic..."
@@ -177,37 +178,43 @@ export const MistakeLogView: React.FC = () => {
             className="ss-input pl-9 pr-3.5 h-9 text-[12.5px] w-full"
           />
         </div>
-        <div className="grid grid-cols-3 gap-1.5 w-full">
-          <select
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full">
+          <ProSelect
             value={filterSub}
-            onChange={(e) => setFilterSub(e.target.value as 'ALL' | FormulaSubject)}
-            className="ss-input px-2 h-8 text-[11.5px] w-full"
-          >
-            <option value="ALL">All Subj</option>
-            <option value="PHYSICS">Physics</option>
-            <option value="CHEMISTRY">Chemistry</option>
-            <option value="MATHS">Maths</option>
-          </select>
-          <select
+            onChange={(v) => setFilterSub(v as 'ALL' | FormulaSubject)}
+            ariaLabel="Filter subject"
+            size="sm"
+            options={[
+              { value: 'ALL', label: 'All Subjects' },
+              { value: 'PHYSICS', label: 'Physics', color: '#2563EB' },
+              { value: 'CHEMISTRY', label: 'Chemistry', color: '#0D9488' },
+              { value: 'MATHS', label: 'Maths', color: '#7C3AED' },
+            ]}
+          />
+          <ProSelect
             value={filterErr}
-            onChange={(e) => setFilterErr(e.target.value as 'ALL' | MistakeType)}
-            className="ss-input px-2 h-8 text-[11.5px] w-full"
-          >
-            <option value="ALL">All Types</option>
-            <option value="SILLY">Silly Error</option>
-            <option value="CONCEPT">Concept Gap</option>
-            <option value="FORMULA">Formula Forgot</option>
-            <option value="TIME">Time Pressure</option>
-          </select>
-          <select
+            onChange={(v) => setFilterErr(v as 'ALL' | MistakeType)}
+            ariaLabel="Filter error type"
+            size="sm"
+            options={[
+              { value: 'ALL', label: 'All Types' },
+              { value: 'SILLY', label: 'Silly Error', color: '#D97706' },
+              { value: 'CONCEPT', label: 'Concept Gap', color: '#E11D48' },
+              { value: 'FORMULA', label: 'Formula Forgot', color: '#7C3AED' },
+              { value: 'TIME', label: 'Time Pressure', color: '#0284C7' },
+            ]}
+          />
+          <ProSelect
             value={filterState}
-            onChange={(e) => setFilterState(e.target.value as 'ALL' | 'OPEN' | 'FIXED')}
-            className="ss-input px-2 h-8 text-[11.5px] w-full"
-          >
-            <option value="ALL">All Status</option>
-            <option value="OPEN">Open</option>
-            <option value="FIXED">Fixed</option>
-          </select>
+            onChange={(v) => setFilterState(v as 'ALL' | 'OPEN' | 'FIXED')}
+            ariaLabel="Filter status"
+            size="sm"
+            options={[
+              { value: 'ALL', label: 'All Status' },
+              { value: 'OPEN', label: 'Open', color: '#E11D48' },
+              { value: 'FIXED', label: 'Fixed', color: '#059669' },
+            ]}
+          />
         </div>
       </div>
 

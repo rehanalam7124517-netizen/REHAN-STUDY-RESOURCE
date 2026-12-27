@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { FormulaPracticePanel } from '../../components/jee/FormulaPracticePanel';
 import { updateUserSettings } from '../../services/jeeStore';
 import {
@@ -253,41 +254,41 @@ export const FormulasView: React.FC = () => {
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 w-full">
-          <select
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full">
+          <ProSelect
             value={classFilter}
-            onChange={(e) => setClassFilter(e.target.value as 'ALL' | FormulaClass)}
-            className="ss-input px-2 h-9 text-[12px] w-full min-w-0"
-            aria-label="Filter class"
-          >
-            <option value="ALL">All Class</option>
-            <option value="10">Class 10th</option>
-            <option value="11">Class 11th</option>
-            <option value="12">Class 12th</option>
-          </select>
+            onChange={(v) => setClassFilter(v as 'ALL' | FormulaClass)}
+            ariaLabel="Filter class"
+            options={[
+              { value: 'ALL', label: 'All Class' },
+              { value: '10', label: 'Class 10th', color: '#059669' },
+              { value: '11', label: 'Class 11th', color: '#2563EB' },
+              { value: '12', label: 'Class 12th', color: '#0D9488' },
+            ]}
+          />
 
-          <select
+          <ProSelect
             value={examFilter}
-            onChange={(e) => setExamFilter(e.target.value as 'ALL' | FormulaExam)}
-            className="ss-input px-2 h-9 text-[12px] w-full min-w-0"
-            aria-label="Filter exam level"
-          >
-            <option value="ALL">Main + Adv</option>
-            <option value="MAIN">JEE Main</option>
-            <option value="ADVANCED">JEE Advanced</option>
-          </select>
+            onChange={(v) => setExamFilter(v as 'ALL' | FormulaExam)}
+            ariaLabel="Filter exam level"
+            options={[
+              { value: 'ALL', label: 'Main + Adv' },
+              { value: 'MAIN', label: 'JEE Main', color: '#4F46E5' },
+              { value: 'ADVANCED', label: 'JEE Advanced', color: '#D97706' },
+            ]}
+          />
 
-          <select
+          <ProSelect
             value={showFilter}
-            onChange={(e) => setShowFilter(e.target.value as ShowFilter)}
-            className="ss-input px-2 h-9 text-[12px] w-full min-w-0"
-            aria-label="Filter formula subset"
-          >
-            <option value="ALL">All ({JEE_FORMULAS.length})</option>
-            <option value="HIGH_YIELD">Most Imp ({highYieldCount})</option>
-            <option value="SAVED">Saved ({savedIds.size})</option>
-            <option value="REVISED">Revised ({revisedIds.size})</option>
-          </select>
+            onChange={(v) => setShowFilter(v as ShowFilter)}
+            ariaLabel="Filter formula subset"
+            options={[
+              { value: 'ALL', label: 'All Formulas', badge: JEE_FORMULAS.length },
+              { value: 'HIGH_YIELD', label: 'Most Important', color: '#D97706', badge: highYieldCount },
+              { value: 'SAVED', label: 'Saved', color: '#F59E0B', badge: savedIds.size },
+              { value: 'REVISED', label: 'Revised', color: '#059669', badge: revisedIds.size },
+            ]}
+          />
         </div>
 
         {/* Full-width Subject Segmented Switcher */}

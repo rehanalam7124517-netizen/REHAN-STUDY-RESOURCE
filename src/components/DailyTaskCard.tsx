@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, CheckCircle2, Clock, Minus, Plus, Save } from 'lucide-react';
 import type { TaskBlock } from '../types';
+import { ProSelect } from './jee/ProSelect';
 
 interface DailyTaskCardProps {
   title: string;
@@ -110,17 +111,16 @@ export const DailyTaskCard: React.FC<DailyTaskCardProps> = ({
             <label className="text-[12px] font-medium text-[#636366] block mb-1.5">
               Subject
             </label>
-            <select
+            <ProSelect
               value={block.subject || availableSubjects[0]}
-              onChange={(e) => onChange({ ...block, subject: e.target.value })}
-              className="apple-input w-full min-h-[42px] px-3 text-[14px] font-medium"
-            >
-              {availableSubjects.map((s) => (
-                <option key={s} value={s} className="bg-white text-[#1C1C1E]">
-                  {s}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => onChange({ ...block, subject: val })}
+              ariaLabel="Subject"
+              size="md"
+              options={availableSubjects.map((s) => ({
+                value: s,
+                label: s,
+              }))}
+            />
           </div>
 
           <div>

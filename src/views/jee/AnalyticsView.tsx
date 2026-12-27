@@ -14,6 +14,7 @@ import {
 import { Award, BarChart3, Plus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { addDays, formatShortDate, getTodayStr } from '../../data/jeeDefaults';
 import { computeBacklogTrend } from '../../services/backlogEngine';
 import { logStudySession } from '../../services/jeeStore';
@@ -99,30 +100,28 @@ export const AnalyticsView: React.FC = () => {
             {modeSummary.completedPracticeSets}/{modeSummary.totalPracticeSets} practice sets
           </div>
         </div>
-        <div className="grid grid-cols-4 gap-1.5 w-full">
-          <select
+        <div className="grid grid-cols-2 sm:grid-cols-[1.3fr_1fr_0.75fr_auto] gap-2 w-full">
+          <ProSelect
             value={sessionSubject}
-            onChange={(e) => setSessionSubject(e.target.value)}
-            className="ss-input w-full px-2 h-9 text-[12px] min-w-0"
-            aria-label="Subject"
-          >
-            {snapshot.subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.shortName}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={setSessionSubject}
+            ariaLabel="Subject"
+            options={snapshot.subjects.map((s) => ({
+              value: s.id,
+              label: s.shortName,
+              color: s.color,
+            }))}
+          />
+          <ProSelect
             value={sessionType}
-            onChange={(e) => setSessionType(e.target.value as StudySessionType)}
-            className="ss-input w-full px-2 h-9 text-[12px] min-w-0"
-            aria-label="Session type"
-          >
-            <option value="LECTURE">Lecture</option>
-            <option value="PRACTICE">Practice</option>
-            <option value="REVISION">Revision</option>
-            <option value="SELF_STUDY">Self</option>
-          </select>
+            onChange={(v) => setSessionType(v as StudySessionType)}
+            ariaLabel="Session type"
+            options={[
+              { value: 'LECTURE', label: 'Lecture' },
+              { value: 'PRACTICE', label: 'Practice' },
+              { value: 'REVISION', label: 'Revision' },
+              { value: 'SELF_STUDY', label: 'Self Study' },
+            ]}
+          />
           <input
             type="number"
             min={5}

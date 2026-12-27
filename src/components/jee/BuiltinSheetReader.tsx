@@ -54,13 +54,17 @@ interface BuiltinSheetReaderProps {
 const SUBJECT_BANNER_TONE: Record<PracticeSheetSubject, string> = {
   MATHEMATICS: 'violet',
   PHYSICS: 'blue',
-  CHEMISTRY: 'teal',
+  PHYSICAL_CHEMISTRY: 'teal',
+  INORGANIC_CHEMISTRY: 'amber',
+  ORGANIC_CHEMISTRY: 'rose',
 };
 
 const SUBJECT_SYMBOLS: Record<PracticeSheetSubject, string[]> = {
   MATHEMATICS: ['{ }', '∪', '∩', 'Δ', '⊆', '∅'],
   PHYSICS: ['F=ma', 'ω', 'Δ', '∫', 'λ', 'π'],
-  CHEMISTRY: ['ΔG', 'pH', 'K', 'e⁻', 'α', 'β'],
+  PHYSICAL_CHEMISTRY: ['ΔG', 'pH', 'K', 'mol', 'α', 'E°'],
+  INORGANIC_CHEMISTRY: ['sp³', 'μ', 'd²sp³', 'VSEPR', 'Z', 'EN'],
+  ORGANIC_CHEMISTRY: ['C=C', 'E/Z', 'R/S', 'σ', 'π', 'Ph'],
 };
 
 function getPerformanceMeta(scorePct: number): { label: string; color: string; message: string } {
@@ -379,72 +383,115 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
     summary.attempted > 0 ? Math.round(summary.elapsedSeconds / summary.attempted) : 0;
 
   return (
-    <div className="w-full px-0.5 sm:px-1.5 lg:px-3 space-y-6 pb-14">
+    <div className="w-full px-3 sm:px-5 lg:px-8 space-y-6 pb-14">
       {/* Rich decorated hero banner — background kept, Submit moved to bottom */}
       <header
         className={`ss-banner ss-banner-${bannerTone} ss-banner-sheen relative overflow-hidden rounded-[22px] p-4 sm:p-6 lg:p-7 text-white shadow-lg space-y-5 w-full`}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/75 to-transparent"
+          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/80 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-14 -top-14 w-44 h-44 rounded-full bg-white/15 blur-2xl"
+          className="pointer-events-none absolute inset-x-10 bottom-0 h-px bg-gradient-to-r from-transparent via-[#99F6E4]/65 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -bottom-16 w-52 h-52 rounded-full bg-white/18 blur-2xl"
+          className="pointer-events-none absolute -left-14 -top-14 w-48 h-48 rounded-full bg-white/15 blur-2xl"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -bottom-16 w-56 h-56 rounded-full bg-white/20 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 -top-10 -translate-x-1/2 w-64 h-24 rounded-full bg-[#FDE68A]/18 blur-2xl"
+        />
+
+        {/* Subtle corner geometric framing ticks */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="pointer-events-none select-none absolute left-3 top-3 w-4 h-4 text-white/45"
+        >
+          <path d="M1 11V1h10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="pointer-events-none select-none absolute right-3 bottom-3 w-4 h-4 text-[#FDE68A]/55"
+        >
+          <path d="M23 13v10H13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
 
         {/* Academic geometric SVG collage */}
         <svg
           aria-hidden="true"
           viewBox="0 0 720 200"
           preserveAspectRatio="xMidYMid slice"
-          className="pointer-events-none select-none absolute inset-0 w-full h-full opacity-[0.22]"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full opacity-[0.26]"
         >
+          <defs>
+            <pattern id="ss-hero-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1" fill="white" fillOpacity="0.4" />
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="220" height="200" fill="url(#ss-hero-dots)" opacity="0.45" />
           <g fill="none" stroke="white" strokeWidth="1.2">
             <line x1="0" y1="100" x2="720" y2="100" strokeDasharray="3 9" strokeOpacity="0.32" />
             <line x1="210" y1="0" x2="210" y2="200" strokeDasharray="3 9" strokeOpacity="0.24" />
             <line x1="510" y1="0" x2="510" y2="200" strokeDasharray="3 9" strokeOpacity="0.24" />
-            <circle cx="52" cy="142" r="22" strokeOpacity="0.45" />
-            <circle cx="76" cy="142" r="22" strokeOpacity="0.45" strokeDasharray="4 3" />
+            <circle cx="52" cy="142" r="22" strokeOpacity="0.48" />
+            <circle cx="76" cy="142" r="22" strokeOpacity="0.48" strokeDasharray="4 3" />
             <path
-              d="M140,162 Q190,118 240,162 T340,162 T440,162"
+              d="M120,162 Q175,112 230,162 T340,162 T450,162"
               stroke="#99F6E4"
-              strokeOpacity="0.55"
-              strokeWidth="1.3"
+              strokeOpacity="0.6"
+              strokeWidth="1.4"
             />
-            <circle cx="595" cy="96" r="64" strokeDasharray="5 6" strokeOpacity="0.55" />
+            <path
+              d="M140,48 Q195,90 250,48"
+              stroke="#FDE68A"
+              strokeOpacity="0.4"
+              strokeWidth="1.1"
+              strokeDasharray="4 4"
+            />
+            <circle cx="595" cy="96" r="78" strokeDasharray="2 7" strokeOpacity="0.36" />
+            <circle cx="595" cy="96" r="64" strokeDasharray="5 6" strokeOpacity="0.58" />
             <circle cx="574" cy="96" r="36" strokeWidth="1.4" />
             <circle cx="618" cy="96" r="36" strokeWidth="1.4" strokeDasharray="5 4" />
-            <ellipse cx="596" cy="96" rx="82" ry="26" transform="rotate(-18 596 96)" strokeOpacity="0.6" />
-            <circle cx="596" cy="96" r="6" fill="#99F6E4" fillOpacity="0.9" stroke="none" />
-            <polyline points="260,34 316,18 386,44 452,24" strokeDasharray="4 5" strokeOpacity="0.42" />
+            <ellipse cx="596" cy="96" rx="86" ry="28" transform="rotate(-18 596 96)" strokeOpacity="0.65" />
+            <ellipse cx="596" cy="96" rx="86" ry="28" transform="rotate(22 596 96)" stroke="#99F6E4" strokeOpacity="0.35" strokeDasharray="4 5" />
+            <circle cx="596" cy="96" r="6" fill="#99F6E4" fillOpacity="0.95" stroke="none" />
+            <polyline points="260,34 316,18 386,44 452,24" strokeDasharray="4 5" strokeOpacity="0.45" />
             <circle cx="316" cy="18" r="3" fill="#FDE68A" fillOpacity="0.95" stroke="none" />
-            <circle cx="386" cy="44" r="3" fill="#99F6E4" fillOpacity="0.9" stroke="none" />
-            <circle cx="452" cy="24" r="2.5" fill="#F9A8D4" fillOpacity="0.9" stroke="none" />
-            <circle cx="662" cy="152" r="3.5" fill="white" fillOpacity="0.9" stroke="none" />
+            <circle cx="386" cy="44" r="3" fill="#99F6E4" fillOpacity="0.95" stroke="none" />
+            <circle cx="452" cy="24" r="2.5" fill="#F9A8D4" fillOpacity="0.95" stroke="none" />
+            <circle cx="662" cy="152" r="3.5" fill="white" fillOpacity="0.95" stroke="none" />
           </g>
-          <path fill="#FDE68A" d="M352 72l2.4 5.8 5.8 2.4-5.8 2.4-2.4 5.8-2.4-5.8-5.8-2.4 5.8-2.4z" />
-          <path fill="white" d="M668 30l2.2 5 5 2.2-5 2.2-2.2 5-2.2-5-5-2.2 5-2.2z" />
+          <path fill="#FDE68A" className="ss-twinkle" d="M352 72l2.4 5.8 5.8 2.4-5.8 2.4-2.4 5.8-2.4-5.8-5.8-2.4 5.8-2.4z" />
+          <path fill="white" className="ss-twinkle" d="M668 30l2.2 5 5 2.2-5 2.2-2.2 5-2.2-5-5-2.2 5-2.2z" />
           <path fill="#99F6E4" d="M138 42l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z" />
           <path fill="#F9A8D4" d="M478 142l2 4.4 4.4 2-4.4 2-2 4.4-2-4.4-4.4-2 4.4-2z" />
-          <text x="168" y="38" fill="white" fillOpacity="0.72" fontSize="17" fontWeight="800">{symA}</text>
-          <text x="530" y="42" fill="#FDE68A" fillOpacity="0.9" fontSize="19" fontWeight="800">{symB}</text>
-          <text x="646" y="138" fill="#99F6E4" fillOpacity="0.88" fontSize="19" fontWeight="800">{symC}</text>
-          <text x="466" y="88" fill="white" fillOpacity="0.78" fontSize="18" fontWeight="800">{symD}</text>
-          <text x="278" y="176" fill="#FDE68A" fillOpacity="0.75" fontSize="16" fontWeight="700">{symE}</text>
-          <text x="394" y="176" fill="white" fillOpacity="0.7" fontSize="17" fontWeight="700">{symF}</text>
+          <path fill="#FDE68A" d="M88 32l1.6 3.8 3.8 1.6-3.8 1.6-1.6 3.8-1.6-3.8-3.8-1.6 3.8-1.6z" />
+          <text x="168" y="38" fill="white" fillOpacity="0.78" fontSize="17" fontWeight="800">{symA}</text>
+          <text x="530" y="42" fill="#FDE68A" fillOpacity="0.92" fontSize="19" fontWeight="800">{symB}</text>
+          <text x="646" y="138" fill="#99F6E4" fillOpacity="0.9" fontSize="19" fontWeight="800">{symC}</text>
+          <text x="466" y="88" fill="white" fillOpacity="0.8" fontSize="18" fontWeight="800">{symD}</text>
+          <text x="278" y="176" fill="#FDE68A" fillOpacity="0.8" fontSize="16" fontWeight="700">{symE}</text>
+          <text x="394" y="176" fill="white" fillOpacity="0.75" fontSize="17" fontWeight="700">{symF}</text>
+          <text x="34" y="72" fill="#99F6E4" fillOpacity="0.5" fontSize="22" fontWeight="800">∑</text>
+          <text x="424" y="130" fill="#FDE68A" fillOpacity="0.45" fontSize="21" fontWeight="800">∫</text>
         </svg>
 
         <svg
           aria-hidden="true"
           viewBox="0 0 120 120"
-          className="pointer-events-none select-none absolute -right-6 -top-6 w-32 h-32 opacity-[0.16] ss-spin-slow hidden sm:block"
+          className="pointer-events-none select-none absolute -right-6 -top-6 w-32 h-32 opacity-[0.2] ss-spin-slow hidden sm:block"
         >
           <circle cx="60" cy="60" r="46" fill="none" stroke="white" strokeWidth="1.2" strokeDasharray="5 7" />
+          <circle cx="60" cy="60" r="32" fill="none" stroke="#99F6E4" strokeWidth="0.9" strokeDasharray="2 5" />
           <circle cx="60" cy="14" r="3" fill="#FDE68A" />
           <circle cx="106" cy="60" r="2.5" fill="#99F6E4" />
         </svg>
@@ -633,11 +680,21 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
               background: `linear-gradient(90deg, ${perfMeta.color}, #2563EB, #7C3AED)`,
             }}
           />
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 90"
+            className="pointer-events-none select-none absolute right-2 top-2 w-28 h-20 opacity-[0.18]"
+          >
+            <circle cx="88" cy="28" r="24" fill="none" stroke={perfMeta.color} strokeWidth="1.6" strokeDasharray="4 4" />
+            <path fill="#F59E0B" className="ss-twinkle" d="M62 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+            <path fill="#2563EB" d="M104 52l1.8 4 4 1.8-4 1.8-1.8 4-1.8-4-4-1.8 4-1.8z" />
+            <circle cx="76" cy="64" r="3" fill="#0D9488" />
+          </svg>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <div
-                className="w-12 h-12 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-md"
+                className="w-12 h-12 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-md ring-4 ring-violet-500/12"
                 style={{
                   background: `linear-gradient(135deg, ${perfMeta.color}, #2563EB)`,
                 }}
@@ -868,10 +925,10 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
               return (
                 <React.Fragment key={q.num}>
                   {showSectionHeader && (
-                    <div className="pt-8 pb-3 first:pt-2 border-t-0">
+                    <div className="pt-8 pb-3.5 first:pt-2 border-t-0">
                       <div className="flex items-center gap-3">
                         <span
-                          className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 shadow-sm"
+                          className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 shadow-sm ring-2 ring-violet-500/20"
                           style={{
                             background: `linear-gradient(135deg, ${sheet.subjectColor}, #2563EB)`,
                           }}
@@ -882,19 +939,28 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                         <h3 className="font-display text-xs sm:text-[13.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--text-primary)]">
                           {q.section}
                         </h3>
-                        <div
-                          className="h-[2px] flex-1 rounded-full opacity-55"
-                          style={{
-                            background: `linear-gradient(90deg, ${sheet.subjectColor}, #2563EB, transparent)`,
-                          }}
-                        />
-                        <span
-                          className="text-xs font-bold opacity-75 hidden sm:inline"
-                          style={{ color: sheet.subjectColor }}
-                          aria-hidden="true"
-                        >
-                          ✦
-                        </span>
+                        <div className="flex items-center gap-2 flex-1">
+                          <div
+                            className="h-[2px] flex-1 rounded-full opacity-65"
+                            style={{
+                              background: `linear-gradient(90deg, ${sheet.subjectColor}, #2563EB, #0D9488, transparent)`,
+                            }}
+                          />
+                          <span
+                            className="text-[10px] font-bold opacity-85"
+                            style={{ color: sheet.subjectColor }}
+                            aria-hidden="true"
+                          >
+                            ◆
+                          </span>
+                          <span
+                            className="text-xs font-bold opacity-80 hidden sm:inline"
+                            style={{ color: '#2563EB' }}
+                            aria-hidden="true"
+                          >
+                            ✦
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -902,13 +968,17 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                   {showPassage && q.passage && (
                     <div
                       className="my-4 pl-4 sm:pl-5 py-3 border-l-[4px] border-t-0 space-y-1.5"
-                      style={{ borderLeftColor: sheet.subjectColor }}
+                      style={{
+                        borderLeftColor: sheet.subjectColor,
+                        borderImage: `linear-gradient(180deg, ${sheet.subjectColor}, #2563EB, #0D9488) 1`,
+                      }}
                     >
                       <div
                         className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider"
                         style={{ color: sheet.subjectColor }}
                       >
                         <BookOpen size={13} /> Comprehension Passage · Q39 – Q40
+                        <span aria-hidden="true" className="text-[#F59E0B]">✦</span>
                       </div>
                       <p className="text-[14px] sm:text-[15px] leading-relaxed text-[var(--text-secondary)] italic">
                         {q.passage}
@@ -917,16 +987,28 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                   )}
 
                   {/* Open, full-wide question — ZERO background box */}
-                  <article id={`sheet-q-${q.num}`} className="py-5 sm:py-6 space-y-4">
+                  <article id={`sheet-q-${q.num}`} className="relative py-5 sm:py-6 space-y-4">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-[7px] right-2 text-[9px] text-violet-500/45 dark:text-violet-300/40 select-none"
+                    >
+                      ◆
+                    </span>
                     <div className="flex items-start gap-3.5 sm:gap-4">
                       <span
-                        className={`w-8 h-8 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums mt-0.5 shadow-sm ${badgeClass}`}
+                        className={`w-8 h-8 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums mt-0.5 shadow-sm ring-2 ring-offset-2 ring-offset-[var(--surface-canvas)] ${
+                          isSubmitted && hasAnswer
+                            ? evaluatedCorrect
+                              ? 'ring-emerald-500/35'
+                              : 'ring-rose-500/35'
+                            : 'ring-violet-500/25'
+                        } ${badgeClass}`}
                         style={badgeStyle}
                       >
                         {isSubmitted && hasAnswer && evaluatedCorrect ? (
                           <Check size={14} strokeWidth={3} />
                         ) : (
-                          q.num
+                          q.displayNum || q.num
                         )}
                       </span>
 
@@ -994,7 +1076,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       </div>
                     )}
 
-                    {/* Crisp Match-the-Column table */}
+                    {/* Crisp Match-the-Column table (2 or 3 columns) */}
                     {q.table && (
                       <div className="overflow-x-auto w-full">
                         <table className="w-full border-collapse border-[1.5px] border-slate-400 dark:border-slate-500 text-xs sm:text-[13.5px]">
@@ -1006,6 +1088,11 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                               <th className="border-[1.5px] border-slate-400 dark:border-slate-500 px-3 py-2 text-left font-bold text-[var(--text-primary)]">
                                 {q.table.headers[1]}
                               </th>
+                              {q.table.headers[2] && (
+                                <th className="border-[1.5px] border-slate-400 dark:border-slate-500 px-3 py-2 text-left font-bold text-[var(--text-primary)]">
+                                  {q.table.headers[2]}
+                                </th>
+                              )}
                             </tr>
                           </thead>
                           <tbody>
@@ -1024,6 +1111,11 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                                     row.right
                                   )}
                                 </td>
+                                {q.table?.headers[2] && (
+                                  <td className="border-[1.5px] border-slate-300 dark:border-slate-600 px-3 py-2 font-medium text-[var(--text-primary)] align-middle">
+                                    {row.third || ''}
+                                  </td>
+                                )}
                               </tr>
                             ))}
                           </tbody>
@@ -1050,17 +1142,17 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                           if (isSubmitted) {
                             if (isCorrectOption) {
                               stateClasses =
-                                'bg-emerald-500/[0.08] border-emerald-600 dark:border-emerald-400 text-emerald-900 dark:text-emerald-200';
+                                'bg-emerald-500/[0.08] border-emerald-600 border-l-[4px] dark:border-emerald-400 text-emerald-900 dark:text-emerald-200';
                             } else if (isPicked && !isCorrectOption) {
                               stateClasses =
-                                'bg-rose-500/[0.08] border-rose-600 dark:border-rose-400 text-rose-900 dark:text-rose-200';
+                                'bg-rose-500/[0.08] border-rose-600 border-l-[4px] dark:border-rose-400 text-rose-900 dark:text-rose-200';
                             } else {
                               stateClasses =
                                 'bg-transparent border-slate-300/70 dark:border-slate-600 opacity-60 text-[var(--text-secondary)]';
                             }
                           } else if (isPicked) {
                             stateClasses =
-                              'bg-[#7C3AED]/[0.08] border-[#6D28D9] dark:border-violet-400 text-[var(--text-primary)]';
+                              'bg-[#7C3AED]/[0.09] border-[#6D28D9] border-l-[4px] dark:border-violet-400 text-[var(--text-primary)] shadow-sm';
                           }
 
                           return (
@@ -1071,7 +1163,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                               onClick={() =>
                                 isMulti ? handleToggleMulti(q, opt.id) : handleSelectMcq(q, opt.id)
                               }
-                              className={`w-full text-left rounded-xl border-[1.5px] px-3.5 py-2.5 transition-all flex flex-col gap-2.5 disabled:cursor-default ${stateClasses}`}
+                              className={`w-full text-left rounded-xl border-[1.5px] px-3.5 py-2.5 transition-all hover:shadow-sm flex flex-col gap-2.5 disabled:cursor-default ${stateClasses}`}
                             >
                               <div className="flex items-start gap-2.5 w-full">
                                 <span
@@ -1107,6 +1199,14 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                                   />
                                 </div>
                               )}
+                              {opt.figure && (
+                                <div className="flex justify-center w-full py-1">
+                                  <SheetFigureSvg
+                                    variant={opt.figure}
+                                    className="w-full max-w-[175px]"
+                                  />
+                                </div>
+                              )}
                             </button>
                           );
                         })}
@@ -1123,7 +1223,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                           value={numValue}
                           onChange={(e) => handleChangeNumerical(q, e.target.value)}
                           placeholder="Type your final answer (e.g. 170)"
-                          className="w-full h-11 sm:h-12 px-4 text-[15px] font-semibold rounded-xl border-[1.5px] border-slate-400 dark:border-slate-500 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#6D28D9] dark:focus:border-violet-400 tabular-nums disabled:opacity-80"
+                          className="w-full h-11 sm:h-12 px-4 text-[15px] font-semibold rounded-xl border-[1.5px] border-slate-400 dark:border-slate-500 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#6D28D9] focus:ring-2 focus:ring-[#7C3AED]/20 dark:focus:border-violet-400 tabular-nums disabled:opacity-80 transition-shadow"
                           aria-label={`Final answer for question ${q.num}`}
                         />
                         {isSubmitted && (
@@ -1203,7 +1303,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                                         : hasSubVal
                                           ? 'border-rose-600 dark:border-rose-400 bg-rose-500/[0.06]'
                                           : 'border-slate-300 dark:border-slate-600'
-                                      : 'border-slate-400 dark:border-slate-500 focus:border-[#6D28D9] dark:focus:border-violet-400'
+                                      : 'border-slate-400 dark:border-slate-500 focus:border-[#6D28D9] focus:ring-2 focus:ring-[#7C3AED]/20 dark:focus:border-violet-400'
                                   }`}
                                 />
                                 {isSubmitted && !subCorrect && (
@@ -1287,7 +1387,15 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
 
       {/* Submit button EXCLUSIVELY at the very bottom */}
       {!isSubmitted && (
-        <div className="pt-6 border-t-[1.5px] border-slate-300 dark:border-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="relative pt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2"
+          >
+            <span className="text-[10px] text-[#7C3AED]">◆</span>
+            <div className="h-[2px] flex-1 rounded-full bg-gradient-to-r from-[#7C3AED] via-[#2563EB] to-[#0D9488] opacity-70" />
+            <span className="text-[10px] text-[#0D9488]">◆</span>
+          </div>
           <div className="space-y-0.5">
             <p className="font-display text-sm sm:text-base font-bold text-[var(--text-primary)] tabular-nums">
               {summary.attempted} of {summary.total} questions answered ·{' '}
@@ -1302,7 +1410,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
           <button
             type="button"
             onClick={handleSubmitClick}
-            className="ss-btn-primary w-full sm:w-auto sm:min-w-[290px] h-12 px-8 text-[14.5px] font-bold inline-flex items-center justify-center gap-2 shrink-0 shadow-md"
+            className="ss-btn-primary w-full sm:w-auto sm:min-w-[290px] h-12 px-8 text-[14.5px] font-bold inline-flex items-center justify-center gap-2 shrink-0 shadow-lg shadow-violet-600/25"
           >
             <Send size={16} /> Submit Sheet & View Result
           </button>

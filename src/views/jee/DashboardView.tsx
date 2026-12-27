@@ -21,6 +21,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { ExamCountdownCard } from '../../components/jee/ExamCountdownCard';
 import { FocusTimerWidget } from '../../components/jee/FocusTimerWidget';
+import { ProSelect } from '../../components/jee/ProSelect';
 import { StreakConsistencyWidget } from '../../components/jee/StreakConsistencyWidget';
 import {
   addDays,
@@ -1210,7 +1211,7 @@ export const DashboardView: React.FC = () => {
       {/* Main Lower Grid: Today's Targets + Continue Watching / Live + PDFs */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
         {/* Today's Targets */}
-        <div className="ss-card relative overflow-hidden p-5 space-y-4">
+        <div className="ss-card relative overflow-visible p-5 space-y-4">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-5 top-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#0D9488] to-transparent opacity-70"
@@ -1238,18 +1239,19 @@ export const DashboardView: React.FC = () => {
               placeholder="Add a goal for today..."
               className="ss-input px-3.5 h-9 text-xs flex-1 min-w-0"
             />
-            <select
+            <ProSelect
               value={newTaskSubject}
-              onChange={(e) => setNewTaskSubject(e.target.value)}
-              className="ss-input px-2 h-9 text-xs max-w-[84px]"
-              aria-label="Subject"
-            >
-              {snapshot.subjects.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.shortName}
-                </option>
-              ))}
-            </select>
+              onChange={setNewTaskSubject}
+              ariaLabel="Subject"
+              fullWidth={false}
+              align="right"
+              className="w-[104px] shrink-0"
+              options={snapshot.subjects.map((s) => ({
+                value: s.id,
+                label: s.shortName,
+                color: s.color,
+              }))}
+            />
             <button
               type="submit"
               aria-label="Add target"
