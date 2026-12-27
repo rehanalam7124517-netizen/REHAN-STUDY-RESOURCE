@@ -66,7 +66,6 @@ export interface JeeUser extends BaseEntity {
   uid: string;
   displayName: string;
   email?: string;
-  phoneNumber?: string;
   photoURL?: string;
   targetExamYear: number;
   examName?: string;

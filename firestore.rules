@@ -12,10 +12,7 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && (
-        request.auth.token.email_verified == true
-        || (request.auth.token.firebase.sign_in_provider == 'phone' && request.auth.token.phone_number is string)
-      );
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
@@ -51,12 +48,11 @@ service cloud.firestore {
     function isValidUserProfile(userId) {
       let data = incoming();
       return data.keys().hasAll(['id', 'uid', 'displayName', 'targetExamYear', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'uid', 'displayName', 'email', 'phoneNumber', 'photoURL', 'targetExamYear', 'examName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'displayName', 'email', 'photoURL', 'targetExamYear', 'examName', 'createdAt', 'updatedAt'])
         && data.id == userId
         && data.uid == request.auth.uid
         && isValidString(data.displayName, 100)
         && (!('email' in data) || isValidString(data.email, 200))
-        && (!('phoneNumber' in data) || isValidString(data.phoneNumber, 32))
         && (!('photoURL' in data) || isValidString(data.photoURL, 1000))
         && (!('examName' in data) || isValidString(data.examName, 60))
         && data.targetExamYear is number

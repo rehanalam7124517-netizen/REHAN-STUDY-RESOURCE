@@ -1,25 +1,21 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
-  PhoneAuthProvider,
-  RecaptchaVerifier,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithCredential,
   signInWithEmailAndPassword,
-  signInWithPhoneNumber,
   signInWithPopup,
   signOut,
   updateProfile,
-  type ConfirmationResult,
   type User,
 } from 'firebase/auth';
-import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { GoogleAuthProvider } from 'firebase/auth';
-import { auth, googleProvider, isFirebaseConfigured, isUserVerified, testConnection } from '../firebase';
+import { auth, googleProvider, isFirebaseConfigured, testConnection } from '../firebase';
 import {
   adoptLocalDataForUid,
   JEE_UPDATED_EVENT,
@@ -114,16 +110,6 @@ interface AppContextValue {
   signInWithGoogle: () => Promise<boolean>;
   signInWithEmail: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   signUpWithEmail: (name: string, email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
-  sendPhoneOtp: (
-    phoneNumber: string,
-    recaptchaContainerId?: string,
-    isResend?: boolean
-  ) => Promise<{ ok: boolean; error?: string; normalizedPhone?: string; autoVerified?: boolean }>;
-  verifyPhoneOtp: (
-    code: string,
-    displayName?: string
-  ) => Promise<{ ok: boolean; error?: string }>;
-  resetPhoneOtpFlow: () => void;
   sendPasswordReset: (email: string) => Promise<{ ok: boolean; error?: string }>;
   resendVerificationEmail: () => Promise<void>;
   refreshAuthUser: () => Promise<boolean>;
@@ -181,13 +167,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
-
-  // Refs for Web reCAPTCHA / Phone OTP & Native Android SMS listeners
-  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
-  const phoneConfirmationRef = useRef<ConfirmationResult | null>(null);
-  const nativeVerificationIdRef = useRef<string | null>(null);
-  const nativeListenersRef = useRef<PluginListenerHandle[]>([]);
-  const nativeAutoVerifiedRef = useRef(false);
 
   const toast = useCallback((message: string, type: ToastItem['type'] = 'info') => {
     const id = `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -283,7 +262,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setUser(nextUser);
       setAuthReady(true);
       window.clearTimeout(safetyTimer);
-      if (nextUser && isUserVerified(nextUser)) {
+      if (nextUser && nextUser.emailVerified) {
         try {
           await migrateToolProgressToCloud();
           await resetAccidentalStreakOnce();
@@ -293,9 +272,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             id: nextUser.uid,
             ownerId: nextUser.uid,
             uid: nextUser.uid,
-            displayName: nextUser.displayName || nextUser.phoneNumber || 'JEE Aspirant',
+            displayName: nextUser.displayName || 'JEE Aspirant',
             email: nextUser.email || undefined,
-            phoneNumber: nextUser.phoneNumber || undefined,
             photoURL: nextUser.photoURL || undefined,
             targetExamYear: 2028,
             examName: 'JEE 2028',
@@ -338,23 +316,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (code === 'auth/invalid-email') {
       return 'Enter a valid email address.';
     }
-    if (code === 'auth/invalid-phone-number' || code === 'auth/missing-phone-number') {
-      return 'Enter a valid phone number with country code (e.g. +919876543210).';
-    }
-    if (code === 'auth/invalid-verification-code') {
-      return 'Incorrect OTP code. Please check the 6-digit SMS code and try again.';
-    }
-    if (code === 'auth/code-expired') {
-      return 'OTP expired. Tap Resend OTP to get a fresh code.';
-    }
-    if (code === 'auth/captcha-check-failed') {
-      return 'Verification check failed. Reload the page and ensure this domain is authorized in Firebase.';
-    }
-    if (code === 'auth/quota-exceeded') {
-      return 'SMS quota exceeded for today. Try again later or sign in with Google/Email.';
-    }
     if (code === 'auth/operation-not-allowed') {
-      return 'Enable Phone (and Email/Password) sign-in in Firebase Console → Authentication → Sign-in method.';
+      return 'Enable Email/Password in Firebase Console → Authentication → Sign-in method.';
     }
     if (code === 'auth/too-many-requests') {
       return 'Too many attempts. Wait a minute and try again.';
@@ -527,228 +490,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [toast]
   );
 
-  const clearNativePhoneListeners = useCallback(() => {
-    const handles = nativeListenersRef.current;
-    nativeListenersRef.current = [];
-    for (const h of handles) {
-      void h.remove().catch(() => {
-        // Ignore cleanup errors
-      });
-    }
-  }, []);
-
-  const clearRecaptchaVerifier = useCallback(() => {
-    if (recaptchaVerifierRef.current) {
-      try {
-        recaptchaVerifierRef.current.clear();
-      } catch {
-        // Ignore already-cleared widget
-      }
-      recaptchaVerifierRef.current = null;
-    }
-  }, []);
-
-  const resetPhoneOtpFlow = useCallback(() => {
-    phoneConfirmationRef.current = null;
-    nativeVerificationIdRef.current = null;
-    nativeAutoVerifiedRef.current = false;
-    clearNativePhoneListeners();
-    clearRecaptchaVerifier();
-  }, [clearNativePhoneListeners, clearRecaptchaVerifier]);
-
-  useEffect(() => {
-    return () => {
-      resetPhoneOtpFlow();
-    };
-  }, [resetPhoneOtpFlow]);
-
-  const normalizePhoneNumber = (raw: string): string => {
-    const cleaned = raw.trim().replace(/[\s\-()]/g, '');
-    if (cleaned.startsWith('+')) {
-      return cleaned;
-    }
-    const digitsOnly = cleaned.replace(/\D/g, '');
-    if (digitsOnly.length === 10) {
-      return `+91${digitsOnly}`;
-    }
-    if (digitsOnly.length === 12 && digitsOnly.startsWith('91')) {
-      return `+${digitsOnly}`;
-    }
-    return digitsOnly ? `+${digitsOnly}` : '';
-  };
-
-  const sendPhoneOtp = useCallback(
-    async (
-      rawPhone: string,
-      recaptchaContainerId = 'ss-recaptcha-container',
-      isResend = false
-    ): Promise<{ ok: boolean; error?: string; normalizedPhone?: string; autoVerified?: boolean }> => {
-      if (!auth) return { ok: false, error: 'Firebase Auth is not configured.' };
-      const normalized = normalizePhoneNumber(rawPhone);
-      if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
-        return {
-          ok: false,
-          error: 'Enter a valid 10-digit mobile number or E.164 format (+919876543210).',
-        };
-      }
-
-      if (Capacitor.isNativePlatform()) {
-        if (!Capacitor.isPluginAvailable('FirebaseAuthentication')) {
-          return {
-            ok: false,
-            error: 'Native Phone Auth plugin unavailable in this APK. Rebuild the latest APK or use Google/Email.',
-          };
-        }
-        try {
-          clearNativePhoneListeners();
-          nativeAutoVerifiedRef.current = false;
-
-          const outcome = await new Promise<{
-            ok: boolean;
-            error?: string;
-            autoVerified?: boolean;
-          }>((resolve) => {
-            let settled = false;
-            const timer = window.setTimeout(() => {
-              if (!settled) {
-                settled = true;
-                resolve({ ok: false, error: 'OTP request timed out. Check network and Firebase Phone Auth setup.' });
-              }
-            }, 30000);
-
-            const finish = (res: { ok: boolean; error?: string; autoVerified?: boolean }) => {
-              if (settled) return;
-              settled = true;
-              window.clearTimeout(timer);
-              resolve(res);
-            };
-
-            void (async () => {
-              try {
-                const hSent = await FirebaseAuthentication.addListener('phoneCodeSent', (event) => {
-                  nativeVerificationIdRef.current = event.verificationId;
-                  finish({ ok: true });
-                });
-                const hFail = await FirebaseAuthentication.addListener('phoneVerificationFailed', (event) => {
-                  finish({ ok: false, error: event.message || 'Phone verification failed.' });
-                });
-                const hDone = await FirebaseAuthentication.addListener('phoneVerificationCompleted', (event) => {
-                  const smsCode = event.verificationCode;
-                  const verId = nativeVerificationIdRef.current;
-                  if (auth && smsCode && verId && !nativeAutoVerifiedRef.current) {
-                    nativeAutoVerifiedRef.current = true;
-                    void (async () => {
-                      try {
-                        const cred = PhoneAuthProvider.credential(verId, smsCode);
-                        await signInWithCredential(auth, cred);
-                        setAuthModalOpen(false);
-                        toast('Phone verified automatically! Cloud sync active.', 'success');
-                        finish({ ok: true, autoVerified: true });
-                      } catch {
-                        // Fall back to manual OTP entry
-                      }
-                    })();
-                  }
-                });
-                nativeListenersRef.current = [hSent, hFail, hDone];
-
-                await FirebaseAuthentication.signInWithPhoneNumber({
-                  phoneNumber: normalized,
-                  skipNativeAuth: true,
-                  timeout: 60,
-                  resendCode: isResend && Boolean(nativeVerificationIdRef.current),
-                });
-              } catch (err) {
-                finish({ ok: false, error: mapAuthError(err) });
-              }
-            })();
-          });
-
-          if (!outcome.ok) {
-            return outcome;
-          }
-          return {
-            ok: true,
-            normalizedPhone: normalized,
-            autoVerified: outcome.autoVerified,
-          };
-        } catch (err) {
-          return { ok: false, error: mapAuthError(err) };
-        }
-      }
-
-      // Web / PWA flow using invisible reCAPTCHA
-      try {
-        clearRecaptchaVerifier();
-        const containerEl =
-          typeof document !== 'undefined' ? document.getElementById(recaptchaContainerId) : null;
-        if (!containerEl) {
-          return { ok: false, error: 'Verification widget could not mount. Please reopen the sign-in dialog.' };
-        }
-        containerEl.innerHTML = '';
-        const verifier = new RecaptchaVerifier(auth, recaptchaContainerId, {
-          size: 'invisible',
-        });
-        recaptchaVerifierRef.current = verifier;
-        const confirmation = await signInWithPhoneNumber(auth, normalized, verifier);
-        phoneConfirmationRef.current = confirmation;
-        return { ok: true, normalizedPhone: normalized };
-      } catch (err) {
-        clearRecaptchaVerifier();
-        return { ok: false, error: mapAuthError(err) };
-      }
-    },
-    [clearNativePhoneListeners, clearRecaptchaVerifier, toast]
-  );
-
-  const verifyPhoneOtp = useCallback(
-    async (rawCode: string, displayName?: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!auth) return { ok: false, error: 'Firebase Auth is not configured.' };
-      const code = rawCode.trim().replace(/\D/g, '');
-      if (code.length !== 6) {
-        return { ok: false, error: 'Enter the 6-digit OTP code sent to your phone.' };
-      }
-
-      try {
-        let signedUser: User;
-        if (Capacitor.isNativePlatform()) {
-          const verId = nativeVerificationIdRef.current;
-          if (!verId) {
-            return { ok: false, error: 'Verification session expired. Request a new OTP.' };
-          }
-          const credential = PhoneAuthProvider.credential(verId, code);
-          const cred = await signInWithCredential(auth, credential);
-          signedUser = cred.user;
-        } else {
-          const confirmation = phoneConfirmationRef.current;
-          if (!confirmation) {
-            return { ok: false, error: 'Verification session expired. Request a new OTP.' };
-          }
-          const cred = await confirmation.confirm(code);
-          signedUser = cred.user;
-        }
-
-        const cleanName = displayName?.trim();
-        if (cleanName && !signedUser.displayName) {
-          try {
-            await updateProfile(signedUser, { displayName: cleanName.slice(0, 80) });
-            setUser({ ...signedUser } as User);
-          } catch {
-            // Non-blocking profile name update
-          }
-        }
-
-        resetPhoneOtpFlow();
-        setAuthModalOpen(false);
-        toast('Signed in with phone number! Cloud sync active.', 'success');
-        return { ok: true };
-      } catch (err) {
-        return { ok: false, error: mapAuthError(err) };
-      }
-    },
-    [resetPhoneOtpFlow, toast]
-  );
-
   const sendPasswordReset = useCallback(async (email: string): Promise<{ ok: boolean; error?: string }> => {
     if (!auth) return { ok: false, error: 'Firebase Auth is not configured.' };
     if (!email.trim()) return { ok: false, error: 'Enter your email address first.' };
@@ -777,16 +518,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await auth.currentUser.getIdToken(true);
       const updated = auth.currentUser;
       setUser({ ...updated } as User);
-      if (isUserVerified(updated)) {
+      if (updated.emailVerified) {
         await adoptLocalDataForUid(updated.uid);
         const now = new Date().toISOString();
         await upsertUserProfile({
           id: updated.uid,
           ownerId: updated.uid,
           uid: updated.uid,
-          displayName: updated.displayName || updated.phoneNumber || 'JEE Aspirant',
+          displayName: updated.displayName || 'JEE Aspirant',
           email: updated.email || undefined,
-          phoneNumber: updated.phoneNumber || undefined,
           photoURL: updated.photoURL || undefined,
           targetExamYear: 2028,
           examName: 'JEE 2028',
@@ -825,8 +565,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAuthModalOpen(true);
       return;
     }
-    if (!isUserVerified(auth.currentUser)) {
-      toast('Verify your account first to enable cloud sync.', 'info');
+    if (!auth.currentUser.emailVerified) {
+      toast('Verify your email first to enable cloud sync.', 'info');
       return;
     }
     await flushSyncQueue();
@@ -909,9 +649,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     signInWithGoogle,
     signInWithEmail,
     signUpWithEmail,
-    sendPhoneOtp,
-    verifyPhoneOtp,
-    resetPhoneOtpFlow,
     sendPasswordReset,
     resendVerificationEmail,
     refreshAuthUser,

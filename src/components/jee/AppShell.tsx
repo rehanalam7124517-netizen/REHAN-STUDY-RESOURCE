@@ -30,7 +30,6 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { getUserContactLabel } from '../../firebase';
 import type { NavSection } from '../../types/jee';
 import { OfflinePill, PWAInstallButton } from './PWAInstallButton';
 import { AppUpdateBanner } from './AppUpdateBanner';
@@ -322,7 +321,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 />
               ) : (
                 <div className="w-8 h-8 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center text-xs font-bold shrink-0">
-                  {(user.displayName || getUserContactLabel(user) || 'S')[0].toUpperCase()}
+                  {(user.displayName || user.email || 'S')[0].toUpperCase()}
                 </div>
               )}
               <div className="min-w-0 flex-1">
@@ -330,7 +329,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   {user.displayName || 'Student'}
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)] truncate">
-                  {getUserContactLabel(user)}
+                  {user.email}
                 </div>
               </div>
               <button
@@ -739,7 +738,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold truncate">{user.displayName || 'Student'}</div>
-                  <div className="text-xs text-[var(--text-muted)] truncate">{getUserContactLabel(user)}</div>
+                  <div className="text-xs text-[var(--text-muted)] truncate">{user.email}</div>
                 </div>
                 <button
                   type="button"

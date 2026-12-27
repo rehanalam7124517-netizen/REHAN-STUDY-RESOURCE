@@ -9,7 +9,7 @@ import {
   setDoc,
   where,
 } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, isUserVerified, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import { extractYouTubeVideoId, makeId } from '../data/jeeDefaults';
 import { stripUndefined } from './syncEngine';
 import type {
@@ -43,8 +43,8 @@ function canWriteShared(): { uid: string; ok: boolean; reason?: string } {
   if (!db) return { uid: '', ok: false, reason: 'Firebase is not configured.' };
   const user = auth?.currentUser;
   if (!user) return { uid: '', ok: false, reason: 'Sign in first to share with all users.' };
-  if (!isUserVerified(user)) {
-    return { uid: '', ok: false, reason: 'Verify your email or sign in with Phone/Google to share items.' };
+  if (!user.emailVerified) {
+    return { uid: '', ok: false, reason: 'Verify your email in Settings to share items.' };
   }
   return { uid: user.uid, ok: true };
 }

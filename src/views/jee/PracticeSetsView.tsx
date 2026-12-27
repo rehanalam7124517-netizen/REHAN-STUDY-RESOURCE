@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
+  ArrowRight,
+  BookOpen,
   CheckCircle2,
   ClipboardList,
   FileText,
@@ -16,6 +18,13 @@ import {
 import { useApp } from '../../context/AppContext';
 import { PageBanner } from '../../components/jee/PageBanner';
 import { SharedLibraryPanel } from '../../components/jee/SharedLibraryPanel';
+import { BuiltinSheetReader } from '../../components/jee/BuiltinSheetReader';
+import {
+  BUILTIN_PRACTICE_SHEETS,
+  formatElapsedTime,
+  loadSheetSession,
+  summarizeSheetSession,
+} from '../../data/builtinPracticeSheets';
 import {
   addPracticeSet,
   clearAllLecturesAndPracticeSets,
@@ -28,11 +37,17 @@ import type { PracticeSet, PracticeStatus } from '../../types/jee';
 
 export const PracticeSetsView: React.FC = () => {
   const { user, snapshot, openPdfReader, openLecturePlayer, requestConfirm, toast } = useApp();
-  const [viewMode, setViewMode] = useState<'MINE' | 'SHARED'>('MINE');
+  const [viewMode, setViewMode] = useState<'SHEETS' | 'MINE' | 'SHARED'>('SHEETS');
+  const [activeSheetId, setActiveSheetId] = useState<string | null>(null);
   const [subjectFilter, setSubjectFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | PracticeStatus>('ALL');
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+
+  const activeSheet = useMemo(
+    () => BUILTIN_PRACTICE_SHEETS.find((s) => s.id === activeSheetId) || null,
+    [activeSheetId]
+  );
 
   const handleSharePractice = async (ps: PracticeSet) => {
     try {
@@ -113,13 +128,32 @@ export const PracticeSetsView: React.FC = () => {
   const pendingSets = snapshot.practiceSets.filter((p) => p.status !== 'COMPLETED').length;
   const doneSets = snapshot.practiceSets.filter((p) => p.status === 'COMPLETED').length;
 
+  if (activeSheet) {
+    return (
+      <BuiltinSheetReader
+        sheet={activeSheet}
+        onBack={() => setActiveSheetId(null)}
+        toast={toast}
+        onRequestReset={(onConfirm) =>
+          requestConfirm({
+            title: 'Reset Sheet Progress?',
+            message: `Clear all saved answers for "${activeSheet.title}"?`,
+            confirmLabel: 'Reset',
+            danger: true,
+            onConfirm,
+          })
+        }
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageBanner
         tone="violet"
         icon={ClipboardList}
         title="Practice Sets & DPPs"
-        subtitle="Track solved questions, attach PDFs, and celebrate every finished problem sheet."
+        subtitle="Solve chapter sheets on one clean page, track DPPs, and master every question."
         statValue={String(pendingSets)}
         statLabel="Pending"
         secondaryStatValue={String(doneSets)}
@@ -136,11 +170,20 @@ export const PracticeSetsView: React.FC = () => {
         }}
       />
 
-      <div className="ss-segment grid grid-cols-2 gap-1">
+      <div className="ss-segment grid grid-cols-3 gap-1">
+        <button
+          type="button"
+          onClick={() => setViewMode('SHEETS')}
+          className={`ss-segment-btn w-full h-9 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+            viewMode === 'SHEETS' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
+          }`}
+        >
+          <BookOpen size={14} /> Sheets ({BUILTIN_PRACTICE_SHEETS.length})
+        </button>
         <button
           type="button"
           onClick={() => setViewMode('MINE')}
-          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+          className={`ss-segment-btn w-full h-9 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
             viewMode === 'MINE' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
           }`}
         >
@@ -149,15 +192,152 @@ export const PracticeSetsView: React.FC = () => {
         <button
           type="button"
           onClick={() => setViewMode('SHARED')}
-          className={`ss-segment-btn w-full h-9 text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
+          className={`ss-segment-btn w-full h-9 text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${
             viewMode === 'SHARED' ? 'ss-segment-btn-active' : 'text-[var(--text-muted)]'
           }`}
         >
-          <Users size={14} /> Shared Library
+          <Users size={14} /> Shared
         </button>
       </div>
 
-      {viewMode === 'SHARED' ? (
+      {viewMode === 'SHEETS' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {BUILTIN_PRACTICE_SHEETS.map((sheet) => {
+            const stats = summarizeSheetSession(sheet, loadSheetSession(sheet.id));
+            const cardPct = stats.submitted
+              ? stats.gradedTotal
+                ? Math.round((stats.correct / stats.gradedTotal) * 100)
+                : 0
+              : stats.pct;
+            return (
+              <div
+                key={sheet.id}
+                onClick={() => setActiveSheetId(sheet.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveSheetId(sheet.id);
+                  }
+                }}
+                className="ss-card ss-card-interactive relative overflow-hidden p-5 space-y-4 cursor-pointer text-left"
+                style={{
+                  background: `linear-gradient(150deg, color-mix(in srgb, ${sheet.subjectColor} 11%, var(--surface-card)) 0%, var(--surface-card) 68%)`,
+                  borderColor: `color-mix(in srgb, ${sheet.subjectColor} 26%, transparent)`,
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[3.5px]"
+                  style={{
+                    background: `linear-gradient(90deg, ${sheet.subjectColor}, #2563EB, #0D9488)`,
+                  }}
+                />
+                {/* Decorative Venn & set-theory watermark */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 110 90"
+                  className="pointer-events-none select-none absolute -right-1 top-2 w-28 h-24 opacity-[0.16]"
+                >
+                  <circle cx="46" cy="44" r="24" fill="none" stroke={sheet.subjectColor} strokeWidth="1.8" />
+                  <circle cx="72" cy="44" r="24" fill="none" stroke="#2563EB" strokeWidth="1.8" strokeDasharray="4 3" />
+                  <circle cx="59" cy="44" r="4" fill="#0D9488" />
+                  <text x="16" y="24" fontSize="14" fontWeight="700" fill={sheet.subjectColor}>
+                    {'{ }'}
+                  </text>
+                  <path fill="#F59E0B" className="ss-twinkle" d="M96 14l1.8 4 4 1.8-4 1.8-1.8 4-1.8-4-4-1.8 4-1.8z" />
+                </svg>
+
+                <div className="relative z-10 flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span
+                      className="w-10 h-10 rounded-xl text-white text-sm font-extrabold flex items-center justify-center shrink-0 mt-0.5 shadow-sm"
+                      style={{
+                        background: `linear-gradient(135deg, ${sheet.subjectColor}, #2563EB)`,
+                      }}
+                    >
+                      {sheet.subjectLabel[0]}
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap text-[11px] font-semibold">
+                        <span style={{ color: sheet.subjectColor }}>{sheet.subjectLabel}</span>
+                        <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
+                        <span className="text-[var(--text-muted)] tabular-nums">{stats.total} Qs</span>
+                        {stats.elapsedSeconds > 0 && (
+                          <>
+                            <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
+                            <span className="text-[var(--text-muted)] font-mono tabular-nums">
+                              {formatElapsedTime(stats.elapsedSeconds)}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <h4 className="font-display text-base font-extrabold truncate">{sheet.chapter}</h4>
+                      <p className="text-xs text-[var(--text-muted)] line-clamp-2 pr-8">
+                        {sheet.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="relative z-10 space-y-2">
+                  <div className="flex items-center justify-between text-xs tabular-nums">
+                    {stats.submitted ? (
+                      <>
+                        <span className="text-[var(--text-muted)]">
+                          Result:{' '}
+                          <strong className="text-[var(--text-primary)]">
+                            {stats.correct} / {stats.gradedTotal}
+                          </strong>{' '}
+                          ({cardPct}%)
+                        </span>
+                        <span className="font-semibold text-[var(--tone-success)]">
+                          {stats.accuracy}% accuracy
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[var(--text-muted)]">
+                          Answered:{' '}
+                          <strong className="text-[var(--text-primary)]">
+                            {stats.attempted} / {stats.total}
+                          </strong>{' '}
+                          ({stats.pct}%)
+                        </span>
+                        {stats.attempted > 0 && (
+                          <span className="font-semibold text-[var(--accent-text)]">
+                            In Progress
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[var(--border-hairline)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${cardPct}%`,
+                        background: `linear-gradient(90deg, ${sheet.subjectColor}, #2563EB, #0D9488)`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="relative z-10 flex items-center justify-between pt-2.5 border-t border-[var(--border-hairline)]">
+                  <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Timed · Result After Submit
+                  </span>
+                  <span className="ss-btn-primary h-8 px-3.5 text-xs inline-flex items-center gap-1.5">
+                    {stats.submitted ? 'View Result' : stats.attempted > 0 ? 'Continue' : 'Start Sheet'}{' '}
+                    <ArrowRight size={13} />
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : viewMode === 'SHARED' ? (
         <SharedLibraryPanel itemType="PRACTICE" />
       ) : (
         <>
