@@ -332,8 +332,8 @@ jobs:
             '    @Override',
             '    protected void onCreate(Bundle savedInstanceState) {',
             '        super.onCreate(savedInstanceState);',
-            '        if (this.bridge != null && this.bridge.getWebView() != null) {',
-            '            this.bridge.getWebView().addJavascriptInterface(new Object() {',
+            '        if (this.getBridge() != null && this.getBridge().getWebView() != null) {',
+            '            this.getBridge().getWebView().addJavascriptInterface(new Object() {',
             '                @JavascriptInterface',
             '                public void setOrientation(final String mode) {',
             '                    runOnUiThread(() -> {',
@@ -354,6 +354,90 @@ jobs:
           ].join('\n');
           fs.writeFileSync(mainActivityPath, next);
           console.log('Added StudyPointNative hardware orientation bridge to ' + mainActivityPath);
+          EOF
+
+      - name: Polish Android native theme colors & system bars
+        run: |
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const resDir = 'android/app/src/main/res';
+          const valuesDir = path.join(resDir, 'values');
+          const nightDir = path.join(resDir, 'values-night');
+          fs.mkdirSync(valuesDir, { recursive: true });
+          fs.mkdirSync(nightDir, { recursive: true });
+
+          const lightColors = [
+            '<?xml version="1.0" encoding="utf-8"?>',
+            '<resources>',
+            '    <color name="ss_canvas">#F3F6FC</color>',
+            '    <color name="ss_accent">#2563EB</color>',
+            '    <color name="ss_accent_dark">#1D4ED8</color>',
+            '    <color name="ss_nav_bar">#FFFFFF</color>',
+            '</resources>',
+            '',
+          ].join('\n');
+
+          const darkColors = [
+            '<?xml version="1.0" encoding="utf-8"?>',
+            '<resources>',
+            '    <color name="ss_canvas">#080C15</color>',
+            '    <color name="ss_accent">#4F83FF</color>',
+            '    <color name="ss_accent_dark">#1E3A8A</color>',
+            '    <color name="ss_nav_bar">#0C1220</color>',
+            '</resources>',
+            '',
+          ].join('\n');
+
+          fs.writeFileSync(path.join(valuesDir, 'ss_colors.xml'), lightColors);
+          fs.writeFileSync(path.join(nightDir, 'ss_colors.xml'), darkColors);
+
+          const stylesPath = path.join(valuesDir, 'styles.xml');
+          if (fs.existsSync(stylesPath)) {
+            let styles = fs.readFileSync(stylesPath, 'utf8');
+            if (!styles.includes('ss_canvas')) {
+              const items = [
+                '        <item name="colorPrimary">@color/ss_accent</item>',
+                '        <item name="colorPrimaryDark">@color/ss_accent_dark</item>',
+                '        <item name="colorAccent">@color/ss_accent</item>',
+                '        <item name="android:windowBackground">@color/ss_canvas</item>',
+                '        <item name="android:statusBarColor">@color/ss_canvas</item>',
+                '        <item name="android:navigationBarColor">@color/ss_nav_bar</item>',
+                '        <item name="android:windowLightStatusBar">true</item>',
+              ].join('\n');
+              styles = styles.replace(
+                /(<style\s+name="AppTheme\.NoActionBar"[^>]*>)/,
+                '$1\n' + items
+              );
+              fs.writeFileSync(stylesPath, styles);
+              console.log('Applied Sapphire light theme polish to values/styles.xml.');
+            }
+          }
+
+          const nightStylesPath = path.join(nightDir, 'styles.xml');
+          if (!fs.existsSync(nightStylesPath)) {
+            const nightStyles = [
+              '<?xml version="1.0" encoding="utf-8"?>',
+              '<resources>',
+              '    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">',
+              '        <item name="windowActionBar">false</item>',
+              '        <item name="windowNoTitle">true</item>',
+              '        <item name="colorPrimary">@color/ss_accent</item>',
+              '        <item name="colorPrimaryDark">@color/ss_accent_dark</item>',
+              '        <item name="colorAccent">@color/ss_accent</item>',
+              '        <item name="android:background">@null</item>',
+              '        <item name="android:windowBackground">@color/ss_canvas</item>',
+              '        <item name="android:statusBarColor">@color/ss_canvas</item>',
+              '        <item name="android:navigationBarColor">@color/ss_nav_bar</item>',
+              '        <item name="android:windowLightStatusBar">false</item>',
+              '    </style>',
+              '</resources>',
+              '',
+            ].join('\n');
+            fs.writeFileSync(nightStylesPath, nightStyles);
+            console.log('Created Midnight dark theme override in values-night/styles.xml.');
+          }
           EOF
 
       - name: Verify Capacitor native Google Sign-In registration

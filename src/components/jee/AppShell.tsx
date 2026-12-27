@@ -161,15 +161,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             key={item.id}
             type="button"
             onClick={() => navigate(item.id)}
-            className={`w-full h-10 px-2.5 rounded-full flex items-center gap-2.5 text-[13px] transition-all whitespace-nowrap ${
+            className={`w-full h-10 px-2.5 rounded-full flex items-center gap-2.5 text-[13px] transition-all duration-150 active:scale-[0.98] whitespace-nowrap ${
               active
-                ? 'ss-active-pill font-semibold'
-                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] font-medium'
+                ? 'ss-dock-pill-active font-semibold'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] hover:translate-x-0.5 font-medium'
             }`}
           >
             <span
-              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                active ? 'bg-white/22 text-white' : ''
+              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 ${
+                active ? 'bg-white/22 text-white scale-105' : ''
               }`}
               style={!active ? { backgroundColor: item.bg, color: item.color } : undefined}
             >
@@ -179,7 +179,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {count > 0 && (
               <span
                 className={`text-[11px] tabular-nums ${
-                  active ? 'text-white/90 font-semibold' : 'text-[var(--text-muted)]'
+                  active ? 'text-white/95 font-semibold' : 'text-[var(--text-muted)]'
                 }`}
               >
                 {count > 99 ? '99+' : count}
@@ -370,19 +370,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </button>
               <img
                 src="./apple-touch-icon.png"
-                alt="StudySync"
-                className="lg:hidden w-[24px] h-[24px] rounded-md shrink-0"
+                alt="Rehan Study Point"
+                className="lg:hidden w-[26px] h-[26px] rounded-lg shrink-0 ring-2 ring-blue-500/20 shadow-sm"
               />
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   aria-hidden="true"
-                  className="hidden lg:flex w-7 h-7 rounded-xl items-center justify-center shrink-0 ring-1 ring-black/5 dark:ring-white/10 shadow-sm"
-                  style={{ backgroundColor: activeNav.bg, color: activeNav.color }}
+                  className="hidden lg:flex w-7.5 h-7.5 rounded-xl items-center justify-center shrink-0 ring-1 ring-black/5 dark:ring-white/10 shadow-sm"
+                  style={{
+                    backgroundColor: activeNav.bg,
+                    color: activeNav.color,
+                    boxShadow: `0 4px 12px color-mix(in srgb, ${activeNav.color} 18%, transparent)`,
+                  }}
                 >
                   <activeNav.icon size={15} strokeWidth={2.2} />
                 </span>
                 <div className="flex items-baseline gap-2 min-w-0">
-                  <h1 className="font-display text-[16px] sm:text-[17.5px] font-semibold tracking-tight truncate text-[var(--text-primary)] leading-none">
+                  <h1 className="font-display text-[16px] sm:text-[17.5px] font-bold tracking-tight truncate text-[var(--text-primary)] leading-none">
                     {activeNav.label}
                   </h1>
                   <span className="hidden sm:inline text-[11.5px] text-[var(--text-muted)] whitespace-nowrap shrink-0 tabular-nums">
@@ -437,7 +441,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <div className="lg:hidden pointer-events-none fixed bottom-0 inset-x-0 z-[60] px-1.5 sm:px-2.5 pt-2 bg-gradient-to-t from-[var(--surface-canvas)] via-[var(--surface-canvas)]/88 to-transparent safe-bottom">
         <nav
           aria-label="Main navigation"
-          className="pointer-events-auto w-full h-[50px] mb-1.5 rounded-full ss-ios-tabbar ss-dock-rim p-1"
+          className="pointer-events-auto w-full h-[54px] mb-1.5 rounded-full ss-ios-tabbar ss-dock-rim p-1"
         >
           <div className="w-full h-full grid grid-cols-5 items-center gap-0.5">
             {PRIMARY_TABS.map((id) => {
@@ -454,17 +458,21 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     setSheetOpen(false);
                     navigate(id);
                   }}
-                  className={`relative h-full rounded-full flex flex-col items-center justify-center gap-[1px] text-[9.5px] tracking-tight transition-all duration-150 active:scale-95 whitespace-nowrap ${
+                  className={`relative h-full rounded-full flex flex-col items-center justify-center gap-[1.5px] text-[9.5px] tracking-tight transition-all duration-150 active:scale-95 whitespace-nowrap ${
                     active
-                      ? 'ss-active-pill font-semibold'
+                      ? 'ss-dock-pill-active font-semibold'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] font-medium'
                   }`}
                 >
                   <div className="relative flex items-center justify-center">
-                    <Icon size={17} strokeWidth={active ? 2.2 : 1.8} />
+                    <Icon
+                      size={17}
+                      strokeWidth={active ? 2.25 : 1.85}
+                      className={`transition-transform duration-150 ${active ? 'scale-105' : ''}`}
+                    />
                     {badge > 0 && (
                       <span
-                        className={`absolute -top-1 -right-2.5 min-w-[14px] h-[14px] px-0.5 rounded-full text-[8.5px] font-bold flex items-center justify-center tabular-nums leading-none ${
+                        className={`absolute -top-1 -right-2.5 min-w-[14px] h-[14px] px-0.5 rounded-full text-[8.5px] font-bold flex items-center justify-center tabular-nums leading-none shadow-sm ${
                           active
                             ? 'bg-white text-[var(--tone-danger)]'
                             : 'bg-[var(--tone-danger)] text-white'
@@ -555,17 +563,37 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
-            <div className="space-y-2.5">
-              <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">
-                Review &amp; Tools
+          <div className="relative z-10 flex-1 overflow-y-auto px-4 py-5 space-y-5">
+            {/* Quick Mission Strip inside Mobile Menu */}
+            <div className="relative overflow-hidden rounded-2xl p-3.5 text-white ss-banner-blue ss-banner-sheen border border-white/20 shadow-md flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-medium text-white/80">Target Mission</div>
+                <div className="font-display text-[15px] font-bold leading-tight tabular-nums">
+                  JEE {targetExamYear}
+                </div>
+                <div className="text-[11px] text-white/85 mt-0.5">
+                  {isBacklog ? `${totalPending} pending in queue` : 'All subjects clear'}
+                </div>
               </div>
-              <div className="ss-group relative">
-                <div
-                  data-ss-ribbon="true"
-                  aria-hidden="true"
-                  className="pointer-events-none h-[2px] w-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488] opacity-70"
-                />
+              <div className="text-right tabular-nums shrink-0 px-3 py-1.5 rounded-xl bg-white/15 border border-white/20 backdrop-blur-sm">
+                <div className="font-display text-[18px] font-extrabold text-[#FDE68A] leading-none">
+                  {daysToJee}d
+                </div>
+                <div className="text-[9.5px] text-white/80 mt-0.5">to go</div>
+              </div>
+            </div>
+
+            {/* Colorful 2-Column App Tile Grid for Study Tools */}
+            <div className="space-y-2.5">
+              <div className="px-1 flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-muted)]">
+                  Study Tools
+                </span>
+                <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                  {NAV_ITEMS.filter((n) => n.group === 'tools').length} tools
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
                 {NAV_ITEMS.filter((n) => n.group === 'tools').map((item) => {
                   const Icon = item.icon;
                   const active = activeSection === item.id;
@@ -577,22 +605,38 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                         navigate(item.id);
                         setSheetOpen(false);
                       }}
-                      className={`w-full flex items-center gap-3.5 px-4 h-14 text-left text-[15px] font-medium transition active:bg-[var(--surface-subtle)] ${
-                        active
-                          ? 'bg-[var(--accent-soft)] text-[var(--accent-text)] font-semibold'
-                          : 'text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]/70'
-                      }`}
+                      className="ss-drawer-tile relative overflow-hidden p-3 flex items-center gap-2.5 text-left"
+                      style={{
+                        background: active
+                          ? `linear-gradient(145deg, ${item.bg} 0%, var(--surface-card) 92%)`
+                          : `linear-gradient(155deg, color-mix(in srgb, ${item.color} 6%, var(--surface-card)) 0%, var(--surface-card) 85%)`,
+                        borderColor: active
+                          ? item.color
+                          : `color-mix(in srgb, ${item.color} 18%, transparent)`,
+                      }}
                     >
                       <span
-                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-shadow ${
-                          active ? 'ring-2 ring-blue-500/30 shadow-sm' : ''
-                        }`}
-                        style={{ backgroundColor: item.bg, color: item.color }}
+                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
+                        style={{
+                          background: `linear-gradient(135deg, ${item.color} 0%, color-mix(in srgb, ${item.color} 72%, #0F172A) 100%)`,
+                          boxShadow: `0 4px 12px color-mix(in srgb, ${item.color} 28%, transparent)`,
+                        }}
                       >
-                        <Icon size={17} strokeWidth={2.1} />
+                        <Icon size={16} strokeWidth={2.2} />
                       </span>
-                      <span className="flex-1 truncate">{item.label}</span>
-                      <ChevronRight size={17} className="text-[var(--text-muted)] shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[12.5px] font-semibold text-[var(--text-primary)] truncate leading-tight">
+                          {item.shortLabel}
+                        </div>
+                        <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
+                          {active ? 'Current' : item.label}
+                        </div>
+                      </div>
+                      <ChevronRight
+                        size={14}
+                        className="shrink-0 opacity-45"
+                        style={{ color: item.color }}
+                      />
                     </button>
                   );
                 })}

@@ -189,16 +189,21 @@ export const SettingsView: React.FC = () => {
         <h3 className="px-1 text-xs font-semibold text-[var(--text-muted)]">
           Mobile App &amp; Android APK
         </h3>
-        <div className="ss-group">
+        <div className="ss-group relative">
+          <div
+            data-ss-ribbon="true"
+            aria-hidden="true"
+            className="pointer-events-none h-[3px] w-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488]"
+          />
           <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <img
                 src="./apple-touch-icon.png"
-                alt="StudySync Duo"
-                className="w-12 h-12 rounded-xl border border-[var(--border-hairline)] shrink-0"
+                alt="Rehan Study Point"
+                className="w-12 h-12 rounded-2xl ring-2 ring-blue-500/20 shadow-md shrink-0"
               />
               <div>
-                <h4 className="font-display text-[15px] font-semibold">Install StudySync Duo</h4>
+                <h4 className="font-display text-[15px] font-bold">Install Rehan Study Point</h4>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
                   {isInstalled
                     ? 'Running as an installed standalone app.'
@@ -296,8 +301,11 @@ export const SettingsView: React.FC = () => {
           <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
               <div
-                className="w-10 h-10 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm"
-                style={{ background: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)' }}
+                className="w-10 h-10 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-md"
+                style={{
+                  background: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)',
+                  boxShadow: '0 5px 14px rgba(37, 99, 235, 0.30)',
+                }}
               >
                 <Cloud size={18} />
               </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Loader2, Mail, X } from 'lucide-react';
+import { Cloud, Loader2, Mail, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export const AuthModal: React.FC = () => {
@@ -67,21 +67,41 @@ export const AuthModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4"
       onClick={closeAuthModal}
     >
       <div
-        className="ss-card w-full max-w-sm p-6 space-y-4 shadow-2xl"
+        className="ss-card ss-modal-enter relative overflow-hidden w-full max-w-sm shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="font-display text-lg font-bold tracking-tight">
-              {mode === 'signin' ? 'Sign in to StudySync' : 'Create Account'}
-            </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Sync lectures, notes, PDFs &amp; progress across devices.
-            </p>
+        <div className="ss-top-ribbon h-[3.5px]" aria-hidden="true" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-14 -right-14 w-40 h-40 rounded-full blur-3xl opacity-25"
+          style={{ background: 'radial-gradient(circle, #7C3AED 0%, transparent 70%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 -left-16 w-40 h-40 rounded-full blur-3xl opacity-20"
+          style={{ background: 'radial-gradient(circle, #0D9488 0%, transparent 70%)' }}
+        />
+
+        <div className="relative z-10 p-6 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src="./apple-touch-icon.png"
+              alt="Rehan Study Point"
+              className="w-11 h-11 rounded-2xl shrink-0 ring-2 ring-blue-500/25 shadow-md"
+            />
+            <div className="min-w-0">
+              <h2 className="font-display text-[17.5px] font-bold tracking-tight leading-tight">
+                {mode === 'signin' ? 'Welcome Back' : 'Create Account'}
+              </h2>
+              <p className="text-[11.5px] text-[var(--text-muted)] mt-0.5 leading-snug">
+                Rehan Study Point · Cloud Sync
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -91,6 +111,20 @@ export const AuthModal: React.FC = () => {
           >
             <X size={16} />
           </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--surface-subtle)] text-[10.5px] font-medium text-[var(--text-secondary)]">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <Cloud size={12} className="text-[#2563EB]" /> Sync
+          </span>
+          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <Smartphone size={12} className="text-[#7C3AED]" /> Web &amp; APK
+          </span>
+          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <ShieldCheck size={12} className="text-[#0D9488]" /> Private
+          </span>
         </div>
 
         <div className="ss-segment grid grid-cols-2 gap-1">
@@ -205,6 +239,7 @@ export const AuthModal: React.FC = () => {
             </button>
           )}
         </form>
+        </div>
       </div>
     </div>
   );

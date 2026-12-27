@@ -11,10 +11,12 @@ import {
   Download,
   FileText,
   HardDrive,
+  ListVideo,
   Loader2,
   Lock,
   Maximize,
   Minimize,
+  Monitor,
   Pause,
   PictureInPicture2,
   Play,
@@ -35,6 +37,7 @@ import {
   getTodayStr,
 } from '../../data/jeeDefaults';
 import { idbGetVideoBlob, idbSaveVideoBlob } from '../../db/indexedDb';
+import { useLecturesDesktopMode } from '../../hooks/useLecturesDesktopMode';
 import {
   addBookmark,
   deleteBookmark,
@@ -103,6 +106,13 @@ type WebkitFullscreenEl = HTMLElement & {
 function getFullscreenEl(): Element | null {
   const doc = document as WebkitFullscreenDoc;
   return document.fullscreenElement || doc.webkitFullscreenElement || null;
+}
+
+function isPortraitViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  const oType = screen.orientation?.type;
+  if (oType && oType.startsWith('landscape')) return false;
+  return window.innerHeight > window.innerWidth;
 }
 
 function lockLandscapeOrientation(): void {
@@ -194,6 +204,144 @@ function isValidVideoMime(mime?: string | null, urlOrName?: string | null): bool
   return false;
 }
 
+interface QueueLectureItem {
+  id: string;
+  title: string;
+  chapterId: string;
+  queueOrder: number;
+  durationMinutes: number;
+  lastWatchedSeconds: number;
+  status: string;
+  youtubeUrl?: string;
+}
+
+interface SubjectQueuePanelProps {
+  items: QueueLectureItem[];
+  activeLectureId: string;
+  subjectName: string;
+  subColor: string;
+  currentIdx: number;
+  chapterTitleById: Map<string, string>;
+  failedThumbs: Record<string, boolean>;
+  onThumbError: (id: string) => void;
+  onSelectLecture: (id: string) => void;
+}
+
+const SubjectQueuePanel: React.FC<SubjectQueuePanelProps> = React.memo(
+  ({
+    items,
+    activeLectureId,
+    subjectName,
+    subColor,
+    currentIdx,
+    chapterTitleById,
+    failedThumbs,
+    onThumbError,
+    onSelectLecture,
+  }) => {
+    if (items.length === 0) return null;
+    return (
+      <div className="ss-card overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center gap-2">
+          <ListVideo size={16} style={{ color: subColor }} className="shrink-0" />
+          <h3 className="text-sm font-semibold truncate">{subjectName} Queue</h3>
+          <span className="text-xs text-[var(--text-muted)] ml-auto tabular-nums">
+            {currentIdx >= 0 ? `${currentIdx + 1}/${items.length}` : items.length}
+          </span>
+        </div>
+        <div className="divide-y divide-[var(--border-hairline)] max-h-[420px] overflow-y-auto no-scrollbar">
+          {items.map((qLec) => {
+            const isActive = qLec.id === activeLectureId;
+            const qDone = qLec.status === 'COMPLETED';
+            const qYtId = qLec.youtubeUrl ? extractYouTubeVideoId(qLec.youtubeUrl) : null;
+            const qThumb =
+              qYtId && !failedThumbs[qLec.id]
+                ? `https://i.ytimg.com/vi/${qYtId}/mqdefault.jpg`
+                : null;
+            const qTotal = Math.max(1, (qLec.durationMinutes || 0) * 60);
+            const qPct = qDone
+              ? 100
+              : qLec.lastWatchedSeconds > 0
+                ? Math.min(99, Math.max(3, Math.round((qLec.lastWatchedSeconds / qTotal) * 100)))
+                : 0;
+            const qChapterTitle = chapterTitleById.get(qLec.chapterId);
+
+            return (
+              <button
+                key={qLec.id}
+                type="button"
+                onClick={() => onSelectLecture(qLec.id)}
+                className={`w-full p-2.5 px-3 flex items-center gap-2.5 text-left transition-colors ${
+                  isActive
+                    ? 'bg-[#1D4ED8]/10 dark:bg-[#3B82F6]/15'
+                    : 'hover:bg-[var(--surface-subtle)]/70'
+                }`}
+              >
+                <div
+                  className="relative w-[108px] aspect-video rounded-lg overflow-hidden shrink-0 ring-1 ring-black/10 dark:ring-white/10"
+                  style={{
+                    background: `linear-gradient(135deg, ${subColor} 0%, color-mix(in srgb, ${subColor} 58%, #0F172A) 100%)`,
+                  }}
+                >
+                  {qThumb ? (
+                    <img
+                      src={qThumb}
+                      alt={qLec.title}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={() => onThumbError(qLec.id)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-white/90 text-xs font-bold">
+                      Q#{qLec.queueOrder}
+                    </div>
+                  )}
+                  <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/80 text-white text-[9px] font-semibold leading-none tabular-nums">
+                    {qLec.durationMinutes >= 60
+                      ? `${Math.floor(qLec.durationMinutes / 60)}h${qLec.durationMinutes % 60 ? `${qLec.durationMinutes % 60}m` : ''}`
+                      : `${qLec.durationMinutes}m`}
+                  </span>
+                  {qPct > 0 && (
+                    <div className="absolute bottom-0 inset-x-0 h-[2.5px] bg-white/25">
+                      <div
+                        className="h-full"
+                        style={{
+                          width: `${qPct}%`,
+                          backgroundColor: qDone ? '#2DD4BF' : '#3B82F6',
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div
+                    className={`text-[12.5px] font-semibold line-clamp-2 leading-snug ${
+                      isActive
+                        ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
+                        : qDone
+                          ? 'text-[var(--text-muted)] line-through'
+                          : 'text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {qLec.title}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] truncate tabular-nums">
+                    {isActive ? 'Playing now' : qChapterTitle || `Q#${qLec.queueOrder}`}
+                    {!isActive && qDone ? ' · Done' : !isActive && qPct > 0 ? ` · ${qPct}%` : ''}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+);
+SubjectQueuePanel.displayName = 'SubjectQueuePanel';
+
 export const YouTubePlayerView: React.FC = () => {
   const {
     activeLectureId,
@@ -206,6 +354,15 @@ export const YouTubePlayerView: React.FC = () => {
     user,
   } = useApp();
 
+  const { desktopMode, toggleDesktopMode } = useLecturesDesktopMode();
+  const [failedQueueThumbs, setFailedQueueThumbs] = useState<Record<string, boolean>>({});
+  const handleQueueThumbError = useCallback((id: string) => {
+    setFailedQueueThumbs((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  }, []);
+  const chapterTitleById = useMemo(
+    () => new Map(snapshot.chapters.map((c) => [c.id, c.title])),
+    [snapshot.chapters]
+  );
   const lecture = snapshot.lectures.find((l) => l.id === activeLectureId) || null;
   const subject = lecture ? snapshot.subjects.find((s) => s.id === lecture.subjectId) : null;
   const chapter = lecture ? snapshot.chapters.find((c) => c.id === lecture.chapterId) : null;
@@ -213,9 +370,10 @@ export const YouTubePlayerView: React.FC = () => {
     ? snapshot.practiceSets.find((p) => p.id === lecture.practiceSetId)
     : snapshot.practiceSets.find((p) => p.lectureId === lecture?.id);
 
+  const lectureSubjectId = lecture?.subjectId;
   const subjectQueue = useMemo(
-    () => (lecture ? sortLectureQueue(snapshot.lectures.filter((l) => l.subjectId === lecture.subjectId)) : []),
-    [lecture, snapshot.lectures]
+    () => (lectureSubjectId ? sortLectureQueue(snapshot.lectures.filter((l) => l.subjectId === lectureSubjectId)) : []),
+    [lectureSubjectId, snapshot.lectures]
   );
   const currentIdx = lecture ? subjectQueue.findIndex((l) => l.id === lecture.id) : -1;
   const prevLecture = currentIdx > 0 ? subjectQueue[currentIdx - 1] : null;
@@ -251,7 +409,6 @@ export const YouTubePlayerView: React.FC = () => {
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(100);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showFsControls, setShowFsControls] = useState(true);
   const [viewportPortrait, setViewportPortrait] = useState(() =>
     typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
   );
@@ -283,7 +440,8 @@ export const YouTubePlayerView: React.FC = () => {
     key: number;
   } | null>(null);
   const [isLocked, setIsLocked] = useState(false);
-  const [forceCssPortrait, setForceCssPortrait] = useState(false);
+  const [rotationMode, setRotationMode] = useState<'auto' | 'cw' | 'ccw' | 'none'>('auto');
+  const [cssFallbackReady, setCssFallbackReady] = useState(false);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [showRemaining, setShowRemaining] = useState(false);
   const [sharingLecture, setSharingLecture] = useState(false);
@@ -297,6 +455,7 @@ export const YouTubePlayerView: React.FC = () => {
   });
   const rippleTimerRef = useRef<number | null>(null);
   const orientRetryTimerRef = useRef<number | null>(null);
+  const cssFallbackTimerRef = useRef<number | null>(null);
   const isNativeFsActiveRef = useRef(false);
   const bufferingSafetyTimerRef = useRef<number | null>(null);
   const lastPollSecRef = useRef<number>(-1);
@@ -307,6 +466,23 @@ export const YouTubePlayerView: React.FC = () => {
   const hasStartedOnceRef = useRef(false);
   const currentSecRef = useRef(currentSec);
   currentSecRef.current = currentSec;
+  const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
+  const isEndedRef = useRef(isEnded);
+  isEndedRef.current = isEnded;
+  const isLockedRef = useRef(isLocked);
+  isLockedRef.current = isLocked;
+  const showSpeedMenuRef = useRef(showSpeedMenu);
+  showSpeedMenuRef.current = showSpeedMenu;
+  const isBufferingRef = useRef(isBuffering);
+  isBufferingRef.current = isBuffering;
+  const lastPersistedSecRef = useRef<number>(Math.floor(lecture?.lastWatchedSeconds ?? 0));
+  const showFsControlsRef = useRef(true);
+  const controlsOverlayRef = useRef<HTMLDivElement | null>(null);
+  const lockOverlayRef = useRef<HTMLDivElement | null>(null);
+  const controlsTopRef = useRef<HTMLDivElement | null>(null);
+  const controlsCenterRef = useRef<HTMLDivElement | null>(null);
+  const controlsBottomRef = useRef<HTMLDivElement | null>(null);
 
   const clearBufferingSafetyTimer = useCallback(() => {
     if (bufferingSafetyTimerRef.current !== null) {
@@ -332,15 +508,35 @@ export const YouTubePlayerView: React.FC = () => {
     }
   }, []);
 
+  const applyControlsVisible = useCallback((show: boolean) => {
+    showFsControlsRef.current = show;
+    const effective = isLockedRef.current
+      ? show
+      : show || !isPlayingRef.current || isEndedRef.current || showSpeedMenuRef.current;
+    const opacity = effective ? '1' : '0';
+    const pe = effective ? 'auto' : 'none';
+
+    if (lockOverlayRef.current) {
+      lockOverlayRef.current.style.opacity = opacity;
+      lockOverlayRef.current.style.pointerEvents = pe;
+    }
+    if (controlsOverlayRef.current) {
+      controlsOverlayRef.current.style.opacity = opacity;
+    }
+    if (controlsTopRef.current) controlsTopRef.current.style.pointerEvents = pe;
+    if (controlsCenterRef.current) controlsCenterRef.current.style.pointerEvents = pe;
+    if (controlsBottomRef.current) controlsBottomRef.current.style.pointerEvents = pe;
+  }, []);
+
   const bumpFsControls = useCallback(() => {
-    setShowFsControls(true);
+    applyControlsVisible(true);
     clearFsHideTimer();
     fsHideTimerRef.current = window.setTimeout(() => {
       if (!isScrubbingRef.current) {
-        setShowFsControls(false);
+        applyControlsVisible(false);
       }
     }, 3000);
-  }, [clearFsHideTimer]);
+  }, [applyControlsVisible, clearFsHideTimer]);
 
   const clearRevealTimer = useCallback(() => {
     if (revealTimerRef.current !== null) {
@@ -370,6 +566,10 @@ export const YouTubePlayerView: React.FC = () => {
         window.clearTimeout(orientRetryTimerRef.current);
         orientRetryTimerRef.current = null;
       }
+      if (cssFallbackTimerRef.current !== null) {
+        window.clearTimeout(cssFallbackTimerRef.current);
+        cssFallbackTimerRef.current = null;
+      }
       if (manualBlobUrlRef.current) {
         URL.revokeObjectURL(manualBlobUrlRef.current);
         manualBlobUrlRef.current = null;
@@ -395,7 +595,7 @@ export const YouTubePlayerView: React.FC = () => {
     setHasStartedOnce(false);
     setFrameRevealed(false);
     setIsEnded(false);
-    setShowFsControls(true);
+    applyControlsVisible(true);
     setScrubSec(null);
     setSkipBadge(null);
     setDoubleTapRipple(null);
@@ -406,20 +606,32 @@ export const YouTubePlayerView: React.FC = () => {
     pendingSeekDeltaRef.current = 0;
     pendingSeekTargetRef.current = null;
     lastPollSecRef.current = -1;
+    lastPersistedSecRef.current = Math.floor(startSec);
     autoCompletedRef.current = null;
     sessionStartRef.current = Date.now();
-  }, [lecture?.id, activeLectureSeekSec, clearRevealTimer]);
+  }, [lecture?.id, activeLectureSeekSec, clearRevealTimer, applyControlsVisible]);
 
   useEffect(() => {
-    const onResize = () => setViewportPortrait(window.innerHeight > window.innerWidth);
+    const onResize = () => {
+      const portrait = isPortraitViewport();
+      setViewportPortrait(portrait);
+      if (!portrait) {
+        setCssFallbackReady(false);
+      }
+    };
     const onFsChange = () => {
       onResize();
       const activeFsEl = getFullscreenEl();
       if (!activeFsEl) {
         if (isNativeFsActiveRef.current) {
           isNativeFsActiveRef.current = false;
+          if (cssFallbackTimerRef.current !== null) {
+            window.clearTimeout(cssFallbackTimerRef.current);
+            cssFallbackTimerRef.current = null;
+          }
           setIsFullscreen(false);
-          setForceCssPortrait(false);
+          setRotationMode('auto');
+          setCssFallbackReady(false);
           unlockScreenOrientation();
         }
       } else {
@@ -428,7 +640,7 @@ export const YouTubePlayerView: React.FC = () => {
         lockLandscapeOrientation();
         if (orientRetryTimerRef.current !== null) window.clearTimeout(orientRetryTimerRef.current);
         orientRetryTimerRef.current = window.setTimeout(() => {
-          if (window.innerHeight > window.innerWidth) {
+          if (isPortraitViewport()) {
             lockLandscapeOrientation();
           }
         }, 120);
@@ -453,11 +665,15 @@ export const YouTubePlayerView: React.FC = () => {
   useEffect(() => {
     if (!isPlaying) {
       clearFsHideTimer();
-      setShowFsControls(true);
+      applyControlsVisible(true);
     } else {
       bumpFsControls();
     }
-  }, [isPlaying, bumpFsControls, clearFsHideTimer]);
+  }, [isPlaying, bumpFsControls, clearFsHideTimer, applyControlsVisible]);
+
+  useEffect(() => {
+    applyControlsVisible(showFsControlsRef.current);
+  }, [isLocked, isEnded, showSpeedMenu, isFullscreen, playerError, applyControlsVisible]);
 
   useEffect(() => {
     if (!isFullscreen) {
@@ -468,8 +684,13 @@ export const YouTubePlayerView: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         isNativeFsActiveRef.current = false;
+        if (cssFallbackTimerRef.current !== null) {
+          window.clearTimeout(cssFallbackTimerRef.current);
+          cssFallbackTimerRef.current = null;
+        }
         setIsFullscreen(false);
-        setForceCssPortrait(false);
+        setRotationMode('auto');
+        setCssFallbackReady(false);
         try {
           const doc = document as WebkitFullscreenDoc;
           if (document.fullscreenElement) void document.exitFullscreen?.()?.catch?.(() => {});
@@ -535,10 +756,19 @@ export const YouTubePlayerView: React.FC = () => {
     setIsBuffering(false);
   }, [lecture?.id, lecture?.youtubeUrl, isDirectVideoUrl, localVideoUrl, playerError]);
 
-  const persistProgress = useCallback(async (seconds: number, playbackSpeed?: number) => {
+  const persistProgress = useCallback(async (seconds: number, playbackSpeed?: number, force = false) => {
     const lec = lectureRef.current;
     if (!lec) return;
     const rounded = Math.max(0, Math.floor(seconds));
+    // Skip redundant Firestore + global snapshot writes when progress barely changed
+    if (
+      !force &&
+      playbackSpeed === undefined &&
+      Math.abs(rounded - lastPersistedSecRef.current) < 15
+    ) {
+      return;
+    }
+    lastPersistedSecRef.current = rounded;
     await updateLecture({
       ...lec,
       lastWatchedSeconds: rounded,
@@ -670,7 +900,9 @@ export const YouTubePlayerView: React.FC = () => {
                   setCurrentSec(sec);
                   setManualTimeInput(formatSeconds(sec));
                 }
-                void persistProgress(sec);
+                if (Math.abs(Math.floor(sec) - lastPersistedSecRef.current) >= 2) {
+                  void persistProgress(sec, undefined, true);
+                }
               } catch {
                 // ignore
               }
@@ -704,24 +936,35 @@ export const YouTubePlayerView: React.FC = () => {
             const dur = ytPlayerRef.current.getDuration?.();
             if (Number.isFinite(sec)) {
               // If frames are advancing, immediately clear any stuck seeking/buffering badge
-              if (lastPollSecRef.current >= 0 && Math.abs(sec - lastPollSecRef.current) > 0.15) {
+              if (
+                isBufferingRef.current &&
+                lastPollSecRef.current >= 0 &&
+                Math.abs(sec - lastPollSecRef.current) > 0.15
+              ) {
                 clearBufferingSafetyTimer();
                 setIsBuffering(false);
               }
               lastPollSecRef.current = sec;
               if (!isScrubbingRef.current && Date.now() >= seekLockUntilRef.current) {
                 pendingSeekTargetRef.current = null;
-                setCurrentSec(sec);
+                const wholeSec = Math.floor(sec);
+                if (wholeSec !== Math.floor(currentSecRef.current)) {
+                  setCurrentSec(wholeSec);
+                }
               }
             }
-            if (Number.isFinite(dur) && dur > 0) setDurationSec(dur);
+            if (Number.isFinite(dur) && dur > 0 && Math.abs(dur - durationRef.current) >= 1) {
+              setDurationSec(dur);
+            }
           }
         } catch {
           // ignore
         }
-      }, 500);
+      }, 1000);
 
+      // Save progress periodically ONLY while actively playing so paused lectures never spam Firestore/re-renders
       saveTimer = window.setInterval(() => {
+        if (!isPlayingRef.current) return;
         try {
           if (ytPlayerRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
             const sec = ytPlayerRef.current.getCurrentTime();
@@ -730,7 +973,7 @@ export const YouTubePlayerView: React.FC = () => {
         } catch {
           // ignore
         }
-      }, 10000);
+      }, 25000);
     });
 
     return () => {
@@ -740,7 +983,9 @@ export const YouTubePlayerView: React.FC = () => {
       try {
         if (ytPlayerRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
           const sec = ytPlayerRef.current.getCurrentTime();
-          if (Number.isFinite(sec) && sec > 0) void persistProgress(sec);
+          if (Number.isFinite(sec) && sec > 0 && Math.abs(Math.floor(sec) - lastPersistedSecRef.current) >= 2) {
+            void persistProgress(sec, undefined, true);
+          }
         }
         ytPlayerRef.current?.destroy();
       } catch {
@@ -976,25 +1221,51 @@ export const YouTubePlayerView: React.FC = () => {
 
     if (!isFullscreen) {
       setIsFullscreen(true);
-      setForceCssPortrait(false);
-      setShowFsControls(true);
-      setViewportPortrait(window.innerHeight > window.innerWidth);
-      // Immediately ask native Android APK / WebView bridge to rotate if available
-      try {
-        window.StudyPointNative?.setOrientation?.('landscape');
-      } catch {
-        // ignore
-      }
+      setRotationMode('auto');
+      setCssFallbackReady(false);
+      applyControlsVisible(true);
+      setViewportPortrait(isPortraitViewport());
+      // Try hardware landscape rotation synchronously inside the user gesture
+      lockLandscapeOrientation();
+      if (cssFallbackTimerRef.current !== null) window.clearTimeout(cssFallbackTimerRef.current);
+      cssFallbackTimerRef.current = window.setTimeout(() => {
+        if (isPortraitViewport()) {
+          setCssFallbackReady(true);
+        }
+      }, 360);
+
+      const enterPlainFs = () => {
+        try {
+          el?.requestFullscreen?.()
+            .then(() => {
+              isNativeFsActiveRef.current = true;
+              lockLandscapeOrientation();
+            })
+            .catch(() => {
+              isNativeFsActiveRef.current = false;
+              lockLandscapeOrientation();
+              setCssFallbackReady(true);
+            });
+        } catch {
+          isNativeFsActiveRef.current = false;
+          lockLandscapeOrientation();
+          setCssFallbackReady(true);
+        }
+      };
+
       if (el?.requestFullscreen) {
-        el.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions)
-          .then(() => {
-            isNativeFsActiveRef.current = true;
-            lockLandscapeOrientation();
-          })
-          .catch(() => {
-            isNativeFsActiveRef.current = false;
-            lockLandscapeOrientation();
-          });
+        try {
+          el.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions)
+            .then(() => {
+              isNativeFsActiveRef.current = true;
+              lockLandscapeOrientation();
+            })
+            .catch(() => {
+              enterPlainFs();
+            });
+        } catch {
+          enterPlainFs();
+        }
       } else if (el?.webkitRequestFullscreen) {
         try {
           const maybePromise = el.webkitRequestFullscreen();
@@ -1005,6 +1276,7 @@ export const YouTubePlayerView: React.FC = () => {
               .catch(() => {
                 isNativeFsActiveRef.current = false;
                 lockLandscapeOrientation();
+                setCssFallbackReady(true);
               });
           } else {
             lockLandscapeOrientation();
@@ -1012,15 +1284,22 @@ export const YouTubePlayerView: React.FC = () => {
         } catch {
           isNativeFsActiveRef.current = false;
           lockLandscapeOrientation();
+          setCssFallbackReady(true);
         }
       } else {
         isNativeFsActiveRef.current = false;
         lockLandscapeOrientation();
+        setCssFallbackReady(true);
       }
     } else {
       isNativeFsActiveRef.current = false;
+      if (cssFallbackTimerRef.current !== null) {
+        window.clearTimeout(cssFallbackTimerRef.current);
+        cssFallbackTimerRef.current = null;
+      }
       setIsFullscreen(false);
-      setForceCssPortrait(false);
+      setRotationMode('auto');
+      setCssFallbackReady(false);
       clearFsHideTimer();
       try {
         const doc = document as WebkitFullscreenDoc;
@@ -1037,17 +1316,29 @@ export const YouTubePlayerView: React.FC = () => {
   };
 
   const toggleManualOrientation = () => {
-    const nextCssPortrait = !forceCssPortrait;
-    setForceCssPortrait(nextCssPortrait);
-    if (nextCssPortrait) {
+    const nextMode: 'cw' | 'ccw' | 'none' =
+      rotationMode === 'auto'
+        ? viewportPortrait
+          ? 'ccw'
+          : 'none'
+        : rotationMode === 'cw'
+          ? 'ccw'
+          : rotationMode === 'ccw'
+            ? 'none'
+            : 'cw';
+    setRotationMode(nextMode);
+    if (nextMode === 'none') {
       unlockScreenOrientation();
       try {
         window.StudyPointNative?.setOrientation?.('portrait');
       } catch {
         // ignore
       }
+      toast('Portrait mode', 'info');
     } else {
+      setCssFallbackReady(true);
       lockLandscapeOrientation();
+      toast(nextMode === 'cw' ? 'Landscape (right)' : 'Landscape (left)', 'info');
     }
     bumpFsControls();
   };
@@ -1199,7 +1490,7 @@ export const YouTubePlayerView: React.FC = () => {
   const handleManualResumeSave = async () => {
     const sec = parseTimestampInput(manualTimeInput);
     handleSeekTo(sec);
-    await persistProgress(sec, speed);
+    await persistProgress(sec, speed, true);
     toast(`Timestamp saved at ${formatSeconds(sec)}.`, 'success');
   };
 
@@ -1238,7 +1529,6 @@ export const YouTubePlayerView: React.FC = () => {
   const watchedPct = Math.min(100, Math.max(0, Math.round((currentSec / effectiveDuration) * 100)));
   const subColor = subject?.color || '#2563EB';
   const ytThumbUrl = ytVideoId ? `https://img.youtube.com/vi/${ytVideoId}/hqdefault.jpg` : null;
-  const controlsVisible = isLocked ? showFsControls : showFsControls || !isPlaying || isEnded || showSpeedMenu;
   const pipSupported =
     typeof document !== 'undefined' &&
     Boolean((document as Document & { pictureInPictureEnabled?: boolean }).pictureInPictureEnabled) &&
@@ -1257,7 +1547,21 @@ export const YouTubePlayerView: React.FC = () => {
     return `${sign}${abs}s`;
   };
 
-  const isCssRotated = isFullscreen && viewportPortrait && !forceCssPortrait;
+  const activeCssRotate: 'cw' | 'ccw' | null = !isFullscreen
+    ? null
+    : rotationMode === 'none'
+      ? null
+      : rotationMode === 'cw'
+        ? viewportPortrait
+          ? 'cw'
+          : null
+        : rotationMode === 'ccw'
+          ? viewportPortrait
+            ? 'ccw'
+            : null
+          : viewportPortrait && cssFallbackReady
+            ? 'cw'
+            : null;
 
   const handleStageTap = (clientX: number, clientY: number, rect: DOMRect) => {
     if (isLocked) {
@@ -1269,14 +1573,19 @@ export const YouTubePlayerView: React.FC = () => {
       bumpFsControls();
       return;
     }
-    // When CSS-rotated 90° clockwise in portrait fallback, horizontal axis maps to clientY
-    const relX = isCssRotated
-      ? rect.height > 0
-        ? (clientY - rect.top) / rect.height
-        : 0.5
-      : rect.width > 0
-        ? (clientX - rect.left) / rect.width
-        : 0.5;
+    // Map touch coordinate accurately for clockwise (rotate-90) or counter-clockwise (-rotate-90) CSS fallback
+    const relX =
+      activeCssRotate === 'cw'
+        ? rect.height > 0
+          ? (clientY - rect.top) / rect.height
+          : 0.5
+        : activeCssRotate === 'ccw'
+          ? rect.height > 0
+            ? 1 - (clientY - rect.top) / rect.height
+            : 0.5
+          : rect.width > 0
+            ? (clientX - rect.left) / rect.width
+            : 0.5;
     const side: 'left' | 'center' | 'right' = relX < 0.34 ? 'left' : relX > 0.66 ? 'right' : 'center';
     const now = Date.now();
     const isDouble =
@@ -1301,16 +1610,27 @@ export const YouTubePlayerView: React.FC = () => {
     }
 
     lastTapRef.current = { time: now, side };
-    if (singleTapTimerRef.current !== null) window.clearTimeout(singleTapTimerRef.current);
+    if (singleTapTimerRef.current !== null) {
+      window.clearTimeout(singleTapTimerRef.current);
+      singleTapTimerRef.current = null;
+    }
+
+    // Show hidden controls INSTANTLY (0ms delay, zero React re-render)
+    if (!showFsControlsRef.current) {
+      bumpFsControls();
+      return;
+    }
+
+    // When visible & playing, hide immediately on center tap; brief delay on left/right only for double-tap skip
     singleTapTimerRef.current = window.setTimeout(() => {
       singleTapTimerRef.current = null;
-      if (isPlaying && showFsControls) {
-        setShowFsControls(false);
+      if (isPlayingRef.current && showFsControlsRef.current) {
+        applyControlsVisible(false);
         clearFsHideTimer();
       } else {
         bumpFsControls();
       }
-    }, side === 'center' ? 0 : 220);
+    }, side === 'center' ? 0 : 200);
   };
 
   const togglePiP = async () => {
@@ -1334,107 +1654,154 @@ export const YouTubePlayerView: React.FC = () => {
     }
   };
 
+  const isWideDesktop = desktopMode && !isFullscreen;
+
   return (
-    <div className="space-y-4 w-full">
-      <input
-        ref={localFileInputRef}
-        type="file"
-        accept="video/*"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void handleAttachOfflineVideo(f);
-        }}
-      />
-
-      {/* Top Navigation & Auto-Completion Status */}
-      <div className="grid grid-cols-3 gap-2 w-full">
-        <button
-          type="button"
-          onClick={closeLecturePlayer}
-          className="ss-btn-secondary w-full h-9 text-xs inline-flex items-center justify-center gap-1"
-        >
-          <ArrowLeft size={14} /> Back
-        </button>
-        <button
-          type="button"
-          disabled={!prevLecture}
-          onClick={() => prevLecture && openLecturePlayer(prevLecture.id)}
-          className="ss-btn-secondary w-full h-9 text-xs inline-flex items-center justify-center gap-1 disabled:opacity-40"
-        >
-          <ChevronLeft size={14} /> Prev
-        </button>
-        <button
-          type="button"
-          disabled={!nextLecture}
-          onClick={() => nextLecture && openLecturePlayer(nextLecture.id)}
-          className="ss-btn-secondary w-full h-9 text-xs inline-flex items-center justify-center gap-1 disabled:opacity-40"
-        >
-          Next <ChevronRight size={14} />
-        </button>
-      </div>
-      <div
-        className={`w-full h-8 rounded-full text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 px-3 ${
-          lecture.status === 'COMPLETED'
-            ? 'bg-[#16A34A]/15 text-[#15803D] dark:text-[#4ADE80]'
-            : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] border border-[var(--border-hairline)]'
-        }`}
-      >
-        <CheckCircle2 size={13} />
-        {lecture.status === 'COMPLETED' ? 'Completed' : 'Finishes automatically when lecture ends'}
-      </div>
-
-      {/* Main Full-width Player Card (100% App-Owned Controls) */}
+    <div
+      className={
+        isFullscreen
+          ? 'w-full'
+          : isWideDesktop
+            ? '-mx-2 sm:-mx-3 lg:-mx-2.5 px-2 sm:px-3 lg:px-2.5 overflow-x-auto lg:overflow-x-visible no-scrollbar pb-2'
+            : '-mx-1 sm:-mx-1.5 lg:-mx-2.5 px-1 sm:px-1.5 lg:px-2.5'
+      }
+    >
       <div
         className={
           isFullscreen
             ? 'w-full'
-            : 'ss-card relative overflow-hidden w-full ring-1 ring-white/10'
-        }
-        style={
-          isFullscreen
-            ? undefined
-            : { boxShadow: `0 18px 48px -18px color-mix(in srgb, ${subColor} 35%, rgba(15,23,42,0.45))` }
+            : isWideDesktop
+              ? 'min-w-[980px] lg:min-w-0 w-full space-y-3.5'
+              : 'w-full space-y-3.5'
         }
       >
-        {!isFullscreen && (
+        <input
+          ref={localFileInputRef}
+          type="file"
+          accept="video/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void handleAttachOfflineVideo(f);
+          }}
+        />
+
+        {/* Top Desktop Navigation Bar */}
+        <div className="flex items-center gap-2 w-full">
+          <button
+            type="button"
+            onClick={closeLecturePlayer}
+            className="ss-btn-secondary h-9 px-3 text-xs inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap"
+          >
+            <ArrowLeft size={14} /> <span>Back</span>
+          </button>
+          <button
+            type="button"
+            disabled={!prevLecture}
+            onClick={() => prevLecture && openLecturePlayer(prevLecture.id)}
+            className="ss-btn-secondary h-9 px-3 text-xs inline-flex items-center justify-center gap-1 disabled:opacity-40 shrink-0 whitespace-nowrap"
+          >
+            <ChevronLeft size={14} /> <span>Prev</span>
+          </button>
+          <button
+            type="button"
+            disabled={!nextLecture}
+            onClick={() => nextLecture && openLecturePlayer(nextLecture.id)}
+            className="ss-btn-secondary h-9 px-3 text-xs inline-flex items-center justify-center gap-1 disabled:opacity-40 shrink-0 whitespace-nowrap"
+          >
+            <span>Next</span> <ChevronRight size={14} />
+          </button>
+
           <div
-            aria-hidden="true"
-            className="pointer-events-none h-[3px] w-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488]"
-          />
-        )}
+            className={`hidden sm:inline-flex flex-1 min-w-0 h-9 rounded-full text-[11px] font-semibold items-center justify-center gap-1.5 px-3 truncate ${
+              lecture.status === 'COMPLETED'
+                ? 'bg-[#16A34A]/15 text-[#15803D] dark:text-[#4ADE80]'
+                : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] border border-[var(--border-hairline)]'
+            }`}
+          >
+            <CheckCircle2 size={13} className="shrink-0" />
+            <span className="truncate">
+              {lecture.status === 'COMPLETED' ? 'Completed' : 'Finishes automatically when lecture ends'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleDesktopMode}
+            title={desktopMode ? 'Switch back to responsive view' : 'Expand player section to Desktop Mode layout'}
+            className={`lg:hidden ml-auto h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition border ${
+              desktopMode
+                ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-sm'
+                : 'bg-[var(--surface-card)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)]'
+            }`}
+          >
+            <Monitor size={14} />
+            <span>{desktopMode ? 'Desktop On' : 'Desktop'}</span>
+          </button>
+        </div>
+
+        {/* True YouTube Desktop 2-Column Theatre Grid (bypassed entirely when isFullscreen is true) */}
         <div
-          ref={playerShellRef}
           className={
             isFullscreen
-              ? 'fixed inset-0 z-[120] bg-black overflow-hidden flex items-center justify-center'
-              : 'bg-black w-full'
+              ? 'w-full'
+              : isWideDesktop
+                ? 'grid grid-cols-[minmax(0,1fr)_336px] xl:grid-cols-[minmax(0,1fr)_380px] gap-4 items-start'
+                : 'space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_348px] xl:grid-cols-[minmax(0,1fr)_396px] lg:gap-4 lg:items-start'
           }
         >
-          {/* Inner stage rotates cleanly to landscape on portrait screens when orientation lock is unavailable */}
-          <div
-            className={
-              isFullscreen
-                ? isCssRotated
-                  ? 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-90 w-[100dvh] h-[100dvw] bg-black flex flex-col overflow-hidden'
-                  : 'relative w-full h-full bg-black flex flex-col overflow-hidden'
-                : 'w-full'
-            }
-          >
-            {/* Video Stage — all controls float translucently directly on top of the video */}
+          {/* LEFT PRIMARY WIDE COLUMN: Locked Video Box + Wide Details + Linked Practice */}
+          <div className={isFullscreen ? 'w-full' : 'min-w-0 space-y-4'}>
+            {/* Lecture Video Box — sticky-locked on desktop, clean rounded theatre frame */}
             <div
-              onMouseMove={() => {
-                if (isPlaying) bumpFsControls();
-              }}
               className={
                 isFullscreen
-                  ? 'ss-player-stage flex-1 min-h-0 w-full h-full bg-black flex items-center justify-center relative overflow-hidden'
-                  : 'aspect-video w-full bg-[#090D16] relative overflow-hidden'
+                  ? 'w-full'
+                  : 'lg:sticky lg:top-[56px] lg:z-[15] bg-[#090D16] rounded-xl sm:rounded-2xl overflow-hidden border border-black/15 dark:border-white/10 shadow-[0_18px_40px_-18px_rgba(9,13,22,0.72)]'
               }
             >
+              {!isFullscreen && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none h-[3px] w-full bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488]"
+                />
+              )}
+              <div
+                ref={playerShellRef}
+                className={
+                  isFullscreen
+                    ? 'fixed inset-0 z-[120] bg-black overflow-hidden flex items-center justify-center'
+                    : 'bg-black w-full'
+                }
+              >
+                {/* Inner stage rotates cleanly to landscape on portrait screens when orientation lock is unavailable */}
+                <div
+                  className={
+                    isFullscreen
+                      ? activeCssRotate === 'cw'
+                        ? 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-90 w-[100dvh] h-[100dvw] bg-black flex flex-col overflow-hidden'
+                        : activeCssRotate === 'ccw'
+                          ? 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 w-[100dvh] h-[100dvw] bg-black flex flex-col overflow-hidden'
+                          : 'relative w-full h-full bg-black flex flex-col overflow-hidden'
+                      : 'w-full'
+                  }
+                >
+                  {/* Video Stage — all controls float translucently directly on top of the video */}
+                  <div
+                    onPointerMove={(e) => {
+                      if (e.pointerType === 'mouse' && isPlayingRef.current) {
+                        bumpFsControls();
+                      }
+                    }}
+                    className={
+                      isFullscreen
+                        ? 'ss-player-stage flex-1 min-h-0 w-full h-full bg-black flex items-center justify-center relative overflow-hidden touch-manipulation'
+                        : 'aspect-video w-full lg:max-h-[calc(100dvh-118px)] bg-[#090D16] flex items-center justify-center relative overflow-hidden touch-manipulation'
+                    }
+                  >
               {activeHtmlSrc && !playerError ? (
                 <div
-                  className={isFullscreen ? 'w-full h-full relative flex items-center justify-center' : 'w-full h-full relative'}
+                  className={isFullscreen ? 'w-full h-full relative flex items-center justify-center touch-manipulation' : 'w-full h-full relative touch-manipulation'}
                   onClick={(e) => handleStageTap(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())}
                 >
                   <video
@@ -1482,7 +1849,10 @@ export const YouTubePlayerView: React.FC = () => {
                       const sec = e.currentTarget.currentTime;
                       if (Number.isFinite(sec) && !isScrubbingRef.current && Date.now() >= seekLockUntilRef.current) {
                         pendingSeekTargetRef.current = null;
-                        setCurrentSec(sec);
+                        const wholeSec = Math.floor(sec);
+                        if (wholeSec !== Math.floor(currentSecRef.current)) {
+                          setCurrentSec(wholeSec);
+                        }
                       }
                     }}
                     onPlay={() => setIsPlaying(true)}
@@ -1490,7 +1860,9 @@ export const YouTubePlayerView: React.FC = () => {
                       setIsPlaying(false);
                       const sec = e.currentTarget.currentTime;
                       setManualTimeInput(formatSeconds(sec));
-                      void persistProgress(sec);
+                      if (Math.abs(Math.floor(sec) - lastPersistedSecRef.current) >= 2) {
+                        void persistProgress(sec, undefined, true);
+                      }
                     }}
                     onEnded={(e) => {
                       setIsPlaying(false);
@@ -1523,7 +1895,7 @@ export const YouTubePlayerView: React.FC = () => {
                   )}
 
                   {isBuffering && hasStartedOnce && (
-                    <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white text-[10.5px] font-medium shadow-lg">
+                    <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/62 border border-white/15 text-white text-[10.5px] font-medium shadow-md">
                       <Loader2 size={12} className="animate-spin text-[#60A5FA]" />
                       <span>Buffering...</span>
                     </div>
@@ -1534,7 +1906,7 @@ export const YouTubePlayerView: React.FC = () => {
                   className={
                     isFullscreen
                       ? 'ss-fit-16x9 relative bg-[#090D16] overflow-hidden shrink-0'
-                      : 'w-full h-full bg-[#090D16] relative overflow-hidden'
+                      : 'w-full h-full lg:w-auto lg:max-w-full lg:aspect-video relative bg-[#090D16] overflow-hidden shrink-0'
                   }
                 >
                   {/* Uncropped 16:9 iframe stays visible once playback starts */}
@@ -1550,6 +1922,7 @@ export const YouTubePlayerView: React.FC = () => {
                     <img
                       src={ytThumbUrl}
                       alt={lecture.title}
+                      decoding="async"
                       className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-55 scale-[1.02]"
                     />
                   )}
@@ -1566,18 +1939,18 @@ export const YouTubePlayerView: React.FC = () => {
                         togglePlayPause();
                       }
                     }}
-                    className={`absolute inset-0 transition-colors duration-200 ${
+                    className={`absolute inset-0 touch-manipulation ${
                       frameRevealed || hasStartedOnce
                         ? !isPlaying
-                          ? 'bg-[#090D16]/86 backdrop-blur-md'
+                          ? 'bg-[#090D16]/88'
                           : 'bg-transparent'
-                        : 'bg-gradient-to-br from-[#0B1224]/80 via-[#0F1B38]/74 to-[#1E1B4B]/84'
+                        : 'bg-gradient-to-br from-[#0B1224]/82 via-[#0F1B38]/76 to-[#1E1B4B]/86'
                     }`}
                   />
 
                   {/* Non-intrusive top-left buffering pill — never blocks teacher's face */}
                   {hasStartedOnce && isPlaying && isBuffering && (
-                    <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white text-[10.5px] font-medium shadow-lg">
+                    <div className="pointer-events-none absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/62 border border-white/15 text-white text-[10.5px] font-medium shadow-md">
                       <Loader2 size={12} className="animate-spin text-[#60A5FA]" />
                       <span>Buffering...</span>
                     </div>
@@ -1612,7 +1985,7 @@ export const YouTubePlayerView: React.FC = () => {
               {doubleTapRipple && (
                 <div
                   key={doubleTapRipple.key}
-                  className={`ss-skip-ripple pointer-events-none absolute inset-y-0 z-40 w-[38%] flex flex-col items-center justify-center gap-1 text-white bg-white/15 backdrop-blur-[2px] ${
+                  className={`ss-skip-ripple pointer-events-none absolute inset-y-0 z-40 w-[38%] flex flex-col items-center justify-center gap-1 text-white bg-white/18 ${
                     doubleTapRipple.side === 'left'
                       ? 'left-0 rounded-r-[999px]'
                       : 'right-0 rounded-l-[999px]'
@@ -1633,7 +2006,7 @@ export const YouTubePlayerView: React.FC = () => {
               {skipBadge && !doubleTapRipple && (
                 <div
                   key={skipBadge.key}
-                  className={`pointer-events-none absolute top-1/2 -translate-y-1/2 z-40 px-3.5 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/25 text-white text-xs font-bold tabular-nums shadow-xl ${
+                  className={`pointer-events-none absolute top-1/2 -translate-y-1/2 z-40 px-3.5 py-1.5 rounded-full bg-black/68 border border-white/25 text-white text-xs font-bold tabular-nums shadow-lg ${
                     skipBadge.delta >= 0 ? 'right-4' : 'left-4'
                   }`}
                 >
@@ -1641,12 +2014,12 @@ export const YouTubePlayerView: React.FC = () => {
                 </div>
               )}
 
-              {/* Screen-locked tiny translucent unlock pill */}
+              {/* Screen-locked tiny translucent unlock pill — permanent GPU compositor layer */}
               {hasPlayableSource && isLocked && (
                 <div
-                  className={`absolute inset-0 z-40 flex items-start justify-end p-3 transition-opacity duration-200 ${
-                    controlsVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-                  }`}
+                  ref={lockOverlayRef}
+                  style={{ opacity: showFsControlsRef.current ? 1 : 0, pointerEvents: showFsControlsRef.current ? 'auto' : 'none' }}
+                  className="absolute inset-0 z-40 flex items-start justify-end p-3 transition-opacity duration-150 will-change-[opacity] [transform:translateZ(0)]"
                   onClick={() => bumpFsControls()}
                 >
                   <button
@@ -1656,29 +2029,29 @@ export const YouTubePlayerView: React.FC = () => {
                       setIsLocked(false);
                       bumpFsControls();
                     }}
-                    className="h-8 px-3 rounded-full bg-black/55 hover:bg-black/70 backdrop-blur-md border border-white/25 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-lg active:scale-95"
+                    className="h-8 px-3 rounded-full bg-black/68 hover:bg-black/82 border border-white/25 text-white text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-md active:scale-95"
                   >
                     <Unlock size={13} /> Unlock
                   </button>
                 </div>
               )}
 
-              {/* Unified Translucent Glass Controls Overlay directly ON the video (both normal & fullscreen) */}
+              {/* Zero-re-render GPU Translucent Dark Glass Controls Overlay directly ON the video */}
               {hasPlayableSource && !isLocked && (
                 <div
-                  className={`pointer-events-none absolute inset-0 z-30 flex flex-col justify-between transition-opacity duration-200 ${
-                    controlsVisible ? 'opacity-100' : 'opacity-0'
-                  }`}
+                  ref={controlsOverlayRef}
+                  style={{ opacity: showFsControlsRef.current || !isPlaying || isEnded || showSpeedMenu ? 1 : 0 }}
+                  className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between transition-opacity duration-150 will-change-[opacity] [transform:translateZ(0)]"
                 >
                   {/* Top floating translucent edge */}
                   <div
-                    className={`flex items-center justify-between gap-2 px-2.5 sm:px-3 pt-2.5 pb-4 bg-gradient-to-b from-black/55 to-transparent ${
-                      controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'
-                    }`}
+                    ref={controlsTopRef}
+                    style={{ pointerEvents: showFsControlsRef.current || !isPlaying || isEnded || showSpeedMenu ? 'auto' : 'none' }}
+                    className="flex items-center justify-between gap-2 px-2.5 sm:px-3 pt-2.5 pb-4 bg-gradient-to-b from-black/60 to-transparent"
                   >
                     <div className="min-w-0 flex items-center gap-1.5">
                       {isFullscreen && (
-                        <div className="min-w-0 px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md border border-white/15 text-white max-w-[52vw]">
+                        <div className="min-w-0 px-2.5 py-1 rounded-full bg-black/52 border border-white/15 text-white max-w-[52vw]">
                           <div className="text-[11px] font-semibold truncate">{lecture.title}</div>
                         </div>
                       )}
@@ -1690,7 +2063,7 @@ export const YouTubePlayerView: React.FC = () => {
                             openLecturePlayer(prevLecture.id);
                           }}
                           aria-label="Previous lecture"
-                          className="w-7 h-7 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center shrink-0 active:scale-90"
+                          className="w-7 h-7 rounded-full bg-black/52 hover:bg-black/72 border border-white/20 text-white flex items-center justify-center shrink-0 active:scale-90"
                         >
                           <ChevronLeft size={14} />
                         </button>
@@ -1703,7 +2076,7 @@ export const YouTubePlayerView: React.FC = () => {
                             openLecturePlayer(nextLecture.id);
                           }}
                           aria-label="Next lecture"
-                          className="w-7 h-7 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center shrink-0 active:scale-90"
+                          className="w-7 h-7 rounded-full bg-black/52 hover:bg-black/72 border border-white/20 text-white flex items-center justify-center shrink-0 active:scale-90"
                         >
                           <ChevronRight size={14} />
                         </button>
@@ -1720,7 +2093,7 @@ export const YouTubePlayerView: React.FC = () => {
                           bumpFsControls();
                         }}
                         aria-label="Select playback speed"
-                        className="h-7 px-2.5 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/20 text-white text-[10.5px] font-semibold tabular-nums transition active:scale-95"
+                        className="h-7 px-2.5 rounded-full bg-black/52 hover:bg-black/72 border border-white/20 text-white text-[10.5px] font-semibold tabular-nums transition-colors active:scale-95"
                       >
                         {speed}x
                       </button>
@@ -1729,7 +2102,7 @@ export const YouTubePlayerView: React.FC = () => {
                       {showSpeedMenu && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute right-0 top-9 z-50 p-1 rounded-2xl bg-[#0B1220]/90 backdrop-blur-xl border border-white/20 shadow-2xl flex items-center gap-0.5"
+                          className="absolute right-0 top-9 z-50 p-1 rounded-2xl bg-[#0B1220]/94 border border-white/20 shadow-xl flex items-center gap-0.5"
                         >
                           {SPEEDS.map((s) => (
                             <button
@@ -1740,7 +2113,7 @@ export const YouTubePlayerView: React.FC = () => {
                                 setShowSpeedMenu(false);
                                 bumpFsControls();
                               }}
-                              className={`h-7 px-2 rounded-xl text-[10.5px] font-semibold tabular-nums transition ${
+                              className={`h-7 px-2 rounded-xl text-[10.5px] font-semibold tabular-nums transition-colors ${
                                 speed === s
                                   ? 'bg-[#3B82F6] text-white shadow'
                                   : 'text-white/85 hover:bg-white/15'
@@ -1761,7 +2134,7 @@ export const YouTubePlayerView: React.FC = () => {
                             void togglePiP();
                           }}
                           aria-label="Floating mini player"
-                          className="w-7 h-7 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition active:scale-90"
+                          className="w-7 h-7 rounded-full bg-black/52 hover:bg-black/72 border border-white/20 text-white flex items-center justify-center transition-colors active:scale-90"
                         >
                           <PictureInPicture2 size={13} />
                         </button>
@@ -1777,7 +2150,7 @@ export const YouTubePlayerView: React.FC = () => {
                           bumpFsControls();
                         }}
                         aria-label="Lock player controls"
-                        className="w-7 h-7 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition active:scale-90"
+                        className="w-7 h-7 rounded-full bg-black/52 hover:bg-black/72 border border-white/20 text-white flex items-center justify-center transition-colors active:scale-90"
                       >
                         <Lock size={12.5} />
                       </button>
@@ -1790,8 +2163,14 @@ export const YouTubePlayerView: React.FC = () => {
                             toggleManualOrientation();
                           }}
                           aria-label="Rotate screen orientation"
-                          title={forceCssPortrait ? 'Switch to landscape' : 'Rotate orientation'}
-                          className="w-7 h-7 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition active:scale-90"
+                          title={
+                            rotationMode === 'none'
+                              ? 'Switch to landscape (right)'
+                              : rotationMode === 'ccw'
+                                ? 'Switch to portrait'
+                                : 'Flip landscape / portrait'
+                          }
+                          className="w-7 h-7 rounded-full bg-black/52 hover:bg-black/72 border border-white/20 text-white flex items-center justify-center transition-colors active:scale-90"
                         >
                           <RotateCw size={12.5} />
                         </button>
@@ -1805,7 +2184,7 @@ export const YouTubePlayerView: React.FC = () => {
                             toggleFullscreen();
                           }}
                           aria-label="Exit fullscreen"
-                          className="w-7 h-7 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition active:scale-90"
+                          className="w-7 h-7 rounded-full bg-black/52 hover:bg-black/72 border border-white/20 text-white flex items-center justify-center transition-colors active:scale-90"
                         >
                           <Minimize size={13} />
                         </button>
@@ -1817,18 +2196,18 @@ export const YouTubePlayerView: React.FC = () => {
                   <div className="flex flex-col items-center justify-center gap-2 px-4">
                     {!activeHtmlSrc && ytVideoId && (!playerReady || (isBuffering && !hasStartedOnce) || (isPlaying && !frameRevealed && !hasStartedOnce)) ? (
                       <div className="flex flex-col items-center gap-2 text-white">
-                        <div className="w-12 h-12 rounded-full bg-black/40 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-xl">
+                        <div className="w-12 h-12 rounded-full bg-black/58 border border-white/25 flex items-center justify-center shadow-lg">
                           <Loader2 size={22} className="animate-spin text-[#60A5FA]" />
                         </div>
-                        <span className="text-[11px] font-medium px-3 py-0.5 rounded-full bg-black/35 backdrop-blur-md border border-white/15">
+                        <span className="text-[11px] font-medium px-3 py-0.5 rounded-full bg-black/55 border border-white/15">
                           {!playerReady ? 'Preparing player...' : 'Starting stream...'}
                         </span>
                       </div>
                     ) : (
                       <div
-                        className={`flex items-center justify-center gap-5 sm:gap-7 ${
-                          controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'
-                        }`}
+                        ref={controlsCenterRef}
+                        style={{ pointerEvents: showFsControlsRef.current || !isPlaying || isEnded || showSpeedMenu ? 'auto' : 'none' }}
+                        className="flex items-center justify-center gap-5 sm:gap-7"
                       >
                         <button
                           type="button"
@@ -1837,7 +2216,7 @@ export const YouTubePlayerView: React.FC = () => {
                             handleSkip(-10);
                           }}
                           aria-label="Back 10 seconds"
-                          className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg transition active:scale-90"
+                          className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/52 hover:bg-black/72 border border-white/25 text-white flex items-center justify-center shadow-md transition-transform active:scale-90"
                         >
                           <RotateCcw size={18} />
                           <span className="pointer-events-none absolute text-[7px] font-bold mt-[1px]">10</span>
@@ -1851,10 +2230,10 @@ export const YouTubePlayerView: React.FC = () => {
                             bumpFsControls();
                           }}
                           aria-label={isPlaying ? 'Pause' : isEnded ? 'Replay' : 'Play'}
-                          className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full backdrop-blur-md border text-white flex items-center justify-center shadow-xl transition active:scale-90 ${
+                          className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full border text-white flex items-center justify-center shadow-lg transition-transform active:scale-90 ${
                             isPlaying
-                              ? 'bg-black/40 hover:bg-black/60 border-white/30'
-                              : 'bg-[#3B82F6]/75 hover:bg-[#3B82F6]/90 border-white/35 ring-2 ring-white/20'
+                              ? 'bg-black/56 hover:bg-black/74 border-white/30'
+                              : 'bg-[#2563EB]/90 hover:bg-[#1D4ED8] border-white/35 ring-2 ring-white/20'
                           }`}
                         >
                           {isEnded ? (
@@ -1873,7 +2252,7 @@ export const YouTubePlayerView: React.FC = () => {
                             handleSkip(10);
                           }}
                           aria-label="Forward 10 seconds"
-                          className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg transition active:scale-90"
+                          className="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/52 hover:bg-black/72 border border-white/25 text-white flex items-center justify-center shadow-md transition-transform active:scale-90"
                         >
                           <RotateCw size={18} />
                           <span className="pointer-events-none absolute text-[7px] font-bold mt-[1px]">10</span>
@@ -1883,7 +2262,7 @@ export const YouTubePlayerView: React.FC = () => {
 
                     {/* Subtle translucent status chip while paused/ended */}
                     {!isPlaying && playerReady && (
-                      <div className="px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-[10.5px] font-medium text-white/90 tabular-nums max-w-[85%] truncate">
+                      <div className="px-3 py-1 rounded-full bg-black/62 border border-white/15 text-[10.5px] font-medium text-white/95 tabular-nums max-w-[85%] truncate">
                         {isEnded
                           ? 'Completed · Tap to replay'
                           : hasStartedOnce
@@ -1895,10 +2274,10 @@ export const YouTubePlayerView: React.FC = () => {
 
                   {/* Bottom floating translucent bar: seek slider + volume + minute jumps + maximize/minimize */}
                   <div
+                    ref={controlsBottomRef}
+                    style={{ pointerEvents: showFsControlsRef.current || !isPlaying || isEnded || showSpeedMenu ? 'auto' : 'none' }}
                     onClick={(e) => e.stopPropagation()}
-                    className={`px-2.5 sm:px-3.5 pt-5 pb-2 bg-gradient-to-t from-black/75 via-black/35 to-transparent text-white space-y-1.5 ${
-                      controlsVisible ? 'pointer-events-auto' : 'pointer-events-none'
-                    }`}
+                    className="px-2.5 sm:px-3.5 pt-5 pb-2 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-white space-y-1.5"
                   >
                     {/* Timeline Seek Bar with Interactive Bookmark Pins & Live Scrub Preview */}
                     <div className="flex items-center gap-2">
@@ -1909,7 +2288,7 @@ export const YouTubePlayerView: React.FC = () => {
                         {/* Floating live timestamp bubble while scrubbing */}
                         {scrubSec !== null && (
                           <div
-                            className="pointer-events-none absolute -top-8 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#0B1220]/90 backdrop-blur-md border border-white/25 text-white text-[10px] font-bold tabular-nums whitespace-nowrap shadow-xl max-w-[170px] truncate"
+                            className="pointer-events-none absolute -top-8 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#0B1220]/94 border border-white/25 text-white text-[10px] font-bold tabular-nums whitespace-nowrap shadow-lg max-w-[170px] truncate"
                             style={{ left: `${Math.min(92, Math.max(8, progressPct))}%` }}
                           >
                             {formatSeconds(scrubSec)}
@@ -2004,7 +2383,7 @@ export const YouTubePlayerView: React.FC = () => {
                           bumpFsControls();
                         }}
                         title="Tap to toggle remaining time"
-                        className="text-[10px] font-medium tabular-nums text-white/85 hover:text-white drop-shadow min-w-[44px] text-right transition"
+                        className="text-[10px] font-medium tabular-nums text-white/85 hover:text-white drop-shadow min-w-[44px] text-right transition-colors"
                       >
                         {showRemaining ? `-${formatSeconds(remainingSec)}` : formatSeconds(effectiveDuration)}
                       </button>
@@ -2013,7 +2392,7 @@ export const YouTubePlayerView: React.FC = () => {
                     {/* Volume | Quick Minute Jumps | Fullscreen Row */}
                     <div className="flex items-center justify-between gap-1.5">
                       {/* Translucent Volume Pill with Mute + Slider */}
-                      <div className="flex items-center gap-1 px-1.5 h-7 rounded-full bg-black/35 backdrop-blur-md border border-white/15 shrink-0">
+                      <div className="flex items-center gap-1 px-1.5 h-7 rounded-full bg-black/52 border border-white/15 shrink-0">
                         <button
                           type="button"
                           onClick={toggleMute}
@@ -2050,7 +2429,7 @@ export const YouTubePlayerView: React.FC = () => {
                               key={btn.label}
                               type="button"
                               onClick={() => handleSkip(btn.delta)}
-                              className="h-6 px-2 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/15 text-white text-[9.5px] font-semibold tabular-nums shrink-0 transition active:scale-95"
+                              className="h-6 px-2 rounded-full bg-black/52 hover:bg-black/72 border border-white/15 text-white text-[9.5px] font-semibold tabular-nums shrink-0 transition-colors active:scale-95"
                             >
                               {btn.label}
                             </button>
@@ -2063,7 +2442,7 @@ export const YouTubePlayerView: React.FC = () => {
                         type="button"
                         onClick={toggleFullscreen}
                         aria-label={isFullscreen ? 'Minimize player' : 'Maximize player'}
-                        className="w-7 h-7 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shrink-0 transition active:scale-90"
+                        className="w-7 h-7 rounded-full bg-black/52 hover:bg-black/72 border border-white/15 text-white flex items-center justify-center shrink-0 transition-colors active:scale-90"
                       >
                         {isFullscreen ? <Minimize size={13} /> : <Maximize size={13} />}
                       </button>
@@ -2075,282 +2454,338 @@ export const YouTubePlayerView: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 space-y-4">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap mb-1.5">
-              <span
-                className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full text-white"
-                style={{ backgroundColor: subject?.color || '#1D4ED8' }}
-              >
-                {subject?.name || 'Subject'}
-              </span>
-              <span className="text-xs text-[var(--text-muted)]">
-                {chapter?.title || 'Chapter'} · Q#{lecture.queueOrder}
-              </span>
-              {localVideoUrl && (
-                <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#16A34A]/15 text-[#15803D] dark:text-[#4ADE80] inline-flex items-center gap-1">
-                  <HardDrive size={11} /> Offline File
-                </span>
-              )}
-              {lecture.isLivePriority && (
-                <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#DC2626]/15 text-[#DC2626]">
-                  LIVE PRIORITY
-                </span>
-              )}
-            </div>
-            <h2 className="text-lg font-semibold tracking-[-0.02em]">{lecture.title}</h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Scheduled: {formatShortDate(lecture.scheduledDate)} · Last saved:{' '}
-              <span className="font-semibold tabular-nums">{formatSeconds(currentSec)}</span>
-              {lecture.status !== 'COMPLETED' && ' · Finishes automatically when video ends'}
-            </p>
-
-            {/* Sleek Live Watch Progress Strip */}
-            <div className="mt-3 p-2.5 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold">
-                <span className="text-[var(--text-secondary)] tabular-nums">
-                  {watchedPct}% watched
-                </span>
-                <span className="text-[var(--text-muted)] tabular-nums">
-                  {remainingSec > 0 ? `${formatSeconds(remainingSec)} left` : 'Finished'}
-                </span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${watchedPct}%`,
-                    background: `linear-gradient(90deg, ${subColor}, #6366F1)`,
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Honest playback tip for 10–12h YouTube lectures */}
-          {!localVideoUrl && ytVideoId && (
-            <div className="p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-muted)] leading-relaxed">
-              <strong>Long lecture tip:</strong> YouTube embeds always show YouTube&apos;s branding during play/buffering (cannot be removed inside YouTube&apos;s player). For <strong>0% YouTube UI</strong> &amp; instant seeking on 10–12h videos, upload the <strong>.mp4</strong> to Cloudflare R2, Bunny Stream, or Backblaze B2 and paste that direct URL below.
-            </div>
-          )}
-
-          {/* Share & Offline Video Save / Attach Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => localFileInputRef.current?.click()}
-              className="ss-btn-secondary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
-            >
-              <HardDrive size={14} /> {localVideoUrl ? 'Replace Offline Video' : 'Attach Offline Video File'}
-            </button>
-            {lecture.youtubeUrl && isSafeHttpUrl(lecture.youtubeUrl) && (
-              <button
-                type="button"
-                disabled={sharingLecture || !user}
-                onClick={() => void handleShareLecture()}
-                className="ss-btn-primary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
-                title={user ? 'Share this lecture link with all signed-in users' : 'Sign in to share'}
-              >
-                {sharingLecture ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" /> Sharing...
-                  </>
-                ) : (
-                  <>
-                    <Share2 size={14} /> Share to All Users
-                  </>
-                )}
-              </button>
-            )}
-            {isDirectVideoUrl && !localVideoUrl ? (
-              <button
-                type="button"
-                disabled={downloadingOffline}
-                onClick={() => void handleDownloadDirectForOffline()}
-                className="ss-btn-secondary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
-              >
-                {downloadingOffline ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" /> Downloading...
-                  </>
-                ) : (
-                  <>
-                    <Download size={14} /> Download for Offline
-                  </>
-                )}
-              </button>
-            ) : lecture.status === 'COMPLETED' ? (
-              <button
-                type="button"
-                onClick={() => void handleReopenIncomplete()}
-                className="ss-btn-secondary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
-              >
-                <RotateCcw size={13} /> Mark In Progress Again
-              </button>
-            ) : null}
-          </div>
-
-          {/* Speed Selector */}
-          <div className="grid grid-cols-6 gap-1.5">
-            {SPEEDS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => void handleSpeedChange(s)}
-                className={`h-8 rounded-full text-[11px] font-semibold tabular-nums transition w-full ${
-                  speed === s
-                    ? 'bg-[#1D4ED8] text-white'
-                    : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
-                }`}
-              >
-                {s}x
-              </button>
-            ))}
-          </div>
-
-          {/* Manual Timestamp Save */}
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="text"
-              value={manualTimeInput}
-              onChange={(e) => setManualTimeInput(e.target.value)}
-              placeholder="HH:MM:SS"
-              className="ss-input w-full h-9 px-3.5 text-xs tabular-nums"
-              aria-label="Manual timestamp"
-            />
-            <button
-              type="button"
-              onClick={() => void handleManualResumeSave()}
-              className="ss-btn-secondary w-full h-9 text-xs inline-flex items-center justify-center gap-1.5"
-            >
-              <Clock size={13} /> Save / Jump
-            </button>
-          </div>
-
-          {/* Video Link Edit */}
-          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[var(--border-hairline)]">
-            <input
-              type="url"
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="Paste lecture video URL"
-              className="ss-input w-full h-9 px-3.5 text-xs"
-            />
-            <button
-              type="button"
-              onClick={() => void handleSaveUrl()}
-              className="ss-btn-secondary w-full h-9 text-xs"
-            >
-              Save Video Link
-            </button>
-          </div>
-        </div>
       </div>
 
-      {/* Linked Practice Set */}
-      {linkedPractice && (
-        <div className="ss-card p-4 space-y-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/12 text-[#1D4ED8] flex items-center justify-center shrink-0">
-              <FileText size={18} />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold truncate">{linkedPractice.title}</div>
-              <div className="text-xs text-[var(--text-muted)]">
-                Status: {linkedPractice.status} · {linkedPractice.completedQuestions}/{linkedPractice.totalQuestions} done
-              </div>
-            </div>
-          </div>
-          {(linkedPractice.pdfId || linkedPractice.pdfUrl) && (
-            <button
-              type="button"
-              onClick={() =>
-                openPdfReader(
-                  linkedPractice.pdfId || linkedPractice.id,
-                  linkedPractice.lastOpenedPage || 1,
-                  linkedPractice.id
-                )
-              }
-              className="ss-btn-primary w-full h-11 text-sm"
-            >
-              Open Practice PDF
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Full-width Timestamp Bookmarks */}
-      <div className="ss-card relative overflow-hidden p-4 space-y-3">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488]"
-        />
-        <div className="flex items-center gap-2">
-          <Bookmark size={16} className="text-[#1D4ED8]" />
-          <h3 className="text-sm font-semibold">Timestamp Bookmarks</h3>
-          <span className="text-xs text-[var(--text-muted)] ml-auto tabular-nums">
-            {lectureBookmarks.length}
-          </span>
-        </div>
-
-        <input
-          type="text"
-          value={bmTitle}
-          onChange={(e) => setBmTitle(e.target.value)}
-          placeholder={`Bookmark title at ${formatSeconds(currentSec)}`}
-          className="ss-input px-4 h-9 text-xs w-full"
-        />
-        <textarea
-          value={bmNotes}
-          onChange={(e) => setBmNotes(e.target.value)}
-          placeholder="Optional note or formula..."
-          rows={2}
-          className="ss-input px-4 py-2.5 text-xs w-full resize-none"
-        />
-        <button
-          type="button"
-          onClick={() => void handleAddBookmark()}
-          className="w-full ss-btn-primary h-9 text-xs inline-flex items-center justify-center gap-1.5"
-        >
-          <Plus size={16} /> Bookmark {formatSeconds(currentSec)}
-        </button>
-
-        <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
-          {lectureBookmarks.length === 0 ? (
-            <p className="text-xs text-[var(--text-muted)] text-center py-5">
-              No bookmarks yet. Capture key concepts or doubts at the current timestamp.
-            </p>
-          ) : (
-            lectureBookmarks.map((bm) => (
-              <div
-                key={bm.id}
-                className="p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-1"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleSeekTo(bm.timestampSeconds || 0)}
-                    className="text-left min-w-0 flex-1"
-                  >
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
-                      <Play size={11} /> {formatSeconds(bm.timestampSeconds || 0)}
+            {/* Wide Desktop Lecture Details Card */}
+            {!isFullscreen && (
+              <div className="ss-card relative overflow-hidden w-full p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <h2 className="text-lg sm:text-[19px] font-semibold tracking-[-0.02em] leading-snug">
+                      {lecture.title}
+                    </h2>
+                    <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)] tabular-nums">
+                      <span className="font-semibold" style={{ color: subColor }}>
+                        {subject?.name || 'Subject'}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{chapter?.title || 'Chapter'}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Q#{lecture.queueOrder}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Scheduled {formatShortDate(lecture.scheduledDate)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Last saved: <strong className="text-[var(--text-secondary)]">{formatSeconds(currentSec)}</strong>
+                      </span>
+                      {localVideoUrl && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-[#15803D] dark:text-[#4ADE80] inline-flex items-center gap-1">
+                            <HardDrive size={11} /> Offline File
+                          </span>
+                        </>
+                      )}
+                      {lecture.isLivePriority && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-[#DC2626]">Live Priority</span>
+                        </>
+                      )}
                     </div>
-                    <div className="text-sm font-semibold truncate">{bm.title}</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void deleteBookmark(bm.id)}
-                    aria-label="Delete bookmark"
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#DC2626]"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  </div>
+                  <div className="sm:text-right shrink-0 tabular-nums">
+                    <div className="text-sm font-bold text-[var(--text-primary)]">{watchedPct}% watched</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      {remainingSec > 0 ? `${formatSeconds(remainingSec)} remaining` : 'Finished'}
+                    </div>
+                  </div>
                 </div>
-                {bm.notes && (
-                  <p className="text-xs text-[var(--text-muted)] whitespace-pre-wrap">{bm.notes}</p>
+
+                {/* Live Watch Progress Bar (GPU scaleX — zero layout reflow) */}
+                <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full w-full rounded-full origin-left transition-transform duration-300"
+                    style={{
+                      transform: `scaleX(${watchedPct / 100})`,
+                      background: `linear-gradient(90deg, ${subColor}, #6366F1)`,
+                    }}
+                  />
+                </div>
+
+                {/* Desktop Multi-Column Controls Strip: Speed + Primary Actions */}
+                <div
+                  className={
+                    isWideDesktop
+                      ? 'grid grid-cols-12 gap-3 items-center pt-1'
+                      : 'grid grid-cols-1 md:grid-cols-12 gap-3 items-center pt-1'
+                  }
+                >
+                  <div className={isWideDesktop ? 'col-span-5 grid grid-cols-6 gap-1.5' : 'md:col-span-5 grid grid-cols-6 gap-1.5'}>
+                    {SPEEDS.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => void handleSpeedChange(s)}
+                        className={`h-8 rounded-full text-[11px] font-semibold tabular-nums transition w-full ${
+                          speed === s
+                            ? 'bg-[#1D4ED8] text-white shadow-sm'
+                            : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:bg-[var(--border-hairline)]'
+                        }`}
+                      >
+                        {s}x
+                      </button>
+                    ))}
+                  </div>
+
+                  <div
+                    className={
+                      isWideDesktop
+                        ? 'col-span-7 flex flex-wrap items-center justify-end gap-2'
+                        : 'md:col-span-7 flex flex-wrap items-center md:justify-end gap-2'
+                    }
+                  >
+                    <button
+                      type="button"
+                      onClick={() => localFileInputRef.current?.click()}
+                      className="ss-btn-secondary h-9 px-3.5 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap flex-1 sm:flex-none"
+                    >
+                      <HardDrive size={14} /> {localVideoUrl ? 'Replace Offline' : 'Attach Offline'}
+                    </button>
+                    {lecture.youtubeUrl && isSafeHttpUrl(lecture.youtubeUrl) && (
+                      <button
+                        type="button"
+                        disabled={sharingLecture || !user}
+                        onClick={() => void handleShareLecture()}
+                        className="ss-btn-primary h-9 px-3.5 text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-60 whitespace-nowrap flex-1 sm:flex-none"
+                        title={user ? 'Share this lecture link with all signed-in users' : 'Sign in to share'}
+                      >
+                        {sharingLecture ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" /> Sharing...
+                          </>
+                        ) : (
+                          <>
+                            <Share2 size={14} /> Share
+                          </>
+                        )}
+                      </button>
+                    )}
+                    {isDirectVideoUrl && !localVideoUrl ? (
+                      <button
+                        type="button"
+                        disabled={downloadingOffline}
+                        onClick={() => void handleDownloadDirectForOffline()}
+                        className="ss-btn-secondary h-9 px-3.5 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap flex-1 sm:flex-none"
+                      >
+                        {downloadingOffline ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" /> Downloading...
+                          </>
+                        ) : (
+                          <>
+                            <Download size={14} /> Download
+                          </>
+                        )}
+                      </button>
+                    ) : lecture.status === 'COMPLETED' ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleReopenIncomplete()}
+                        className="ss-btn-secondary h-9 px-3.5 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap flex-1 sm:flex-none"
+                      >
+                        <RotateCcw size={13} /> Mark In Progress
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Desktop 2-Column Utility Inputs: Manual Timestamp + Video Link Edit */}
+                <div
+                  className={
+                    isWideDesktop
+                      ? 'grid grid-cols-2 gap-3 pt-3 border-t border-[var(--border-hairline)]'
+                      : 'grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-[var(--border-hairline)]'
+                  }
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <input
+                      type="text"
+                      value={manualTimeInput}
+                      onChange={(e) => setManualTimeInput(e.target.value)}
+                      placeholder="HH:MM:SS"
+                      className="ss-input flex-1 min-w-0 h-9 px-3.5 text-xs tabular-nums"
+                      aria-label="Manual timestamp"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleManualResumeSave()}
+                      className="ss-btn-secondary h-9 px-3.5 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                    >
+                      <Clock size={13} /> Save / Jump
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2 min-w-0">
+                    <input
+                      type="url"
+                      value={urlInput}
+                      onChange={(e) => setUrlInput(e.target.value)}
+                      placeholder="Paste lecture video URL"
+                      className="ss-input flex-1 min-w-0 h-9 px-3.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveUrl()}
+                      className="ss-btn-secondary h-9 px-3.5 text-xs whitespace-nowrap shrink-0"
+                    >
+                      Save Link
+                    </button>
+                  </div>
+                </div>
+
+                {/* Honest playback tip for 10–12h YouTube lectures */}
+                {!localVideoUrl && ytVideoId && (
+                  <div className="p-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-muted)] leading-relaxed">
+                    <strong>Long lecture tip:</strong> YouTube embeds always show YouTube&apos;s branding during play/buffering (cannot be removed inside YouTube&apos;s player). For <strong>0% YouTube UI</strong> &amp; instant seeking on 10–12h videos, upload the <strong>.mp4</strong> to Cloudflare R2, Bunny Stream, or Backblaze B2 and paste that direct URL above.
+                  </div>
                 )}
               </div>
-            ))
+            )}
+
+            {/* Linked Practice Set — wide horizontal desktop card */}
+            {!isFullscreen && linkedPractice && (
+              <div className="ss-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/12 text-[#1D4ED8] flex items-center justify-center shrink-0">
+                    <FileText size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold truncate">{linkedPractice.title}</div>
+                    <div className="text-xs text-[var(--text-muted)] tabular-nums">
+                      Status: {linkedPractice.status} · {linkedPractice.completedQuestions}/{linkedPractice.totalQuestions} done
+                    </div>
+                  </div>
+                </div>
+                {(linkedPractice.pdfId || linkedPractice.pdfUrl) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openPdfReader(
+                        linkedPractice.pdfId || linkedPractice.id,
+                        linkedPractice.lastOpenedPage || 1,
+                        linkedPractice.id
+                      )
+                    }
+                    className="ss-btn-primary h-10 px-5 text-xs sm:text-sm whitespace-nowrap shrink-0"
+                  >
+                    Open Practice PDF
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT STICKY DESKTOP SIDEBAR: Timestamp Bookmarks + Up Next Subject Queue */}
+          {!isFullscreen && (
+            <aside
+              className={
+                isWideDesktop
+                  ? 'min-w-0 space-y-4 sticky top-[56px] max-h-[calc(100dvh-72px)] overflow-y-auto no-scrollbar pb-2'
+                  : 'min-w-0 space-y-4 lg:sticky lg:top-[56px] lg:max-h-[calc(100dvh-72px)] lg:overflow-y-auto no-scrollbar lg:pb-2'
+              }
+            >
+              {/* Timestamp Bookmarks */}
+              <div className="ss-card relative overflow-hidden p-4 space-y-3">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#0D9488]"
+                />
+                <div className="flex items-center gap-2">
+                  <Bookmark size={16} className="text-[#1D4ED8] shrink-0" />
+                  <h3 className="text-sm font-semibold">Timestamp Bookmarks</h3>
+                  <span className="text-xs text-[var(--text-muted)] ml-auto tabular-nums">
+                    {lectureBookmarks.length}
+                  </span>
+                </div>
+
+                <input
+                  type="text"
+                  value={bmTitle}
+                  onChange={(e) => setBmTitle(e.target.value)}
+                  placeholder={`Bookmark title at ${formatSeconds(currentSec)}`}
+                  className="ss-input px-3.5 h-9 text-xs w-full"
+                />
+                <textarea
+                  value={bmNotes}
+                  onChange={(e) => setBmNotes(e.target.value)}
+                  placeholder="Optional note or formula..."
+                  rows={2}
+                  className="ss-input px-3.5 py-2 text-xs w-full resize-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleAddBookmark()}
+                  className="w-full ss-btn-primary h-9 text-xs inline-flex items-center justify-center gap-1.5"
+                >
+                  <Plus size={15} /> Bookmark {formatSeconds(currentSec)}
+                </button>
+
+                <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)] max-h-[260px] overflow-y-auto no-scrollbar">
+                  {lectureBookmarks.length === 0 ? (
+                    <p className="text-xs text-[var(--text-muted)] text-center py-4">
+                      No bookmarks yet. Capture key concepts or doubts at the current timestamp.
+                    </p>
+                  ) : (
+                    lectureBookmarks.map((bm) => (
+                      <div
+                        key={bm.id}
+                        className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-1"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleSeekTo(bm.timestampSeconds || 0)}
+                            className="text-left min-w-0 flex-1"
+                          >
+                            <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] tabular-nums">
+                              <Play size={10} /> {formatSeconds(bm.timestampSeconds || 0)}
+                            </div>
+                            <div className="text-[13px] font-semibold truncate">{bm.title}</div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteBookmark(bm.id)}
+                            aria-label="Delete bookmark"
+                            className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[#DC2626] shrink-0"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                        {bm.notes && (
+                          <p className="text-[11.5px] text-[var(--text-muted)] whitespace-pre-wrap leading-relaxed">
+                            {bm.notes}
+                          </p>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Up Next / Subject Queue (memoized so timer ticks never re-render playlist thumbnails) */}
+              <SubjectQueuePanel
+                items={subjectQueue}
+                activeLectureId={lecture.id}
+                subjectName={subject?.name || 'Subject'}
+                subColor={subColor}
+                currentIdx={currentIdx}
+                chapterTitleById={chapterTitleById}
+                failedThumbs={failedQueueThumbs}
+                onThumbError={handleQueueThumbError}
+                onSelectLecture={openLecturePlayer}
+              />
+            </aside>
           )}
         </div>
       </div>

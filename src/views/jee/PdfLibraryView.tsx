@@ -273,16 +273,26 @@ export const PdfLibraryView: React.FC = () => {
             return (
             <div
               key={pdf.id}
-              className="ss-card ss-card-interactive p-5 flex flex-col gap-4"
+              className="ss-card ss-card-interactive relative overflow-hidden p-5 flex flex-col gap-4"
               style={{
-                background: `linear-gradient(155deg, color-mix(in srgb, ${pdfColor} 9%, var(--surface-card)) 0%, var(--surface-card) 68%)`,
-                borderColor: `color-mix(in srgb, ${pdfColor} 20%, transparent)`,
+                background: `linear-gradient(155deg, color-mix(in srgb, ${pdfColor} 10%, var(--surface-card)) 0%, var(--surface-card) 68%)`,
+                borderColor: `color-mix(in srgb, ${pdfColor} 22%, transparent)`,
               }}
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
+                style={{
+                  background: `linear-gradient(90deg, ${pdfColor}, color-mix(in srgb, ${pdfColor} 45%, #F59E0B), transparent)`,
+                }}
+              />
               <div className="flex items-start gap-3">
                 <div
-                  className="w-10 h-10 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm"
-                  style={{ backgroundColor: pdfColor }}
+                  className="w-10 h-10 rounded-2xl text-white flex items-center justify-center shrink-0 shadow-md"
+                  style={{
+                    background: `linear-gradient(135deg, ${pdfColor} 0%, color-mix(in srgb, ${pdfColor} 72%, #0F172A) 100%)`,
+                    boxShadow: `0 5px 14px color-mix(in srgb, ${pdfColor} 30%, transparent)`,
+                  }}
                 >
                   <FileText size={18} />
                 </div>
@@ -388,8 +398,12 @@ export const PdfLibraryView: React.FC = () => {
           <form
             onSubmit={(e) => void handleAddExternal(e)}
             onClick={(e) => e.stopPropagation()}
-            className="ss-card max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card ss-modal-enter relative overflow-hidden max-w-md w-full p-6 space-y-4 shadow-2xl"
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#D97706] via-[#E11D48] to-[#7C3AED]"
+            />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">Add External PDF Link</h3>
               <button
@@ -462,8 +476,12 @@ export const PdfLibraryView: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="ss-card max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card ss-modal-enter relative overflow-hidden max-w-md w-full p-6 space-y-4 shadow-2xl"
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#D97706] via-[#2563EB] to-[#0D9488]"
+            />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">Edit PDF Details</h3>
               <button

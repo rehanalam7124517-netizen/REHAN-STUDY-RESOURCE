@@ -419,10 +419,13 @@ export const DashboardView: React.FC = () => {
                 style={{ backgroundColor: item.color }}
               />
               <span
-                className="relative z-10 w-9 h-9 rounded-full flex items-center justify-center text-white shadow-sm"
-                style={{ backgroundColor: item.color }}
+                className="relative z-10 w-9.5 h-9.5 rounded-2xl flex items-center justify-center text-white shadow-md"
+                style={{
+                  background: `linear-gradient(135deg, ${item.color} 0%, color-mix(in srgb, ${item.color} 72%, #0F172A) 100%)`,
+                  boxShadow: `0 5px 14px color-mix(in srgb, ${item.color} 32%, transparent)`,
+                }}
               >
-                <Icon size={16} strokeWidth={2.1} />
+                <Icon size={16} strokeWidth={2.2} />
               </span>
               <span className="relative z-10 text-[11.5px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
                 {item.label}
@@ -1170,11 +1173,14 @@ export const DashboardView: React.FC = () => {
                 key={h.id}
                 type="button"
                 onClick={() => toggleHabit(h.id)}
-                className="rounded-2xl border p-2.5 flex items-center gap-2.5 text-left transition active:scale-[0.98]"
+                className="rounded-2xl border p-2.5 flex items-center gap-2.5 text-left transition-all duration-150 active:scale-[0.97]"
                 style={{
-                  backgroundColor: done ? h.color : h.bg,
+                  background: done
+                    ? `linear-gradient(135deg, ${h.color} 0%, color-mix(in srgb, ${h.color} 74%, #0F172A) 100%)`
+                    : h.bg,
                   borderColor: done ? 'transparent' : `color-mix(in srgb, ${h.color} 22%, transparent)`,
                   color: done ? '#FFFFFF' : 'var(--text-primary)',
+                  boxShadow: done ? `0 6px 16px color-mix(in srgb, ${h.color} 34%, transparent)` : undefined,
                 }}
               >
                 <span
@@ -1344,23 +1350,37 @@ export const DashboardView: React.FC = () => {
               <div className="space-y-1.5">
                 {continueWatching.map((lec) => {
                   const sub = snapshot.subjects.find((s) => s.id === lec.subjectId);
+                  const subColor = sub?.color || '#2563EB';
+                  const pct = Math.min(
+                    99,
+                    Math.max(4, Math.round((lec.lastWatchedSeconds / Math.max(1, (lec.durationMinutes || 60) * 60)) * 100))
+                  );
                   return (
                     <button
                       key={lec.id}
                       type="button"
                       onClick={() => openLecturePlayer(lec.id)}
-                      className="ss-row w-full text-left px-3 py-2.5 flex items-center gap-3"
+                      className="ss-row w-full text-left px-3 py-2.5 flex items-center gap-3 active:scale-[0.985]"
                     >
                       <div
-                        className="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm"
-                        style={{ backgroundColor: sub?.color || '#2563EB' }}
+                        className="w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm"
+                        style={{
+                          background: `linear-gradient(135deg, ${subColor} 0%, color-mix(in srgb, ${subColor} 72%, #0F172A) 100%)`,
+                          boxShadow: `0 4px 10px color-mix(in srgb, ${subColor} 28%, transparent)`,
+                        }}
                       >
-                        <Play size={14} className="ml-0.5" />
+                        <Play size={14} className="ml-0.5 fill-current" />
                       </div>
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <div className="text-[13px] font-semibold truncate">{lec.title}</div>
-                        <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums">
-                          {sub?.shortName} · Resume at {formatSeconds(lec.lastWatchedSeconds)}
+                        <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                          {sub?.shortName} · Resume {formatSeconds(lec.lastWatchedSeconds)} · {pct}%
+                        </div>
+                        <div className="ss-watch-track h-1 w-full">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{ width: `${pct}%`, backgroundColor: subColor }}
+                          />
                         </div>
                       </div>
                     </button>
@@ -1433,25 +1453,41 @@ export const DashboardView: React.FC = () => {
             <div className="space-y-1.5">
               {recentPdfs.map((pdf) => {
                 const sub = snapshot.subjects.find((s) => s.id === pdf.subjectId);
+                const pdfColor = sub?.color || '#D97706';
+                const pct =
+                  pdf.totalPages > 0
+                    ? Math.min(100, Math.max(4, Math.round((pdf.lastReadPage / pdf.totalPages) * 100)))
+                    : 0;
                 return (
                   <button
                     key={pdf.id}
                     type="button"
                     onClick={() => openPdfReader(pdf.id, pdf.lastReadPage)}
-                    className="ss-row w-full text-left px-3 py-2.5 flex items-center gap-3"
+                    className="ss-row w-full text-left px-3 py-2.5 flex items-center gap-3 active:scale-[0.985]"
                   >
                     <div
-                      className="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm"
-                      style={{ backgroundColor: sub?.color || '#D97706' }}
+                      className="w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm"
+                      style={{
+                        background: `linear-gradient(135deg, ${pdfColor} 0%, color-mix(in srgb, ${pdfColor} 72%, #0F172A) 100%)`,
+                        boxShadow: `0 4px 10px color-mix(in srgb, ${pdfColor} 28%, transparent)`,
+                      }}
                     >
                       <FileText size={15} />
                     </div>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="text-[13px] font-semibold truncate">{pdf.title}</div>
-                      <div className="text-[11.5px] text-[var(--text-muted)] tabular-nums">
+                      <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
                         Page {pdf.lastReadPage}
                         {pdf.totalPages ? ` / ${pdf.totalPages}` : ''} · {pdf.sourceType}
                       </div>
+                      {pct > 0 && (
+                        <div className="ss-watch-track h-1 w-full">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{ width: `${pct}%`, backgroundColor: pdfColor }}
+                          />
+                        </div>
+                      )}
                     </div>
                   </button>
                 );

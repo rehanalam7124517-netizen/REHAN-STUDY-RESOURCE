@@ -287,12 +287,19 @@ export const JeeNotesView: React.FC = () => {
             return (
               <div
                 key={note.id}
-                className="ss-card ss-card-interactive p-5 flex flex-col gap-3"
+                className="ss-card ss-card-interactive relative overflow-hidden p-5 flex flex-col gap-3"
                 style={{
                   background: `linear-gradient(155deg, color-mix(in srgb, ${noteColor} 10%, var(--surface-card)) 0%, var(--surface-card) 70%)`,
                   borderColor: `color-mix(in srgb, ${noteColor} 22%, transparent)`,
                 }}
               >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
+                  style={{
+                    background: `linear-gradient(90deg, ${noteColor}, color-mix(in srgb, ${noteColor} 45%, #2563EB), transparent)`,
+                  }}
+                />
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap text-xs text-[var(--text-muted)]">
                     <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
@@ -382,7 +389,7 @@ export const JeeNotesView: React.FC = () => {
           <form
             onSubmit={(e) => void handleSave(e)}
             onClick={(e) => e.stopPropagation()}
-            className="ss-card relative overflow-hidden max-w-lg w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card ss-modal-enter relative overflow-hidden max-w-lg w-full p-6 space-y-4 shadow-2xl"
           >
             <div
               aria-hidden="true"

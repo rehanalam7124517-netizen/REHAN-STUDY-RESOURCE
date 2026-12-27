@@ -61,8 +61,8 @@ export const FocusTimerWidget: React.FC = () => {
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secs = String(secondsLeft % 60).padStart(2, '0');
 
-  const size = 84;
-  const stroke = 6;
+  const size = 94;
+  const stroke = 6.5;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - progress);
@@ -100,13 +100,13 @@ export const FocusTimerWidget: React.FC = () => {
         />
         <div className="relative z-10 flex items-center gap-4 min-w-0">
           <div className="relative shrink-0" style={{ width: size, height: size }}>
-            {running && (
-              <div
-                aria-hidden="true"
-                className="absolute -inset-1.5 rounded-full blur-md ss-timer-halo"
-                style={{ backgroundColor: preset.color, opacity: 0.25 }}
-              />
-            )}
+            <div
+              aria-hidden="true"
+              className={`absolute -inset-2 rounded-full blur-lg transition-opacity duration-300 ${
+                running ? 'ss-timer-halo opacity-35' : 'opacity-15'
+              }`}
+              style={{ backgroundColor: preset.color }}
+            />
             <svg width={size} height={size} className="relative -rotate-90">
               <defs>
                 <linearGradient id={`timer-grad-${presetIdx}`} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -184,12 +184,19 @@ export const FocusTimerWidget: React.FC = () => {
                   key={p.label}
                   type="button"
                   onClick={() => selectPreset(idx)}
-                  className={`h-7 px-3 rounded-full text-[11.5px] font-semibold transition ${
+                  className={`h-7 px-3 rounded-full text-[11.5px] font-semibold transition-all duration-150 active:scale-95 ${
                     presetIdx === idx
                       ? 'text-white shadow-sm'
                       : 'bg-[var(--surface-card)] text-[var(--text-secondary)] border border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)]'
                   }`}
-                  style={presetIdx === idx ? { backgroundColor: p.color } : undefined}
+                  style={
+                    presetIdx === idx
+                      ? {
+                          background: `linear-gradient(135deg, ${p.color} 0%, color-mix(in srgb, ${p.color} 72%, #1E1B4B) 100%)`,
+                          boxShadow: `0 4px 12px color-mix(in srgb, ${p.color} 38%, transparent)`,
+                        }
+                      : undefined
+                  }
                 >
                   {p.label}
                 </button>

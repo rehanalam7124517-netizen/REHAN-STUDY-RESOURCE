@@ -510,7 +510,7 @@ export const PracticeSetsView: React.FC = () => {
           <form
             onSubmit={(e) => void handleAdd(e)}
             onClick={(e) => e.stopPropagation()}
-            className="ss-card relative overflow-hidden max-w-md w-full p-6 space-y-4 shadow-2xl"
+            className="ss-card ss-modal-enter relative overflow-hidden max-w-md w-full p-6 space-y-4 shadow-2xl"
           >
             <div
               aria-hidden="true"
