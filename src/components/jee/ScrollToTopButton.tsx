@@ -10,7 +10,7 @@ interface ScrollToTopButtonProps {
 
 const SHOW_THRESHOLD_PX = 360;
 const RING_SIZE = 44;
-const RING_STROKE = 2.5;
+const RING_STROKE = 3;
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
@@ -77,19 +77,17 @@ export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({
         liftForDock
           ? 'bottom-[calc(env(safe-area-inset-bottom,0px)+78px)] lg:bottom-6'
           : 'bottom-[calc(env(safe-area-inset-bottom,0px)+20px)] lg:bottom-6'
-      } z-[55] w-11 h-11 rounded-full flex items-center justify-center bg-[var(--surface-card)]/95 text-[var(--accent-text)] border border-[var(--border-strong)] shadow-[0_8px_24px_rgba(15,23,42,0.18)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.48)] transition-all duration-200 hover:scale-105 hover:bg-[var(--surface-subtle)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-canvas)] cursor-pointer ${
+      } z-[55] w-[44px] h-[44px] p-0 rounded-full flex items-center justify-center bg-[var(--surface-card)]/95 text-[var(--accent-text)] shadow-[0_8px_24px_rgba(15,23,42,0.18)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.48)] transition-all duration-200 hover:scale-105 hover:bg-[var(--surface-subtle)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-canvas)] cursor-pointer ${
         isShown
           ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
           : 'opacity-0 translate-y-3 scale-90 pointer-events-none'
       }`}
     >
-      {/* Circular scroll progress ring */}
+      {/* Circular scroll progress ring flush on the outer edge */}
       <svg
         aria-hidden="true"
-        width={RING_SIZE}
-        height={RING_SIZE}
         viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
-        className="pointer-events-none absolute inset-0 -rotate-90"
+        className="pointer-events-none absolute inset-0 w-full h-full -rotate-90"
       >
         <defs>
           <linearGradient id="ssScrollTopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -102,7 +100,8 @@ export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({
           cy={RING_SIZE / 2}
           r={RING_RADIUS}
           fill="none"
-          stroke="var(--border-hairline)"
+          stroke="var(--border-strong)"
+          strokeOpacity="0.45"
           strokeWidth={RING_STROKE}
         />
         <circle
