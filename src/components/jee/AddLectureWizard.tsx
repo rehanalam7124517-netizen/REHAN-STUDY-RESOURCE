@@ -26,6 +26,7 @@ import { isSafeHttpUrl, publishLectureToShared } from '../../services/sharedLibr
 import {
   fetchDirectUrlMetadata,
   fetchYouTubeMetadata,
+  formatExactSecondsLabel,
   formatMinutesLabel,
   readLocalVideoMetadata,
   type AutoFilledLectureMeta,
@@ -103,7 +104,12 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
       }
       if (meta.durationMinutes && meta.durationMinutes > 0) {
         setDurationMinutes(meta.durationMinutes);
-        filled.push(`Timing (${formatMinutesLabel(meta.durationMinutes)})`);
+        const label = meta.durationSeconds
+          ? formatExactSecondsLabel(meta.durationSeconds)
+          : formatMinutesLabel(meta.durationMinutes);
+        filled.push(`Timing (${label})`);
+      } else {
+        setDurationMinutes(60);
       }
       if (meta.subjectId && snapshot.subjects.some((s) => s.id === meta.subjectId)) {
         setSubjectId(meta.subjectId);
@@ -178,6 +184,7 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
     if (!trimmed) {
       setAutoMeta(null);
       setMetaNotice(null);
+      setDurationMinutes(60);
       lastFetchedKeyRef.current = '';
       return;
     }
@@ -517,7 +524,10 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                   </div>
                   {durationMinutes > 0 && autoMeta?.durationMinutes && (
                     <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-full bg-black/70 text-white border border-white/20">
-                      <Clock size={11} /> {formatMinutesLabel(durationMinutes)}
+                      <Clock size={11} />{' '}
+                      {autoMeta.durationSeconds
+                        ? formatExactSecondsLabel(autoMeta.durationSeconds)
+                        : formatMinutesLabel(durationMinutes)}
                     </span>
                   )}
                 </div>
@@ -647,7 +657,9 @@ export const AddLectureWizard: React.FC<AddLectureWizardProps> = ({
                 <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
                   <div className="text-[10px] text-[var(--text-muted)] uppercase tracking-wide">Timing</div>
                   <div className="font-semibold tabular-nums">
-                    {formatMinutesLabel(durationMinutes)} ({durationMinutes} min)
+                    {autoMeta?.durationSeconds
+                      ? `${formatExactSecondsLabel(autoMeta.durationSeconds)} (${durationMinutes} min)`
+                      : `${formatMinutesLabel(durationMinutes)} (${durationMinutes} min)`}
                   </div>
                 </div>
               </div>

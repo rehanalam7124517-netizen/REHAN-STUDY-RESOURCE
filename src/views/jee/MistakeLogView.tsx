@@ -5,9 +5,11 @@ import {
   CheckCircle2,
   Plus,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { AiStudyHelperModal } from '../../components/jee/AiStudyHelperModal';
 import { PageBanner } from '../../components/jee/PageBanner';
 import { ProSelect } from '../../components/jee/ProSelect';
 import { getTodayStr } from '../../data/jeeDefaults';
@@ -37,6 +39,7 @@ export const MistakeLogView: React.FC = () => {
   const [filterErr, setFilterErr] = useState<'ALL' | MistakeType>('ALL');
   const [filterState, setFilterState] = useState<'ALL' | 'OPEN' | 'FIXED'>('ALL');
   const [search, setSearch] = useState('');
+  const [aiMistake, setAiMistake] = useState<MistakeLog | null>(null);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -275,22 +278,51 @@ export const MistakeLogView: React.FC = () => {
                     Fix: {m.fixNote}
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={() => void toggleResolved(m)}
-                  className={`w-full h-8 rounded-xl text-[11.5px] font-bold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] ${
-                    m.resolved
-                      ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-[var(--surface-subtle)] hover:bg-emerald-500/15 text-[var(--text-primary)] hover:text-emerald-700 dark:hover:text-emerald-300'
-                  }`}
-                >
-                  <CheckCircle2 size={13} />
-                  {m.resolved ? 'Fixed (Tap to Reopen)' : 'Mark Fixed'}
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAiMistake(m)}
+                    className="h-8 rounded-xl text-[11.5px] font-bold inline-flex items-center justify-center gap-1.5 bg-violet-500/10 hover:bg-violet-500/18 text-violet-700 dark:text-violet-300 transition-all active:scale-[0.99]"
+                  >
+                    <Sparkles size={12.5} /> Explain with AI
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void toggleResolved(m)}
+                    className={`h-8 rounded-xl text-[11.5px] font-bold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.99] ${
+                      m.resolved
+                        ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-[var(--surface-subtle)] hover:bg-emerald-500/15 text-[var(--text-primary)] hover:text-emerald-700 dark:hover:text-emerald-300'
+                    }`}
+                  >
+                    <CheckCircle2 size={13} />
+                    {m.resolved ? 'Fixed' : 'Mark Fixed'}
+                  </button>
+                </div>
               </div>
             );
           })}
         </div>
+      )}
+
+      {aiMistake && (
+        <AiStudyHelperModal
+          title={aiMistake.topic}
+          request={{
+            mode: 'mistake',
+            subject: FORMULA_SUBJECT_META[aiMistake.subject].label,
+            topic: aiMistake.topic,
+            errorType: ERROR_META[aiMistake.errorType].label,
+            content: aiMistake.whatWentWrong,
+            correctAnswer: aiMistake.fixNote || undefined,
+          }}
+          saveButtonLabel="Apply as Fix Note"
+          onSaveFixNote={async (text) => {
+            await updateMistakeLog({ ...aiMistake, fixNote: text });
+            toast('AI takeaway saved as fix note!', 'success');
+          }}
+          onClose={() => setAiMistake(null)}
+        />
       )}
     </div>
   );

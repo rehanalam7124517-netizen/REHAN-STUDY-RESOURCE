@@ -62,6 +62,7 @@ export interface ActiveHeaderTimer {
 
 const VALID_SECTION_MAP: Record<NavSection, true> = {
   dashboard: true,
+  ai_tutor: true,
   schedule: true,
   lectures: true,
   practice: true,
@@ -70,6 +71,7 @@ const VALID_SECTION_MAP: Record<NavSection, true> = {
   formulas: true,
   reference: true,
   weightage: true,
+  syllabus: true,
   mistakes: true,
   notes: true,
   bookmarks: true,
@@ -140,6 +142,7 @@ const EMPTY_SNAPSHOT: WorkspaceSnapshot = {
   bookmarks: [],
   notes: [],
   dailyTasks: [],
+  dailyProgress: [],
   studySessions: [],
   revisionTasks: [],
   sundayReleases: [],

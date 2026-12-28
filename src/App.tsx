@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Loader2 } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
+import { PomodoroProvider } from './context/PomodoroContext';
 import { ErrorBoundary } from './components/jee/ErrorBoundary';
 import { AppShell } from './components/jee/AppShell';
 import { ConfirmDialog, ToastContainer } from './components/jee/ConfirmDialog';
@@ -36,8 +37,14 @@ const ReferenceHubView = lazy(() =>
 const WeightageView = lazy(() =>
   import('./views/jee/WeightageView').then((m) => ({ default: m.WeightageView }))
 );
+const SyllabusView = lazy(() =>
+  import('./views/jee/SyllabusView').then((m) => ({ default: m.SyllabusView }))
+);
 const MistakeLogView = lazy(() =>
   import('./views/jee/MistakeLogView').then((m) => ({ default: m.MistakeLogView }))
+);
+const AiTutorView = lazy(() =>
+  import('./views/jee/AiTutorView').then((m) => ({ default: m.AiTutorView }))
 );
 
 const LazyFallback: React.FC = () => (
@@ -88,6 +95,12 @@ const WorkspaceRouter: React.FC = () => {
     switch (activeSection) {
       case 'dashboard':
         return <DashboardView />;
+      case 'ai_tutor':
+        return (
+          <Suspense fallback={<LazyFallback />}>
+            <AiTutorView />
+          </Suspense>
+        );
       case 'schedule':
         return <SmartScheduleView />;
       case 'lectures':
@@ -118,6 +131,12 @@ const WorkspaceRouter: React.FC = () => {
         return (
           <Suspense fallback={<LazyFallback />}>
             <WeightageView />
+          </Suspense>
+        );
+      case 'syllabus':
+        return (
+          <Suspense fallback={<LazyFallback />}>
+            <SyllabusView />
           </Suspense>
         );
       case 'mistakes':
@@ -169,7 +188,9 @@ export function App() {
   return (
     <ErrorBoundary>
       <AppProvider>
-        <WorkspaceRouter />
+        <PomodoroProvider>
+          <WorkspaceRouter />
+        </PomodoroProvider>
       </AppProvider>
     </ErrorBoundary>
   );

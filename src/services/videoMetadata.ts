@@ -212,6 +212,17 @@ export function formatMinutesLabel(mins: number): string {
   return `${m}m`;
 }
 
+export function formatExactSecondsLabel(sec: number): string {
+  if (!Number.isFinite(sec) || sec <= 0) return '';
+  const total = Math.round(sec);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+  if (s > 0) return `${m}m ${String(s).padStart(2, '0')}s`;
+  return `${m}m`;
+}
+
 async function fetchWithTimeout(url: string, timeoutMs = 6000): Promise<Response> {
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
@@ -311,14 +322,29 @@ async function probeYouTubeDurationSeconds(videoId: string): Promise<number | un
         events: {
           onReady: (e) => {
             try {
-              const dur = e.target.getDuration();
-              if (Number.isFinite(dur) && dur > 0) {
+              const target = e.target as {
+                getDuration: () => number;
+                getVideoData?: () => { video_id?: string };
+              };
+              const checkDur = () => {
+                const vData = target.getVideoData?.();
+                if (vData?.video_id && vData.video_id !== videoId) {
+                  return undefined;
+                }
+                const dur = target.getDuration();
+                // Sanity bound: ignore invalid or multi-day DVR windows
+                if (Number.isFinite(dur) && dur > 0 && dur < 86400) {
+                  return dur;
+                }
+                return undefined;
+              };
+              const dur = checkDur();
+              if (dur) {
                 cleanup(dur);
               } else {
-                // Retry briefly in case metadata arrives one tick after onReady
                 window.setTimeout(() => {
                   try {
-                    cleanup(e.target.getDuration());
+                    cleanup(checkDur());
                   } catch {
                     cleanup(undefined);
                   }
@@ -397,18 +423,46 @@ export async function fetchYouTubeMetadata(
     return null;
   })();
 
-  const [oembed, durationSec] = await Promise.all([
-    oembedPromise,
-    probeYouTubeDurationSeconds(ytId),
-  ]);
+  // Primary: server-side exact YouTube metadata (reads real lengthSeconds, immune to iframe quirks)
+  const serverMetaPromise = (async () => {
+    try {
+      const resp = await fetchWithTimeout(`/api/youtube-meta?id=${encodeURIComponent(ytId)}`, 6500);
+      if (!resp.ok) return null;
+      const data = (await resp.json()) as {
+        title?: string;
+        authorName?: string;
+        durationSeconds?: number;
+        durationMinutes?: number;
+        isLive?: boolean;
+      };
+      return data;
+    } catch {
+      return null;
+    }
+  })();
 
-  const title = oembed?.title;
+  const [serverMeta, oembed] = await Promise.all([serverMetaPromise, oembedPromise]);
+
+  let durationSec =
+    serverMeta?.durationSeconds && serverMeta.durationSeconds > 0 && serverMeta.durationSeconds < 86400
+      ? Math.round(serverMeta.durationSeconds)
+      : undefined;
+
+  // Fallback to hidden IFrame probe ONLY if server could not read exact duration
+  if (!durationSec && !serverMeta?.isLive) {
+    durationSec = await probeYouTubeDurationSeconds(ytId);
+  }
+
+  const title = (oembed?.title || serverMeta?.title || '').trim() || undefined;
+  const authorName = oembed?.authorName || serverMeta?.authorName || undefined;
   const chapterName = title ? inferChapterFromTitle(title, existingChapterTitles) : undefined;
   const subjectId = title
-    ? inferSubjectIdFromText(`${title} ${oembed?.authorName || ''}`)
+    ? inferSubjectIdFromText(`${title} ${authorName || ''}`)
     : undefined;
   const durationMinutes =
-    durationSec && durationSec > 0 ? Math.max(1, Math.min(1440, Math.round(durationSec / 60))) : undefined;
+    durationSec && durationSec > 0
+      ? Math.max(1, Math.min(1440, Math.round(durationSec / 60)))
+      : undefined;
 
   return {
     source: 'YOUTUBE',
@@ -417,7 +471,7 @@ export async function fetchYouTubeMetadata(
     subjectId,
     durationSeconds: durationSec,
     durationMinutes,
-    authorName: oembed?.authorName,
+    authorName,
     thumbnailUrl,
   };
 }

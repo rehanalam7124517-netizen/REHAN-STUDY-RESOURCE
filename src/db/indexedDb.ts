@@ -3,6 +3,7 @@ import type {
   Bookmark,
   Chapter,
   CollectionName,
+  DailyProgressRecord,
   DailyTask,
   JeeNote,
   Lecture,
@@ -45,6 +46,7 @@ interface StudySyncJeeDB extends DBSchema {
   bookmarks: { key: string; value: Bookmark };
   notes: { key: string; value: JeeNote };
   dailyTasks: { key: string; value: DailyTask };
+  dailyProgress: { key: string; value: DailyProgressRecord };
   studySessions: { key: string; value: StudySession };
   revisionTasks: { key: string; value: RevisionTask };
   sundayReleases: { key: string; value: SundayRelease };
@@ -66,6 +68,7 @@ export const ALL_ENTITY_COLLECTIONS: CollectionName[] = [
   'bookmarks',
   'notes',
   'dailyTasks',
+  'dailyProgress',
   'studySessions',
   'revisionTasks',
   'sundayReleases',
@@ -75,7 +78,7 @@ export const ALL_ENTITY_COLLECTIONS: CollectionName[] = [
 ];
 
 const DB_NAME = 'studysync_jee_2028_v1';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let dbPromise: Promise<IDBPDatabase<StudySyncJeeDB>> | null = null;
 

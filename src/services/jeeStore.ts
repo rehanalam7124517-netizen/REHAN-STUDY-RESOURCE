@@ -1,5 +1,6 @@
 import { auth } from '../firebase';
 import {
+  addDays,
   buildDefaultSettings,
   buildDefaultSubjects,
   buildInitialBacklogBundle,
@@ -34,11 +35,13 @@ import {
   queueSyncSet,
   uploadPdfToStorage,
 } from './syncEngine';
+import { buildDailyProgressRecord } from './analyticsEngine';
 import type {
   Bookmark,
   Chapter,
   ChapterHeatStatus,
   CollectionName,
+  DailyProgressRecord,
   DailyTask,
   JeeNote,
   Lecture,
@@ -102,6 +105,7 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
     bookmarks,
     notes,
     dailyTasks,
+    dailyProgress,
     studySessions,
     revisionTasks,
     sundayReleases,
@@ -117,6 +121,7 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
     idbGetAll<Bookmark>('bookmarks'),
     idbGetAll<JeeNote>('notes'),
     idbGetAll<DailyTask>('dailyTasks'),
+    idbGetAll<DailyProgressRecord>('dailyProgress'),
     idbGetAll<StudySession>('studySessions'),
     idbGetAll<RevisionTask>('revisionTasks'),
     idbGetAll<SundayRelease>('sundayReleases'),
@@ -282,6 +287,7 @@ export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
     bookmarks: finalBookmarks,
     notes: finalNotes,
     dailyTasks: finalDailyTasks,
+    dailyProgress: [...dailyProgress].sort((a, b) => b.date.localeCompare(a.date)),
     studySessions: finalStudySessions,
     revisionTasks: finalRevisionTasks,
     sundayReleases: [...sundayReleases].sort((a, b) => b.releaseDate.localeCompare(a.releaseDate)),
@@ -541,6 +547,7 @@ export async function updateLecture(lecture: Lecture): Promise<Lecture> {
   await saveEntity('lectures', next);
   if (existing && existing.status !== next.status) {
     await syncPreparationModeTransition();
+    await syncDailyProgressForDate((next.actualStudyDate || getTodayStr()).slice(0, 10));
   }
   return next;
 }
@@ -609,6 +616,7 @@ export async function updatePracticeSet(ps: PracticeSet): Promise<PracticeSet> {
   };
   await saveEntity('practiceSets', next);
   await syncPreparationModeTransition();
+  await syncDailyProgressForDate((next.completedAt || getTodayStr()).slice(0, 10));
   return next;
 }
 
@@ -775,26 +783,69 @@ export async function deleteNote(id: string): Promise<void> {
   await deleteEntity('notes', id);
 }
 
+// Daily Progress Rollup (synced to /users/{uid}/dailyProgress/{YYYY-MM-DD})
+export async function syncDailyProgressForDate(date: string): Promise<DailyProgressRecord | null> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const snap = await loadWorkspaceSnapshot();
+  const prevDate = addDays(date, -1);
+  const prevDayActive =
+    snap.studySessions.some((s) => s.date === prevDate && (s.durationMinutes || 0) > 0) ||
+    snap.dailyProgress.some((d) => d.date === prevDate && d.totalMinutes > 0) ||
+    snap.lectures.some(
+      (l) => l.status === 'COMPLETED' && (l.actualStudyDate || l.updatedAt || '').slice(0, 10) === prevDate
+    ) ||
+    snap.practiceSets.some(
+      (p) => p.status === 'COMPLETED' && (p.completedAt || p.updatedAt || '').slice(0, 10) === prevDate
+    );
+
+  const existing = snap.dailyProgress.find((d) => d.date === date);
+  const rollup = buildDailyProgressRecord({
+    date,
+    ownerId: getOwnerId(),
+    dailyTargetHours: snap.userSettings?.dailyStudyTargetHours || 8,
+    studySessions: snap.studySessions,
+    dailyTasks: snap.dailyTasks,
+    lectures: snap.lectures,
+    practiceSets: snap.practiceSets,
+    prevDayActive,
+    existingCreatedAt: existing?.createdAt,
+  });
+  return saveEntity('dailyProgress', rollup);
+}
+
 // Daily Tasks
 export async function addDailyTask(
   input: Omit<DailyTask, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>
 ): Promise<DailyTask> {
   const now = new Date().toISOString();
-  return saveEntity('dailyTasks', {
+  const created = await saveEntity('dailyTasks', {
     ...input,
     id: makeId('task'),
     ownerId: getOwnerId(),
     createdAt: now,
     updatedAt: now,
   });
+  await syncDailyProgressForDate(created.date);
+  return created;
 }
 
 export async function updateDailyTask(task: DailyTask): Promise<DailyTask> {
-  return saveEntity('dailyTasks', { ...task, ownerId: getOwnerId(), updatedAt: new Date().toISOString() });
+  const updated = await saveEntity('dailyTasks', {
+    ...task,
+    ownerId: getOwnerId(),
+    updatedAt: new Date().toISOString(),
+  });
+  await syncDailyProgressForDate(updated.date);
+  return updated;
 }
 
 export async function deleteDailyTask(id: string): Promise<void> {
+  const snap = await loadWorkspaceSnapshot();
+  const target = snap.dailyTasks.find((t) => t.id === id);
   await deleteEntity('dailyTasks', id);
+  if (target?.date) {
+    await syncDailyProgressForDate(target.date);
+  }
 }
 
 // Study Sessions
@@ -802,17 +853,24 @@ export async function logStudySession(
   input: Omit<StudySession, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>
 ): Promise<StudySession> {
   const now = new Date().toISOString();
-  return saveEntity('studySessions', {
+  const created = await saveEntity('studySessions', {
     ...input,
     id: makeId('sess'),
     ownerId: getOwnerId(),
     createdAt: now,
     updatedAt: now,
   });
+  await syncDailyProgressForDate(created.date);
+  return created;
 }
 
 export async function deleteStudySession(id: string): Promise<void> {
+  const snap = await loadWorkspaceSnapshot();
+  const target = snap.studySessions.find((s) => s.id === id);
   await deleteEntity('studySessions', id);
+  if (target?.date) {
+    await syncDailyProgressForDate(target.date);
+  }
 }
 
 // Revision Tasks

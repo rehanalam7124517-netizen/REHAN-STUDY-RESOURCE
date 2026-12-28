@@ -6,9 +6,11 @@ import {
   Pin,
   RotateCw,
   Share2,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
+import { AiStudyHelperModal } from './AiStudyHelperModal';
 import { NoteContentRenderer } from './NoteContentRenderer';
 import type { JeeNote, JeeNoteType, Subject } from '../../types/jee';
 
@@ -65,6 +67,7 @@ export const NoteReaderModal: React.FC<NoteReaderModalProps> = ({
   onDelete,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [showAi, setShowAi] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -221,6 +224,13 @@ export const NoteReaderModal: React.FC<NoteReaderModalProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => setShowAi(true)}
+              className="ss-btn-secondary h-9 px-3 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-violet-700 dark:text-violet-300 border-violet-500/30 bg-violet-500/8 hover:bg-violet-500/15"
+            >
+              <Sparkles size={13.5} /> Explain with AI
+            </button>
+            <button
+              type="button"
               disabled={!canShare}
               onClick={() => onShare(note)}
               title={canShare ? 'Share with all users' : 'Sign in to share'}
@@ -250,6 +260,19 @@ export const NoteReaderModal: React.FC<NoteReaderModalProps> = ({
           </div>
         </div>
       </div>
+
+      {showAi && (
+        <AiStudyHelperModal
+          title={note.title}
+          request={{
+            mode: 'note',
+            subject: subject?.name || 'JEE Subject',
+            topic: chapterTitle ? `${chapterTitle} — ${note.title}` : note.title,
+            content: note.content,
+          }}
+          onClose={() => setShowAi(false)}
+        />
+      )}
     </div>
   );
 };

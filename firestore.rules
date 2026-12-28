@@ -205,21 +205,62 @@ service cloud.firestore {
         allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(taskId);
       }
 
+      function isValidStudySession(ownerUid, sId) {
+        let d = incoming();
+        return isValidOwnerDoc(ownerUid, sId)
+          && isValidString(d.date, 10)
+          && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.durationMinutes is number
+          && d.durationMinutes >= 0
+          && d.durationMinutes <= 1440
+          && d.sessionType in ['LECTURE', 'PRACTICE', 'REVISION', 'MOCK_TEST', 'SELF_STUDY']
+          && (!('subjectId' in d) || isValidId(d.subjectId))
+          && (!('chapterId' in d) || isValidId(d.chapterId))
+          && (!('lectureId' in d) || isValidId(d.lectureId))
+          && (!('startedAt' in d) || isValidString(d.startedAt, 40))
+          && (!('startHour' in d) || (d.startHour is number && d.startHour >= 0 && d.startHour <= 23))
+          && (!('notes' in d) || isValidString(d.notes, 1000));
+      }
+
       match /studySessions/{sessionId} {
         allow list: if isOwner(userId);
         allow get: if isOwner(userId) && isValidId(sessionId);
         allow create: if isVerifiedUser() && isOwner(userId) && isValidId(sessionId)
-          && isValidOwnerDoc(userId, sessionId)
-          && isValidString(incoming().date, 10)
-          && incoming().durationMinutes is number
-          && incoming().durationMinutes >= 0
-          && incoming().durationMinutes <= 1440
-          && incoming().sessionType in ['LECTURE', 'PRACTICE', 'REVISION', 'MOCK_TEST', 'SELF_STUDY'];
+          && isValidStudySession(userId, sessionId);
         allow update: if isVerifiedUser() && isOwner(userId) && isValidId(sessionId)
-          && isValidOwnerDoc(userId, sessionId)
+          && isValidStudySession(userId, sessionId)
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt;
         allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(sessionId);
+      }
+
+      function isValidDailyProgress(ownerUid, pId) {
+        let d = incoming();
+        return isValidOwnerDoc(ownerUid, pId)
+          && isValidString(d.date, 10)
+          && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.totalMinutes is number && d.totalMinutes >= 0 && d.totalMinutes <= 2880
+          && d.targetMinutes is number && d.targetMinutes >= 0 && d.targetMinutes <= 1440
+          && d.completedSessions is number && d.completedSessions >= 0 && d.completedSessions <= 200
+          && d.tasksCompleted is number && d.tasksCompleted >= 0 && d.tasksCompleted <= 200
+          && d.tasksTotal is number && d.tasksTotal >= 0 && d.tasksTotal <= 200
+          && d.lecturesCompleted is number && d.lecturesCompleted >= 0 && d.lecturesCompleted <= 100
+          && d.practiceSetsCompleted is number && d.practiceSetsCompleted >= 0 && d.practiceSetsCompleted <= 100
+          && d.focusConsistencyScore is number && d.focusConsistencyScore >= 0 && d.focusConsistencyScore <= 100
+          && d.targetMet is bool
+          && (!('subjectMinutes' in d) || (d.subjectMinutes is map && d.subjectMinutes.size() <= 16));
+      }
+
+      match /dailyProgress/{dateId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(dateId);
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(dateId)
+          && isValidDailyProgress(userId, dateId);
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(dateId)
+          && isValidDailyProgress(userId, dateId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(dateId);
       }
 
       match /revisionTasks/{revisionId} {
@@ -278,6 +319,7 @@ service cloud.firestore {
           && (!('streakCheckins' in d) || (d.streakCheckins is list && d.streakCheckins.size() <= 400 && (d.streakCheckins.size() == 0 || d.streakCheckins[0] is string)))
           && (!('celebratedMilestones' in d) || (d.celebratedMilestones is list && d.celebratedMilestones.size() <= 50 && (d.celebratedMilestones.size() == 0 || d.celebratedMilestones[0] is number)))
           && (!('chapterHeatMap' in d) || (d.chapterHeatMap is map && d.chapterHeatMap.size() <= 200))
+          && (!('syllabusStatusMap' in d) || (d.syllabusStatusMap is map && d.syllabusStatusMap.size() <= 200))
           && (!('dailyHabitsMap' in d) || (d.dailyHabitsMap is map && d.dailyHabitsMap.size() <= 150))
           && (!('pdfPrefs' in d) || (d.pdfPrefs is map && d.pdfPrefs.size() <= 10));
       }

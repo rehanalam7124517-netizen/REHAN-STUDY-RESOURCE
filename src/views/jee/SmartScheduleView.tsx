@@ -5,9 +5,11 @@ import {
   History,
   Play,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { AiDailyPlanCard } from '../../components/jee/AiDailyPlanCard';
 import { PageBanner } from '../../components/jee/PageBanner';
 import { ProSelect } from '../../components/jee/ProSelect';
 import { formatShortDate, getTodayStr, isSunday } from '../../data/jeeDefaults';
@@ -23,7 +25,7 @@ import { sortLectureQueue } from '../../services/backlogEngine';
 export const SmartScheduleView: React.FC = () => {
   const { snapshot, subjectMetrics, openLecturePlayer, toast } = useApp();
   const [selectedSubject, setSelectedSubject] = useState<string>(snapshot.subjects[0]?.id || 'sub_physics');
-  const [tab, setTab] = useState<'queues' | 'sunday' | 'history'>('queues');
+  const [tab, setTab] = useState<'queues' | 'aiplan' | 'sunday' | 'history'>('queues');
 
   const [releaseDate, setReleaseDate] = useState(() => {
     const d = new Date();
@@ -172,12 +174,13 @@ export const SmartScheduleView: React.FC = () => {
         secondaryStatValue={String(pendingTotal)}
         secondaryStatLabel="Queued"
       />
-      {/* Segmented Control (Full Width) */}
-      <div className="ss-segment grid grid-cols-3 gap-1 w-full">
+      {/* Segmented Control (All 4 tabs in one clean single line) */}
+      <div className="ss-segment grid grid-cols-4 gap-1 w-full">
         {[
-          { id: 'queues', label: 'Queues', icon: CalendarClock },
-          { id: 'sunday', label: 'Sunday Batch', icon: CalendarPlus },
-          { id: 'history', label: 'History', icon: History },
+          { id: 'queues', label: 'Queues', short: 'Queues', icon: CalendarClock },
+          { id: 'aiplan', label: 'AI Plan', short: 'AI Plan', icon: Sparkles },
+          { id: 'sunday', label: 'Sunday Batch', short: 'Sunday', icon: CalendarPlus },
+          { id: 'history', label: 'History', short: 'History', icon: History },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -186,15 +189,19 @@ export const SmartScheduleView: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as typeof tab)}
-              className={`ss-segment-btn w-full h-10 px-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+              className={`ss-segment-btn w-full h-9.5 sm:h-10 px-1 sm:px-2 text-[10.5px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-w-0 ${
                 active ? 'ss-segment-btn-active' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon size={14} /> <span>{item.label}</span>
+              <Icon size={13} className="shrink-0" />
+              <span className="sm:hidden truncate">{item.short}</span>
+              <span className="hidden sm:inline truncate">{item.label}</span>
             </button>
           );
         })}
       </div>
+
+      {tab === 'aiplan' && <AiDailyPlanCard />}
 
       {tab === 'queues' && (
         <div className="space-y-4">

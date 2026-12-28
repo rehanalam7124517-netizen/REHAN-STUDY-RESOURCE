@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
+  AlertCircle,
   ArrowLeft,
   Award,
   BookOpen,
@@ -18,6 +19,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { AiStudyHelperModal } from './AiStudyHelperModal';
+import { addMistakeLog } from '../../services/jeeStore';
+import type { AiExplainRequest } from '../../services/aiStudyService';
 import type {
   BuiltinPracticeSheet,
   PracticeQuestion,
@@ -109,10 +113,31 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
   const [filter, setFilter] = useState<FilterMode>('ALL');
   const [showSolutionsInReview, setShowSolutionsInReview] = useState(true);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [loggedMistakes, setLoggedMistakes] = useState<Record<number, boolean>>({});
+  const [aiExplainReq, setAiExplainReq] = useState<{ title: string; req: AiExplainRequest } | null>(null);
   const resultRef = useRef<HTMLDivElement | null>(null);
   const questionsStartRef = useRef<HTMLDivElement | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
+
+  const mapSheetSubject = (sub: PracticeSheetSubject): 'PHYSICS' | 'CHEMISTRY' | 'MATHS' => {
+    if (sub === 'PHYSICS') return 'PHYSICS';
+    if (sub === 'MATHEMATICS') return 'MATHS';
+    return 'CHEMISTRY';
+  };
+
+  const handleLogMistake = async (q: PracticeQuestion, userAnswerText: string) => {
+    if (loggedMistakes[q.num]) return;
+    await addMistakeLog({
+      subject: mapSheetSubject(sheet.subject),
+      errorType: 'CONCEPT',
+      topic: `${sheet.title} · Q${q.num}`,
+      whatWentWrong: `${q.stem.slice(0, 220)}${userAnswerText ? ` (My answer: ${userAnswerText})` : ''}`,
+      fixNote: `Correct: ${q.answerLabel}. ${q.solution.slice(0, 240)}`,
+    });
+    setLoggedMistakes((prev) => ({ ...prev, [q.num]: true }));
+    toast(`Q${q.num} sent to your Mistake Log!`, 'success');
+  };
 
   const summary = useMemo(() => summarizeSheetSession(sheet, session), [sheet, session]);
   const isSubmitted = session.submitted;
@@ -1396,6 +1421,52 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                         </div>
 
                         <p className="text-[var(--text-secondary)]">{q.solution}</p>
+
+                        {isSubmitted && hasAnswer && !evaluatedCorrect && !(isSubjective && (!q.subAnswers || q.subAnswers.length === 0)) && (
+                          <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                            <button
+                              type="button"
+                              disabled={Boolean(loggedMistakes[q.num])}
+                              onClick={() => void handleLogMistake(q, entry?.selected || '')}
+                              className={`h-8 px-3 rounded-lg text-[11.5px] font-bold inline-flex items-center gap-1.5 border transition ${
+                                loggedMistakes[q.num]
+                                  ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 cursor-default'
+                                  : 'bg-rose-500/10 hover:bg-rose-500/18 border-rose-500/30 text-rose-700 dark:text-rose-300'
+                              }`}
+                            >
+                              {loggedMistakes[q.num] ? (
+                                <>
+                                  <Check size={12.5} /> Logged in Mistakes
+                                </>
+                              ) : (
+                                <>
+                                  <AlertCircle size={12.5} /> Send to Mistake Log
+                                </>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAiExplainReq({
+                                  title: `${sheet.title} · Q${q.num}`,
+                                  req: {
+                                    mode: 'question',
+                                    subject: sheet.subjectLabel,
+                                    topic: sheet.title,
+                                    question: q.stem,
+                                    userAnswer: entry?.selected || undefined,
+                                    correctAnswer: q.answerLabel,
+                                    content: q.solution,
+                                  },
+                                })
+                              }
+                              className="h-8 px-3 rounded-lg text-[11.5px] font-bold inline-flex items-center gap-1.5 border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/18 text-violet-700 dark:text-violet-300 transition"
+                            >
+                              <Sparkles size={12.5} /> Explain with AI
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
                   </article>
@@ -1481,6 +1552,30 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {aiExplainReq && (
+        <AiStudyHelperModal
+          title={aiExplainReq.title}
+          request={aiExplainReq.req}
+          saveButtonLabel="Save to Mistake Log"
+          onSaveFixNote={async (text) => {
+            const qNumMatch = aiExplainReq.title.match(/Q(\d+)$/);
+            const qNum = qNumMatch ? Number(qNumMatch[1]) : undefined;
+            await addMistakeLog({
+              subject: mapSheetSubject(sheet.subject),
+              errorType: 'CONCEPT',
+              topic: aiExplainReq.title,
+              whatWentWrong: aiExplainReq.req.question?.slice(0, 240) || 'Wrong practice answer',
+              fixNote: text,
+            });
+            if (qNum !== undefined) {
+              setLoggedMistakes((prev) => ({ ...prev, [qNum]: true }));
+            }
+            toast('Saved AI explanation to Mistake Log!', 'success');
+          }}
+          onClose={() => setAiExplainReq(null)}
+        />
       )}
     </div>
   );

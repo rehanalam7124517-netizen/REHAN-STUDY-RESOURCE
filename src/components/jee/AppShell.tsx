@@ -8,6 +8,7 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Clock,
@@ -17,6 +18,7 @@ import {
   Flame,
   Layers,
   LayoutDashboard,
+  ListChecks,
   LogIn,
   LogOut,
   Menu,
@@ -28,6 +30,7 @@ import {
   RotateCw,
   Settings,
   Sigma,
+  Sparkles,
   Sun,
   Video,
   X,
@@ -37,34 +40,49 @@ import type { NavSection } from '../../types/jee';
 import { OfflinePill, PWAInstallButton } from './PWAInstallButton';
 import { AppUpdateBanner } from './AppUpdateBanner';
 import { AuthModal } from './AuthModal';
+import { FloatingPomodoroBar } from './FloatingPomodoroBar';
 import { StudyDeskDecor } from './StudyDeskDecor';
 import { ScrollToTopButton } from './ScrollToTopButton';
 import { isNativeCapacitorApp } from '../../services/appUpdater';
+
+type SidebarCategoryId = 'core' | 'prep' | 'review' | 'system';
+
+const SIDEBAR_GROUPS_KEY = 'studysync_sidebar_groups_v1';
+
+const SIDEBAR_CATEGORIES: { id: SidebarCategoryId; label: string; defaultOpen: boolean }[] = [
+  { id: 'core', label: 'Core Study', defaultOpen: true },
+  { id: 'prep', label: 'Prep & Track', defaultOpen: true },
+  { id: 'review', label: 'Review & Vault', defaultOpen: false },
+  { id: 'system', label: 'System', defaultOpen: true },
+];
 
 export const NAV_ITEMS: {
   id: NavSection;
   label: string;
   shortLabel: string;
   group: 'study' | 'tools';
+  category: SidebarCategoryId;
   color: string;
   bg: string;
   icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 }[] = [
-  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', group: 'study', color: '#2563EB', bg: 'var(--hue-blue-bg)', icon: LayoutDashboard },
-  { id: 'schedule', label: 'Smart Schedule', shortLabel: 'Schedule', group: 'study', color: '#0D9488', bg: 'var(--hue-teal-bg)', icon: CalendarClock },
-  { id: 'lectures', label: 'Lectures', shortLabel: 'Lectures', group: 'study', color: '#4F46E5', bg: 'var(--hue-violet-bg)', icon: Video },
-  { id: 'practice', label: 'Practice Sets', shortLabel: 'Practice', group: 'study', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: ClipboardList },
-  { id: 'pdfs', label: 'PDF Library', shortLabel: 'PDFs', group: 'study', color: '#D97706', bg: 'var(--hue-amber-bg)', icon: FileText },
-  { id: 'foundation', label: '10th Bridge', shortLabel: '10th Base', group: 'tools', color: '#0D9488', bg: 'var(--hue-teal-bg)', icon: Layers },
-  { id: 'formulas', label: 'Formula Vault', shortLabel: 'Formulas', group: 'tools', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: Sigma },
-  { id: 'reference', label: 'Reference Hub', shortLabel: 'Reference', group: 'tools', color: '#0284C7', bg: 'var(--hue-blue-bg)', icon: Atom },
-  { id: 'weightage', label: 'Weightage Map', shortLabel: 'Weightage', group: 'tools', color: '#D97706', bg: 'var(--hue-amber-bg)', icon: Flame },
-  { id: 'mistakes', label: 'Mistake Log', shortLabel: 'Mistakes', group: 'tools', color: '#E11D48', bg: 'var(--hue-rose-bg)', icon: AlertCircle },
-  { id: 'notes', label: 'Notes', shortLabel: 'Notes', group: 'tools', color: '#059669', bg: 'var(--hue-teal-bg)', icon: BookOpen },
-  { id: 'bookmarks', label: 'Bookmarks', shortLabel: 'Saved', group: 'tools', color: '#E11D48', bg: 'var(--hue-rose-bg)', icon: Bookmark },
-  { id: 'revision', label: 'Revision', shortLabel: 'Revise', group: 'tools', color: '#6D28D9', bg: 'var(--hue-violet-bg)', icon: RotateCw },
-  { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', group: 'tools', color: '#0284C7', bg: 'var(--hue-blue-bg)', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', shortLabel: 'Settings', group: 'tools', color: '#475569', bg: 'var(--surface-subtle)', icon: Settings },
+  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', group: 'study', category: 'core', color: '#2563EB', bg: 'var(--hue-blue-bg)', icon: LayoutDashboard },
+  { id: 'ai_tutor', label: 'AI Tutor', shortLabel: 'AI Chat', group: 'tools', category: 'core', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: Sparkles },
+  { id: 'schedule', label: 'Smart Schedule', shortLabel: 'Schedule', group: 'study', category: 'core', color: '#0D9488', bg: 'var(--hue-teal-bg)', icon: CalendarClock },
+  { id: 'lectures', label: 'Lectures', shortLabel: 'Lectures', group: 'study', category: 'core', color: '#4F46E5', bg: 'var(--hue-violet-bg)', icon: Video },
+  { id: 'practice', label: 'Practice Sets', shortLabel: 'Practice', group: 'study', category: 'core', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: ClipboardList },
+  { id: 'pdfs', label: 'PDF Library', shortLabel: 'PDFs', group: 'study', category: 'core', color: '#D97706', bg: 'var(--hue-amber-bg)', icon: FileText },
+  { id: 'syllabus', label: 'Syllabus', shortLabel: 'Syllabus', group: 'tools', category: 'prep', color: '#059669', bg: 'var(--hue-teal-bg)', icon: ListChecks },
+  { id: 'weightage', label: 'Weightage Map', shortLabel: 'Weightage', group: 'tools', category: 'prep', color: '#D97706', bg: 'var(--hue-amber-bg)', icon: Flame },
+  { id: 'foundation', label: '10th Bridge', shortLabel: '10th Base', group: 'tools', category: 'prep', color: '#0D9488', bg: 'var(--hue-teal-bg)', icon: Layers },
+  { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', group: 'tools', category: 'prep', color: '#0284C7', bg: 'var(--hue-blue-bg)', icon: BarChart3 },
+  { id: 'formulas', label: 'Formula Vault', shortLabel: 'Formulas', group: 'tools', category: 'review', color: '#7C3AED', bg: 'var(--hue-violet-bg)', icon: Sigma },
+  { id: 'notes', label: 'Notes', shortLabel: 'Notes', group: 'tools', category: 'review', color: '#059669', bg: 'var(--hue-teal-bg)', icon: BookOpen },
+  { id: 'mistakes', label: 'Mistake Log', shortLabel: 'Mistakes', group: 'tools', category: 'review', color: '#E11D48', bg: 'var(--hue-rose-bg)', icon: AlertCircle },
+  { id: 'revision', label: 'Revision', shortLabel: 'Revise', group: 'tools', category: 'review', color: '#6D28D9', bg: 'var(--hue-violet-bg)', icon: RotateCw },
+  { id: 'bookmarks', label: 'Bookmarks', shortLabel: 'Saved', group: 'tools', category: 'review', color: '#E11D48', bg: 'var(--hue-rose-bg)', icon: Bookmark },
+  { id: 'reference', label: 'Reference Hub', shortLabel: 'Reference', group: 'tools', category: 'review', color: '#0284C7', bg: 'var(--hue-blue-bg)', icon: Atom },
+  { id: 'settings', label: 'Settings', shortLabel: 'Settings', group: 'tools', category: 'system', color: '#475569', bg: 'var(--surface-subtle)', icon: Settings },
 ];
 
 const PRIMARY_TABS: NavSection[] = ['dashboard', 'schedule', 'lectures', 'practice', 'pdfs'];
@@ -87,7 +105,53 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     activeHeaderTimer,
   } = useApp();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<SidebarCategoryId, boolean>>(() => {
+    const defaults: Record<SidebarCategoryId, boolean> = {
+      core: true,
+      prep: true,
+      review: false,
+      system: true,
+    };
+    try {
+      const raw = localStorage.getItem(SIDEBAR_GROUPS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<Record<SidebarCategoryId, boolean>>;
+        return { ...defaults, ...parsed };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return defaults;
+  });
   const isNativeApp = isNativeCapacitorApp();
+
+  // Always auto-expand the category containing the active route
+  useEffect(() => {
+    const currentItem = NAV_ITEMS.find((n) => n.id === activeSection);
+    if (!currentItem) return;
+    setOpenGroups((prev) => {
+      if (prev[currentItem.category]) return prev;
+      const next = { ...prev, [currentItem.category]: true };
+      try {
+        localStorage.setItem(SIDEBAR_GROUPS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, [activeSection]);
+
+  const toggleGroup = (id: SidebarCategoryId) => {
+    setOpenGroups((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        localStorage.setItem(SIDEBAR_GROUPS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!sheetOpen) return;
@@ -155,49 +219,87 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     );
   };
 
-  const renderSidebarNavGroup = (title: string, items: typeof NAV_ITEMS) => (
-    <div className="space-y-1">
-      <div className="px-3 pb-1 text-[11px] font-medium text-[var(--text-muted)]">
-        {title}
-      </div>
-      {items.map((item) => {
-        const Icon = item.icon;
-        const active = activeSection === item.id;
-        const count = getItemCount(item.id);
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => navigate(item.id)}
-            className={`w-full h-10 px-2.5 rounded-full flex items-center gap-2.5 text-[13px] transition-all duration-150 active:scale-[0.98] whitespace-nowrap ${
-              active
-                ? 'ss-dock-pill-active font-semibold'
-                : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] hover:translate-x-0.5 font-medium'
-            }`}
-          >
-            <span
-              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 ${
-                active ? 'bg-white/22 text-white scale-105' : ''
-              }`}
-              style={!active ? { backgroundColor: item.bg, color: item.color } : undefined}
-            >
-              <Icon size={14} strokeWidth={active ? 2.25 : 2} />
-            </span>
-            <span className="flex-1 text-left truncate">{item.label}</span>
-            {count > 0 && (
-              <span
-                className={`text-[11px] tabular-nums ${
-                  active ? 'text-white/95 font-semibold' : 'text-[var(--text-muted)]'
-                }`}
-              >
-                {count > 99 ? '99+' : count}
-              </span>
+  const renderSidebarNavGroup = (
+    catId: SidebarCategoryId,
+    title: string,
+    items: typeof NAV_ITEMS
+  ) => {
+    const isOpen = openGroups[catId];
+    const groupCount = items.reduce((sum, it) => sum + getItemCount(it.id), 0);
+    const hasActive = items.some((it) => it.id === activeSection);
+
+    return (
+      <div key={catId} className="space-y-1">
+        <button
+          type="button"
+          onClick={() => toggleGroup(catId)}
+          aria-expanded={isOpen}
+          className="w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide uppercase text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]/70 transition-colors"
+        >
+          <span className="inline-flex items-center gap-1.5 truncate">
+            {isOpen ? (
+              <ChevronDown size={13} className="shrink-0 opacity-75" />
+            ) : (
+              <ChevronRight size={13} className="shrink-0 opacity-75" />
             )}
-          </button>
-        );
-      })}
-    </div>
-  );
+            <span className="truncate">{title}</span>
+          </span>
+          {!isOpen && groupCount > 0 ? (
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums bg-[var(--accent-soft)] text-[var(--accent-text)]">
+              {groupCount > 99 ? '99+' : groupCount}
+            </span>
+          ) : !isOpen && hasActive ? (
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] shrink-0" />
+          ) : (
+            <span className="text-[10px] font-medium tabular-nums opacity-60">
+              {items.length}
+            </span>
+          )}
+        </button>
+
+        {isOpen && (
+          <div className="space-y-0.5 pl-0.5">
+            {items.map((item) => {
+              const Icon = item.icon;
+              const active = activeSection === item.id;
+              const count = getItemCount(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigate(item.id)}
+                  className={`w-full h-9.5 px-2.5 rounded-full flex items-center gap-2.5 text-[13px] transition-all duration-150 active:scale-[0.98] whitespace-nowrap ${
+                    active
+                      ? 'ss-dock-pill-active font-semibold'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] hover:translate-x-0.5 font-medium'
+                  }`}
+                >
+                  <span
+                    className={`w-6.5 h-6.5 rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 ${
+                      active ? 'bg-white/22 text-white scale-105' : ''
+                    }`}
+                    style={!active ? { backgroundColor: item.bg, color: item.color } : undefined}
+                  >
+                    <Icon size={13.5} strokeWidth={active ? 2.25 : 2} />
+                  </span>
+                  <span className="flex-1 text-left truncate">{item.label}</span>
+                  {count > 0 && (
+                    <span
+                      className={`text-[11px] tabular-nums ${
+                        active ? 'text-white/95 font-semibold' : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {count > 99 ? '99+' : count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const targetExamYear = snapshot.userSettings?.targetExamYear || 2028;
   const daysToJee = Math.max(
@@ -249,15 +351,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         <nav
           aria-label="Workspace navigation"
-          className="flex-1 overflow-y-auto px-3 py-5 space-y-6"
+          className="flex-1 overflow-y-auto px-2.5 py-4 space-y-3.5"
         >
-          {renderSidebarNavGroup(
-            'Study',
-            NAV_ITEMS.filter((n) => n.group === 'study')
-          )}
-          {renderSidebarNavGroup(
-            'Review & Tools',
-            NAV_ITEMS.filter((n) => n.group === 'tools')
+          {SIDEBAR_CATEGORIES.map((cat) =>
+            renderSidebarNavGroup(
+              cat.id,
+              cat.label,
+              NAV_ITEMS.filter((n) => n.category === cat.id)
+            )
           )}
         </nav>
 
@@ -644,7 +745,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     {PRIMARY_TABS.length} pages
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="flex flex-col gap-2">
                   {PRIMARY_TABS.map((id) => {
                     const item = NAV_ITEMS.find((n) => n.id === id)!;
                     const Icon = item.icon;
@@ -658,7 +759,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                           navigate(item.id);
                           setSheetOpen(false);
                         }}
-                        className="ss-drawer-tile relative overflow-hidden p-3 flex items-center gap-2.5 text-left"
+                        className="ss-drawer-tile relative overflow-hidden px-3 py-2.5 flex items-center gap-3 text-left w-full"
                         style={{
                           background: active
                             ? `linear-gradient(145deg, ${item.bg} 0%, var(--surface-card) 92%)`
@@ -677,17 +778,26 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                         >
                           <Icon size={16} strokeWidth={2.2} />
                         </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[12.5px] font-semibold text-[var(--text-primary)] truncate leading-tight">
-                            {item.shortLabel}
+                        <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
+                          <div className="text-[13.5px] font-semibold text-[var(--text-primary)] truncate leading-tight">
+                            {item.label}
                           </div>
-                          <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5 tabular-nums">
-                            {active ? 'Current' : badge > 0 ? `${badge} pending` : item.label}
-                          </div>
+                          {active ? (
+                            <span
+                              className="text-[10.5px] font-semibold shrink-0"
+                              style={{ color: item.color }}
+                            >
+                              Current
+                            </span>
+                          ) : badge > 0 ? (
+                            <span className="text-[11px] font-semibold text-[var(--text-muted)] shrink-0 tabular-nums">
+                              {badge} pending
+                            </span>
+                          ) : null}
                         </div>
                         <ChevronRight
-                          size={14}
-                          className="shrink-0 opacity-45"
+                          size={15}
+                          className="shrink-0 opacity-50"
                           style={{ color: item.color }}
                         />
                       </button>
@@ -697,7 +807,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </div>
             )}
 
-            {/* Colorful 2-Column App Tile Grid for Study Tools */}
+            {/* Single-Column List for Study Tools */}
             <div className="space-y-2.5">
               <div className="px-1 flex items-center justify-between">
                 <span className="text-xs font-semibold text-[var(--text-muted)]">
@@ -707,7 +817,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   {NAV_ITEMS.filter((n) => n.group === 'tools').length} tools
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="flex flex-col gap-2">
                 {NAV_ITEMS.filter((n) => n.group === 'tools').map((item) => {
                   const Icon = item.icon;
                   const active = activeSection === item.id;
@@ -719,7 +829,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                         navigate(item.id);
                         setSheetOpen(false);
                       }}
-                      className="ss-drawer-tile relative overflow-hidden p-3 flex items-center gap-2.5 text-left"
+                      className="ss-drawer-tile relative overflow-hidden px-3 py-2.5 flex items-center gap-3 text-left w-full"
                       style={{
                         background: active
                           ? `linear-gradient(145deg, ${item.bg} 0%, var(--surface-card) 92%)`
@@ -738,17 +848,22 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       >
                         <Icon size={16} strokeWidth={2.2} />
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[12.5px] font-semibold text-[var(--text-primary)] truncate leading-tight">
-                          {item.shortLabel}
+                      <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
+                        <div className="text-[13.5px] font-semibold text-[var(--text-primary)] truncate leading-tight">
+                          {item.label}
                         </div>
-                        <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
-                          {active ? 'Current' : item.label}
-                        </div>
+                        {active && (
+                          <span
+                            className="text-[10.5px] font-semibold shrink-0"
+                            style={{ color: item.color }}
+                          >
+                            Current
+                          </span>
+                        )}
                       </div>
                       <ChevronRight
-                        size={14}
-                        className="shrink-0 opacity-45"
+                        size={15}
+                        className="shrink-0 opacity-50"
                         style={{ color: item.color }}
                       />
                     </button>
@@ -809,6 +924,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         </div>
       )}
+      <FloatingPomodoroBar
+        liftForDock={isNativeApp && !activeLectureId}
+        hidden={sheetOpen}
+      />
       <ScrollToTopButton
         liftForDock={isNativeApp && !activeLectureId}
         hidden={sheetOpen}

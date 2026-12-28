@@ -2,6 +2,7 @@ export type PrepMode = 'BACKLOG' | 'NORMAL';
 
 export type NavSection =
   | 'dashboard'
+  | 'ai_tutor'
   | 'schedule'
   | 'lectures'
   | 'practice'
@@ -10,6 +11,7 @@ export type NavSection =
   | 'formulas'
   | 'reference'
   | 'weightage'
+  | 'syllabus'
   | 'mistakes'
   | 'notes'
   | 'bookmarks'
@@ -179,7 +181,23 @@ export interface StudySession extends BaseEntity {
   lectureId?: string;
   durationMinutes: number;
   sessionType: StudySessionType;
+  startedAt?: string; // ISO timestamp or HH:mm local start time
+  startHour?: number; // 0-23 local start hour for peak productivity windows
   notes?: string;
+}
+
+export interface DailyProgressRecord extends BaseEntity {
+  date: string; // YYYY-MM-DD (also doc id)
+  totalMinutes: number;
+  targetMinutes: number;
+  completedSessions: number;
+  tasksCompleted: number;
+  tasksTotal: number;
+  lecturesCompleted: number;
+  practiceSetsCompleted: number;
+  focusConsistencyScore: number; // 0-100
+  targetMet: boolean;
+  subjectMinutes?: Record<string, number>;
 }
 
 export interface RevisionTask extends BaseEntity {
@@ -217,6 +235,7 @@ export interface BacklogZeroRecord {
 }
 
 export type ChapterHeatStatus = 'NOT_STARTED' | 'WEAK' | 'REVISING' | 'STRONG';
+export type SyllabusChapterStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'REVISED';
 export type MistakeEntryType = 'SILLY' | 'CONCEPT' | 'FORMULA' | 'TIME';
 
 export interface MistakeLog extends BaseEntity {
@@ -251,6 +270,7 @@ export interface UserSettings extends BaseEntity {
   revisedFormulaIds?: string[];
   foundationMasteredIds?: string[];
   chapterHeatMap?: Record<string, ChapterHeatStatus>;
+  syllabusStatusMap?: Record<string, SyllabusChapterStatus>;
   streakCheckins?: string[];
   celebratedMilestones?: number[];
   streakStartDate?: string; // YYYY-MM-DD floor for fresh streak reset
@@ -267,6 +287,7 @@ export type CollectionName =
   | 'bookmarks'
   | 'notes'
   | 'dailyTasks'
+  | 'dailyProgress'
   | 'studySessions'
   | 'revisionTasks'
   | 'sundayReleases'
@@ -318,6 +339,7 @@ export interface WorkspaceSnapshot {
   bookmarks: Bookmark[];
   notes: JeeNote[];
   dailyTasks: DailyTask[];
+  dailyProgress: DailyProgressRecord[];
   studySessions: StudySession[];
   revisionTasks: RevisionTask[];
   sundayReleases: SundayRelease[];
