@@ -38,6 +38,7 @@ import { OfflinePill, PWAInstallButton } from './PWAInstallButton';
 import { AppUpdateBanner } from './AppUpdateBanner';
 import { AuthModal } from './AuthModal';
 import { StudyDeskDecor } from './StudyDeskDecor';
+import { ScrollToTopButton } from './ScrollToTopButton';
 import { isNativeCapacitorApp } from '../../services/appUpdater';
 
 export const NAV_ITEMS: {
@@ -808,6 +809,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         </div>
       )}
+      <ScrollToTopButton
+        liftForDock={isNativeApp && !activeLectureId}
+        hidden={sheetOpen}
+      />
       <AuthModal />
     </div>
   );

@@ -1023,7 +1023,7 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                           {isNumerical && (
                             <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
                               <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-                              Numerical · Final Answer
+                              Final Answer
                             </span>
                           )}
                           {isSubjective && (
@@ -1213,17 +1213,29 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       </div>
                     )}
 
-                    {/* Numerical input — full-width, original crisp text size */}
+                    {/* Final answer input — accepts numbers, letters, fractions & expressions */}
                     {isNumerical && (
                       <div className="space-y-2 w-full">
                         <input
                           type="text"
-                          inputMode="decimal"
+                          inputMode="text"
+                          autoComplete="off"
+                          autoCorrect="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
                           disabled={isSubmitted}
                           value={numValue}
                           onChange={(e) => handleChangeNumerical(q, e.target.value)}
-                          placeholder="Type your final answer (e.g. 170)"
-                          className="w-full h-11 sm:h-12 px-4 text-[15px] font-semibold rounded-xl border-[1.5px] border-slate-400 dark:border-slate-500 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#6D28D9] focus:ring-2 focus:ring-[#7C3AED]/20 dark:focus:border-violet-400 tabular-nums disabled:opacity-80 transition-shadow"
+                          placeholder="Type final answer (number, letter, or expression)"
+                          className={`w-full h-11 sm:h-12 px-4 text-[15px] font-semibold rounded-xl border-[1.5px] bg-white/95 dark:bg-slate-900/90 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:font-normal focus:outline-none tabular-nums disabled:opacity-85 shadow-sm transition-all ${
+                            isSubmitted
+                              ? !hasAnswer
+                                ? 'border-slate-300 dark:border-slate-600'
+                                : evaluatedCorrect
+                                  ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/30'
+                                  : 'border-rose-600 dark:border-rose-400 bg-rose-50/90 dark:bg-rose-950/30'
+                              : 'border-slate-300 dark:border-slate-600 focus:border-[#6D28D9] focus:ring-2 focus:ring-[#7C3AED]/20 dark:focus:border-violet-400'
+                          }`}
                           aria-label={`Final answer for question ${q.num}`}
                         />
                         {isSubmitted && (
@@ -1246,32 +1258,36 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                       </div>
                     )}
 
-                    {/* Solve / Subjective sub-part final answer inputs — flat, edge-to-edge full-width! */}
+                    {/* Solve / Subjective sub-part final answer inputs — crisp opaque boxes for numbers, letters & expressions */}
                     {isSubjective && q.subAnswers && q.subAnswers.length > 0 && (
                       <div className="space-y-3 w-full">
                         <p className="text-xs font-medium text-[var(--text-secondary)]">
-                          Sirf final answer likho (braces optional, e.g.{' '}
+                          Numbers, letters, sets, ya expressions likh sakte ho (e.g.{' '}
                           <span className="font-mono font-bold text-[var(--text-primary)]">
                             5, 6, 7, 8
-                          </span>{' '}
-                          ya{' '}
+                          </span>
+                          ,{' '}
                           <span className="font-mono font-bold text-[var(--text-primary)]">
-                            {'{5, 6, 7, 8}'}
+                            a, b
+                          </span>
+                          , ya{' '}
+                          <span className="font-mono font-bold text-[var(--text-primary)]">
+                            sp3
                           </span>
                           ) — Submit ke baad auto-check ho jayega!
                         </p>
-                        <div className="grid grid-cols-1 gap-3.5 w-full">
+                        <div className="grid grid-cols-1 gap-2.5 w-full">
                           {q.subAnswers.map((sub, idx) => {
                             const val = subMap[idx] || '';
                             const subCorrect = isSubmitted && subEval ? subEval.results[idx] : undefined;
                             const hasSubVal = val.trim().length > 0;
 
                             return (
-                              <div key={sub.label} className="w-full flex flex-col gap-1.5">
+                              <div key={sub.label} className="w-full flex flex-col gap-1">
                                 <div className="flex items-center justify-between gap-2 px-0.5">
                                   <label
                                     htmlFor={`q${q.num}-sub-${idx}`}
-                                    className="text-xs sm:text-[13.5px] font-bold text-[var(--text-primary)]"
+                                    className="text-[13px] font-bold text-[var(--text-primary)]"
                                   >
                                     {sub.label}
                                   </label>
@@ -1292,18 +1308,23 @@ export const BuiltinSheetReader: React.FC<BuiltinSheetReaderProps> = ({
                                 <input
                                   id={`q${q.num}-sub-${idx}`}
                                   type="text"
+                                  inputMode="text"
+                                  autoComplete="off"
+                                  autoCorrect="off"
+                                  autoCapitalize="none"
+                                  spellCheck={false}
                                   disabled={isSubmitted}
                                   value={val}
                                   onChange={(e) => handleChangeSubPart(q, idx, e.target.value)}
                                   placeholder="Type final answer..."
-                                  className={`w-full h-11 px-3.5 text-[14.5px] font-semibold rounded-xl border-[1.5px] bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none tabular-nums disabled:opacity-85 transition-colors ${
+                                  className={`w-full h-11 px-3.5 text-[14.5px] font-semibold rounded-xl border-[1.5px] bg-white/95 dark:bg-slate-900/90 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] placeholder:font-normal focus:outline-none tabular-nums disabled:opacity-85 shadow-sm transition-all ${
                                     isSubmitted
                                       ? subCorrect
-                                        ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-500/[0.06]'
+                                        ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/30'
                                         : hasSubVal
-                                          ? 'border-rose-600 dark:border-rose-400 bg-rose-500/[0.06]'
+                                          ? 'border-rose-600 dark:border-rose-400 bg-rose-50/90 dark:bg-rose-950/30'
                                           : 'border-slate-300 dark:border-slate-600'
-                                      : 'border-slate-400 dark:border-slate-500 focus:border-[#6D28D9] focus:ring-2 focus:ring-[#7C3AED]/20 dark:focus:border-violet-400'
+                                      : 'border-slate-300 dark:border-slate-600 focus:border-[#6D28D9] focus:ring-2 focus:ring-[#7C3AED]/20 dark:focus:border-violet-400'
                                   }`}
                                 />
                                 {isSubmitted && !subCorrect && (

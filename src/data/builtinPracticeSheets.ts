@@ -111,21 +111,42 @@ export function normalizeMulti(value: string): string {
 }
 
 export function normalizeNumeric(value: string): string {
-  const trimmed = value.trim().replace(/,/g, '');
-  if (!trimmed) return '';
-  const n = Number(trimmed);
-  return Number.isFinite(n) ? String(n) : trimmed.toLowerCase();
+  const cleaned = value
+    .trim()
+    .replace(/,/g, '')
+    .replace(/−/g, '-')
+    .replace(/×/g, '*')
+    .replace(/π/g, 'pi')
+    .replace(/√/g, 'sqrt')
+    .replace(/°/g, '')
+    .replace(/±/g, '+-')
+    .replace(/θ/g, 'theta');
+  if (!cleaned) return '';
+  // Match simple fractions like "5/2" or "-3/4" to numeric equivalents
+  const fracMatch = cleaned.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/);
+  if (fracMatch) {
+    const den = Number(fracMatch[2]);
+    if (Number.isFinite(den) && den !== 0) {
+      const val = Number(fracMatch[1]) / den;
+      if (Number.isFinite(val)) return String(Number(val.toFixed(6)));
+    }
+  }
+  const n = Number(cleaned);
+  if (Number.isFinite(n)) return String(Number(n.toFixed(6)));
+  // For letters, expressions, units, or text answers, compare case-insensitively with collapsed whitespace
+  return cleaned.replace(/\s+/g, ' ').toLowerCase();
 }
 
 /**
- * Normalizes a set answer like "{5, 6, 7, 8}", "5,6,7,8", "8 5 7 6", or "∅"
- * so students can type just the final answer in any order/format.
+ * Normalizes final answers across numbers, sets ("{5, 6, 7, 8}"), letters ("a, b, c"),
+ * expressions ("2pi", "sqrt(3)"), and text/chemistry names ("3-methyl pentane").
  */
 export function normalizeSetValue(value: string): string {
   const cleaned = value
     .trim()
     .replace(/[{}()[\]°]/g, '')
     .replace(/−/g, '-')
+    .replace(/×/g, '*')
     .replace(/phi/gi, '∅')
     .replace(/π/g, 'pi')
     .replace(/√/g, 'sqrt')
@@ -135,9 +156,22 @@ export function normalizeSetValue(value: string): string {
   if (cleaned === '∅' || cleaned.toLowerCase() === 'empty' || cleaned.toLowerCase() === 'null') {
     return '∅';
   }
-  // If it looks like a single expression (contains +,-,*,/,= or letters like n,pi,sqrt), compare compactly
-  if (/[=/*^a-z]/i.test(cleaned) && !cleaned.includes(',')) {
-    return cleaned.replace(/\s+/g, '').toLowerCase();
+  // If it looks like a single expression or multi-word phrase/name (not a comma-separated list of short items), keep word order
+  if (!cleaned.includes(',')) {
+    const words = cleaned.split(/\s+/).filter(Boolean);
+    const allPureNumbers = words.every((t) => /^-?\d+(\.\d+)?$/.test(t));
+    if (!allPureNumbers) {
+      return cleaned.replace(/\s+/g, '').toLowerCase();
+    }
+  } else {
+    const commaParts = cleaned
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const looksLikePhraseWithComma = commaParts.some((p) => p.includes(' ') && /[a-z]/i.test(p));
+    if (looksLikePhraseWithComma) {
+      return commaParts.map((p) => p.replace(/\s+/g, '').toLowerCase()).join(',');
+    }
   }
   const tokens = cleaned
     .split(/[,\s]+/)
