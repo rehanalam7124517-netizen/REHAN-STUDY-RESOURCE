@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Atom,
-  BookOpen,
   BookPlus,
   Bot,
   Calculator,
@@ -14,13 +13,13 @@ import {
   RefreshCw,
   Send,
   Sparkles,
+  Square,
   Trash2,
-  Wand2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getTodayStr } from '../../data/jeeDefaults';
 import { saveNote } from '../../services/jeeStore';
-import { requestAiChat, type AiChatMessage } from '../../services/aiStudyService';
+import { streamAiChat, type AiChatMessage } from '../../services/aiStudyService';
 
 const CHAT_STORAGE_KEY = 'studysync_ai_tutor_chat_v1';
 
@@ -32,37 +31,37 @@ interface SubjectOption {
 }
 
 const SUBJECT_OPTIONS: SubjectOption[] = [
-  { id: 'All Subjects', label: 'All', color: '#7C3AED', icon: Sparkles },
+  { id: 'All Subjects', label: 'All', color: '#4F46E5', icon: Sparkles },
   { id: 'Physics', label: 'Physics', color: '#2563EB', icon: Atom },
-  { id: 'Chemistry', label: 'Chemistry', color: '#0D9488', icon: FlaskConical },
-  { id: 'Mathematics', label: 'Maths', color: '#4F46E5', icon: Calculator },
-  { id: 'Biology', label: 'Biology', color: '#059669', icon: Leaf },
+  { id: 'Chemistry', label: 'Chem', color: '#0D9488', icon: FlaskConical },
+  { id: 'Mathematics', label: 'Maths', color: '#6366F1', icon: Calculator },
+  { id: 'Biology', label: 'Bio', color: '#059669', icon: Leaf },
 ];
 
 const STARTER_PROMPTS = [
   {
-    title: 'Explain a tough concept',
+    title: 'Torque & Angular Momentum',
     prompt: 'Rotational Motion me Torque aur Angular Momentum ko simple Hinglish me example ke sath samjha do.',
     subject: 'Physics',
     color: '#2563EB',
   },
   {
-    title: 'Complete study cycle strategy',
-    prompt: 'Mere pending lectures ko Full Lecture → Practice Sheet → Revision cycle me bina backlog ke kaise complete karu?',
+    title: 'Zero-Backlog Study Cycle',
+    prompt: 'Pending lectures ko Full Lecture → Practice Sheet → Revision cycle me bina backlog ke kaise finish karu?',
     subject: 'All Subjects',
-    color: '#7C3AED',
+    color: '#4F46E5',
   },
   {
-    title: 'Organic mechanism trick',
-    prompt: 'SN1 aur SN2 reaction me difference aur JEE ke common traps short bullet points me batao.',
+    title: 'SN1 vs SN2 Traps',
+    prompt: 'SN1 aur SN2 reaction ka difference aur JEE ke common traps short bullets me batao.',
     subject: 'Chemistry',
     color: '#0D9488',
   },
   {
-    title: 'Calculus problem approach',
-    prompt: 'Definite Integration ke King Property wale questions jaldi kaise solve karein? 1 quick example do.',
+    title: 'King Property Trick',
+    prompt: 'Definite Integration ke King Property wale questions jaldi kaise solve karein? 1 example do.',
     subject: 'Mathematics',
-    color: '#4F46E5',
+    color: '#6366F1',
   },
 ];
 
@@ -94,19 +93,169 @@ function formatMessageTime(iso: string): string {
   return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 }
 
+/** Safe inline formatter for **bold** and `code` tokens without raw HTML injection. */
+function renderInlineText(text: string, keyPrefix: string): React.ReactNode[] {
+  const nodes: React.ReactNode[] = [];
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let idx = 0;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      nodes.push(
+        <strong key={`${keyPrefix}-b-${idx++}`} className="font-semibold text-[var(--text-primary)]">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      nodes.push(
+        <code
+          key={`${keyPrefix}-c-${idx++}`}
+          className="px-1.5 py-0.5 rounded-md text-[12px] font-mono bg-slate-500/12 dark:bg-slate-400/15 text-indigo-700 dark:text-indigo-300"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+  return nodes;
+}
+
+/** Crisp structured formatter for AI replies (headings, bullets, numbered lists, dividers). */
+const FormattedAiText: React.FC<{ text: string; streaming?: boolean }> = ({ text, streaming }) => {
+  const lines = text.split('\n');
+  const elements: React.ReactNode[] = [];
+  let listItems: React.ReactNode[] = [];
+  let listType: 'ul' | 'ol' | null = null;
+
+  const flushList = (keyIdx: number) => {
+    if (!listType || listItems.length === 0) return;
+    if (listType === 'ul') {
+      elements.push(
+        <ul key={`ul-${keyIdx}`} className="space-y-1 pl-4 my-1.5 list-disc marker:text-indigo-500/75">
+          {listItems}
+        </ul>
+      );
+    } else {
+      elements.push(
+        <ol key={`ol-${keyIdx}`} className="space-y-1 pl-4 my-1.5 list-decimal marker:text-indigo-500/80 marker:font-semibold">
+          {listItems}
+        </ol>
+      );
+    }
+    listItems = [];
+    listType = null;
+  };
+
+  lines.forEach((rawLine, i) => {
+    const line = rawLine.trim();
+
+    if (!line) {
+      flushList(i);
+      return;
+    }
+
+    if (/^(-{3,}|\*{3,})$/.test(line)) {
+      flushList(i);
+      elements.push(<hr key={`hr-${i}`} className="my-2.5 border-[var(--border-hairline)]" />);
+      return;
+    }
+
+    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      flushList(i);
+      const level = headingMatch[1].length;
+      const content = headingMatch[2].replace(/\*\*/g, '');
+      elements.push(
+        <div
+          key={`h-${i}`}
+          className={`font-display font-bold text-[var(--text-primary)] tracking-tight ${
+            i > 0 ? 'mt-2.5' : ''
+          } ${level <= 2 ? 'text-[14.5px]' : 'text-[13.5px]'}`}
+        >
+          {content}
+        </div>
+      );
+      return;
+    }
+
+    const ulMatch = line.match(/^[-•*]\s+(.+)$/);
+    if (ulMatch) {
+      if (listType !== 'ul') {
+        flushList(i);
+        listType = 'ul';
+      }
+      listItems.push(
+        <li key={`li-${i}`} className="text-[13.5px] leading-relaxed text-[var(--text-primary)]/95">
+          {renderInlineText(ulMatch[1], `ul-${i}`)}
+        </li>
+      );
+      return;
+    }
+
+    const olMatch = line.match(/^(\d+)[.)]\s+(.+)$/);
+    if (olMatch) {
+      if (listType !== 'ol') {
+        flushList(i);
+        listType = 'ol';
+      }
+      listItems.push(
+        <li key={`oi-${i}`} className="text-[13.5px] leading-relaxed text-[var(--text-primary)]/95">
+          {renderInlineText(olMatch[2], `ol-${i}`)}
+        </li>
+      );
+      return;
+    }
+
+    flushList(i);
+    elements.push(
+      <p key={`p-${i}`} className="text-[13.5px] leading-[1.6] text-[var(--text-primary)]/95">
+        {renderInlineText(line, `p-${i}`)}
+      </p>
+    );
+  });
+
+  flushList(lines.length);
+
+  return (
+    <div className="space-y-1.5 break-words">
+      {elements}
+      {streaming && (
+        <span
+          aria-hidden="true"
+          className="inline-block w-[6px] h-[14px] rounded-[2px] bg-indigo-500 animate-pulse align-middle ml-1"
+        />
+      )}
+    </div>
+  );
+};
+
 export const AiTutorView: React.FC = () => {
   const { snapshot, toast } = useApp();
   const [messages, setMessages] = useState<AiChatMessage[]>(loadChatHistory);
   const [selectedSubject, setSelectedSubject] = useState<string>('All Subjects');
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastFailedText, setLastFailedText] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [savedNoteIds, setSavedNoteIds] = useState<Record<string, boolean>>({});
 
-  const endRef = useRef<HTMLDivElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const shouldAutoScrollRef = useRef(true);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     try {
@@ -117,8 +266,23 @@ export const AiTutorView: React.FC = () => {
   }, [messages]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el || !shouldAutoScrollRef.current) return;
+    el.scrollTop = el.scrollHeight;
   }, [messages, sending]);
+
+  const handleScroll = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    shouldAutoScrollRef.current = distanceFromBottom < 80;
+  };
 
   const activeSubMeta =
     SUBJECT_OPTIONS.find((s) => s.id === selectedSubject) || SUBJECT_OPTIONS[0];
@@ -128,8 +292,15 @@ export const AiTutorView: React.FC = () => {
     const pendingLec = snapshot.lectures.filter((l) => l.status !== 'COMPLETED').length;
     const dueRev = snapshot.revisionTasks.filter((r) => !r.completed && r.dueDate <= today).length;
     const openMist = snapshot.mistakeLogs.filter((m) => !m.resolved).length;
-    return `Pending lectures: ${pendingLec}, Due revisions: ${dueRev}, Open mistakes: ${openMist}. Study preference: always complete Full Lecture -> Practice Sheet -> Revision per lecture.`;
+    return `Pending lectures: ${pendingLec}, Due revisions: ${dueRev}, Open mistakes: ${openMist}. Study preference: complete Full Lecture -> Practice Sheet -> Revision per lecture.`;
   }, [snapshot.lectures, snapshot.mistakeLogs, snapshot.revisionTasks]);
+
+  const stopGeneration = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setSending(false);
+    setStreamingMsgId(null);
+  };
 
   const sendMessage = async (textRaw: string, subjectOverride?: string) => {
     const text = textRaw.trim();
@@ -147,37 +318,75 @@ export const AiTutorView: React.FC = () => {
       createdAt: new Date().toISOString(),
     };
 
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    const aiMsgId = `a_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const placeholderAiMsg: AiChatMessage = {
+      id: aiMsgId,
+      role: 'model',
+      text: '',
+      createdAt: new Date().toISOString(),
+    };
+
+    const historyForApi = [...messages, userMsg]
+      .filter((m) => m.text.trim().length > 0)
+      .slice(-10)
+      .map((m) => ({ role: m.role, text: m.text }));
+
+    shouldAutoScrollRef.current = true;
+    setMessages((prev) => [...prev, userMsg, placeholderAiMsg]);
     setInput('');
     setError(null);
     setLastFailedText(null);
     setSending(true);
+    setStreamingMsgId(aiMsgId);
 
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
 
-    try {
-      const res = await requestAiChat({
-        messages: nextHistory.slice(-14).map((m) => ({ role: m.role, text: m.text })),
-        subject: subjectToUse,
-        examYear: snapshot.userSettings?.targetExamYear || 2028,
-        studentContext,
-      });
+    const controller = new AbortController();
+    abortRef.current = controller;
 
-      const aiMsg: AiChatMessage = {
-        id: `a_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        role: 'model',
-        text: res.reply,
-        createdAt: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, aiMsg]);
+    try {
+      const fullReply = await streamAiChat(
+        {
+          messages: historyForApi,
+          subject: subjectToUse,
+          examYear: snapshot.userSettings?.targetExamYear || 2028,
+          studentContext,
+        },
+        {
+          signal: controller.signal,
+          onDelta: (chunk) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === aiMsgId ? { ...m, text: m.text + chunk } : m))
+            );
+          },
+        }
+      );
+
+      if (!fullReply.trim()) {
+        setMessages((prev) => prev.filter((m) => m.id !== aiMsgId));
+        setError('Empty response received. Please try again.');
+        setLastFailedText(text);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach AI Tutor right now.');
-      setLastFailedText(text);
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setMessages((prev) =>
+          prev.filter((m) => (m.id === aiMsgId ? m.text.trim().length > 0 : true))
+        );
+      } else {
+        setMessages((prev) =>
+          prev.filter((m) => (m.id === aiMsgId ? m.text.trim().length > 0 : true))
+        );
+        setError(err instanceof Error ? err.message : 'Unable to reach AI Tutor right now.');
+        setLastFailedText(text);
+      }
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setSending(false);
+      setStreamingMsgId(null);
     }
   };
 
@@ -204,14 +413,14 @@ export const AiTutorView: React.FC = () => {
   };
 
   const handleSaveReplyToNotes = async (msg: AiChatMessage) => {
-    if (savedNoteIds[msg.id]) return;
+    if (savedNoteIds[msg.id] || !msg.text.trim()) return;
     const subObj = snapshot.subjects.find((s) =>
       selectedSubject === 'All Subjects'
         ? true
         : s.name.toLowerCase().includes(selectedSubject.toLowerCase().slice(0, 4))
     );
     const firstLine = msg.text.split('\n').find((l) => l.trim().length > 0) || 'AI Tutor Note';
-    const cleanTitle = firstLine.replace(/^[#*\-\s•]+/, '').slice(0, 64) || 'AI Tutor Note';
+    const cleanTitle = firstLine.replace(/^[#*\-\s•]+/, '').replace(/\*\*/g, '').slice(0, 64) || 'AI Tutor Note';
 
     await saveNote({
       subjectId: subObj?.id || snapshot.subjects[0]?.id || 'sub_physics',
@@ -226,6 +435,7 @@ export const AiTutorView: React.FC = () => {
   };
 
   const handleClearChat = () => {
+    stopGeneration();
     setMessages([]);
     setError(null);
     setLastFailedText(null);
@@ -238,184 +448,168 @@ export const AiTutorView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Decorated Cosmic Hero Banner */}
-      <div
-        className="relative overflow-hidden rounded-[22px] p-4 sm:p-6 text-white shadow-lg border border-white/20"
-        style={{
-          background:
-            'linear-gradient(135deg, #312E81 0%, #5B21B6 38%, #6D28D9 68%, #0D9488 100%)',
-        }}
-      >
-        {/* Top shimmer line */}
+    <div className="flex-1 min-h-0 flex flex-col">
+      {/* Compact Full-Viewport Chat Workspace */}
+      <div className="ss-card flex flex-col overflow-hidden border border-[var(--border-hairline)] shadow-sm h-[calc(100dvh-70px)] sm:h-[calc(100dvh-74px)] lg:h-[calc(100dvh-78px)] max-h-[960px]">
+        {/* Subtle Accent Hairline */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-white/80 to-transparent"
+          className="h-[2px] w-full shrink-0 bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#0D9488]"
         />
-        {/* Decorative SVG orbits & sparkles */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 280 140"
-          className="pointer-events-none select-none absolute right-0 top-0 h-full w-auto opacity-30"
-        >
-          <circle
-            cx="215"
-            cy="70"
-            r="52"
-            fill="none"
-            stroke="white"
-            strokeWidth="1.2"
-            strokeDasharray="4 6"
-            className="ss-spin-slow"
-          />
-          <ellipse
-            cx="215"
-            cy="70"
-            rx="78"
-            ry="24"
-            fill="none"
-            stroke="white"
-            strokeWidth="1.2"
-            transform="rotate(-18 215 70)"
-          />
-          <circle cx="242" cy="30" r="3.5" fill="#FDE68A" className="ss-twinkle" />
-          <path
-            d="M150 28l2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5z"
-            fill="#BAE6FD"
-            className="ss-spark-drift"
-          />
-          <circle cx="172" cy="108" r="2.8" fill="#FBCFE8" className="ss-twinkle" />
-        </svg>
 
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-white/18 backdrop-blur-md border border-white/30 flex items-center justify-center shrink-0 shadow-md">
-              <Sparkles size={22} className="text-[#FDE68A]" />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-display text-[20px] sm:text-[23px] font-bold tracking-tight leading-none">
-                  AI Study Tutor
-                </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/18 border border-white/25 text-[#FDE68A]">
-                  JEE {snapshot.userSettings?.targetExamYear || 2028}
+        {/* Ultra-Compact Single-Strip Toolbar (saves vertical space) */}
+        <div className="shrink-0 px-3 py-2 border-b border-[var(--border-hairline)] bg-[var(--surface-card)]/95 backdrop-blur-sm">
+          <div className="flex items-center justify-between gap-2">
+            {/* Left identity */}
+            <div className="flex items-center gap-2 min-w-0 shrink-0">
+              <div
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-white shadow-xs shrink-0"
+                style={{
+                  background: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 60%, #0D9488 100%)',
+                }}
+              >
+                <Sparkles size={14} />
+              </div>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-display text-[13.5px] font-bold text-[var(--text-primary)] truncate">
+                  AI Tutor
+                </span>
+                <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[var(--text-muted)] whitespace-nowrap">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      sending ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+                    }`}
+                  />
+                  {sending ? 'Replying…' : 'Fast'}
                 </span>
               </div>
-              <p className="text-xs sm:text-[13px] text-white/85 leading-snug max-w-xl">
-                Ask doubts, discuss tricky numericals, compare formulas, or plan your Full Lecture → Practice → Revision strategy in Hinglish or English.
-              </p>
+            </div>
+
+            {/* Desktop inline subject selector */}
+            <div className="hidden md:flex items-center gap-1 p-0.5 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
+              {SUBJECT_OPTIONS.map((sub) => {
+                const Icon = sub.icon;
+                const active = selectedSubject === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setSelectedSubject(sub.id)}
+                    className={`h-6.5 px-2.5 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition whitespace-nowrap ${
+                      active
+                        ? 'bg-[var(--surface-card)] text-[var(--text-primary)] shadow-xs'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                    style={active ? { color: sub.color } : undefined}
+                  >
+                    <Icon size={11.5} />
+                    <span>{sub.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right actions */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {sending && (
+                <button
+                  type="button"
+                  onClick={stopGeneration}
+                  className="h-7 px-2 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-rose-500/18 transition"
+                >
+                  <Square size={10} className="fill-current" />
+                  Stop
+                </button>
+              )}
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearChat}
+                  aria-label="Clear chat"
+                  title="Clear chat"
+                  className="w-7 h-7 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)]/70 hover:bg-rose-500/12 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/30 text-[var(--text-muted)] flex items-center justify-center transition"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
-            <div className="px-3 py-1.5 rounded-xl bg-white/14 border border-white/20 text-right tabular-nums backdrop-blur-sm">
-              <div className="font-display text-[15px] font-bold leading-none">
-                {messages.length}
-              </div>
-              <div className="text-[10px] text-white/75 mt-0.5">messages</div>
-            </div>
-            {messages.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClearChat}
-                aria-label="Clear conversation"
-                title="Clear chat"
-                className="w-9 h-9 rounded-xl bg-white/15 hover:bg-rose-500/75 border border-white/25 flex items-center justify-center transition"
-              >
-                <Trash2 size={15} />
-              </button>
-            )}
+          {/* Mobile slim scrollable subject selector */}
+          <div className="md:hidden flex items-center gap-1 overflow-x-auto no-scrollbar pt-2 -mx-0.5 px-0.5">
+            {SUBJECT_OPTIONS.map((sub) => {
+              const Icon = sub.icon;
+              const active = selectedSubject === sub.id;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setSelectedSubject(sub.id)}
+                  className={`h-6.5 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 border transition whitespace-nowrap ${
+                    active
+                      ? 'bg-[var(--surface-card)] shadow-xs border-indigo-500/40 text-[var(--text-primary)]'
+                      : 'bg-[var(--surface-subtle)]/70 border-transparent text-[var(--text-muted)]'
+                  }`}
+                  style={active ? { color: sub.color, borderColor: `color-mix(in srgb, ${sub.color} 45%, transparent)` } : undefined}
+                >
+                  <Icon size={11} />
+                  <span>{sub.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Subject Focus Pill Bar */}
-        <div className="relative z-10 flex items-center gap-1.5 flex-wrap pt-4">
-          {SUBJECT_OPTIONS.map((sub) => {
-            const Icon = sub.icon;
-            const active = selectedSubject === sub.id;
-            return (
-              <button
-                key={sub.id}
-                type="button"
-                onClick={() => setSelectedSubject(sub.id)}
-                className={`h-7.5 px-3 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1.5 transition border ${
-                  active
-                    ? 'bg-white text-[#312E81] border-white shadow-sm'
-                    : 'bg-white/12 hover:bg-white/22 text-white border-white/20'
-                }`}
-              >
-                <Icon size={12.5} />
-                <span>{sub.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Main Decorated Chat Workspace */}
-      <div
-        className="ss-card relative overflow-hidden flex flex-col border-[1.5px] border-violet-500/20"
-        style={{
-          minHeight: '58vh',
-          background:
-            'linear-gradient(180deg, color-mix(in srgb, #7C3AED 4%, var(--surface-card)) 0%, var(--surface-card) 42%, color-mix(in srgb, #0D9488 4%, var(--surface-card)) 100%)',
-        }}
-      >
+        {/* Scrollable Messages Viewport */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none h-[2.5px] w-full bg-gradient-to-r from-[#4F46E5] via-[#7C3AED] to-[#0D9488] opacity-75 shrink-0"
-        />
-
-        {/* Messages Scroll Area */}
-        <div className="flex-1 overflow-y-auto px-3.5 sm:px-6 py-5 space-y-4">
+          ref={scrollContainerRef}
+          onScroll={handleScroll}
+          className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-3.5 sm:py-4 space-y-3.5 bg-[var(--surface-canvas)]/35"
+        >
           {messages.length === 0 ? (
-            <div className="max-w-2xl mx-auto py-4 sm:py-6 space-y-5 text-center">
-              <div className="space-y-2">
+            <div className="h-full flex flex-col justify-center max-w-xl mx-auto py-3 space-y-4">
+              <div className="text-center space-y-1.5">
                 <div
-                  className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center shadow-md border border-violet-500/25"
+                  className="w-10 h-10 mx-auto rounded-xl flex items-center justify-center text-white shadow-sm"
                   style={{
-                    background:
-                      'linear-gradient(135deg, rgba(124,58,237,0.16) 0%, rgba(13,148,136,0.16) 100%)',
+                    background: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 55%, #0D9488 100%)',
                   }}
                 >
-                  <Wand2 size={24} className="text-violet-600 dark:text-violet-400" />
+                  <Bot size={20} />
                 </div>
-                <h3 className="font-display text-[18px] sm:text-[20px] font-bold text-[var(--text-primary)]">
-                  Kya doubt discuss karein aaj?
-                </h3>
-                <p className="text-xs sm:text-[13px] text-[var(--text-muted)] max-w-md mx-auto leading-relaxed">
-                  Type any Physics, Chemistry, Maths, or Biology question below — or tap a quick starter card to begin.
+                <h2 className="font-display text-[17px] sm:text-[18.5px] font-bold text-[var(--text-primary)] tracking-tight">
+                  Ask any JEE / NEET doubt
+                </h2>
+                <p className="text-[12px] text-[var(--text-muted)] max-w-sm mx-auto leading-snug">
+                  Fast, structured answers in Hinglish or English. Pick a prompt below or type your question.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {STARTER_PROMPTS.map((item) => (
                   <button
                     key={item.title}
                     type="button"
                     onClick={() => void sendMessage(item.prompt, item.subject)}
-                    className="group relative overflow-hidden rounded-2xl p-3.5 border border-[var(--border-hairline)] hover:border-violet-500/45 bg-[var(--surface-card)] hover:shadow-md transition-all text-left space-y-1.5"
-                    style={{
-                      background: `linear-gradient(145deg, color-mix(in srgb, ${item.color} 7%, var(--surface-card)) 0%, var(--surface-card) 85%)`,
-                    }}
+                    className="group rounded-xl p-3 border border-[var(--border-hairline)] bg-[var(--surface-card)] hover:border-indigo-500/40 hover:shadow-xs transition text-left space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="text-[10.5px] font-bold uppercase tracking-wider"
+                        className="text-[10px] font-bold uppercase tracking-wider"
                         style={{ color: item.color }}
                       >
                         {item.subject}
                       </span>
                       <Sparkles
-                        size={12.5}
-                        className="opacity-50 group-hover:opacity-100 transition"
+                        size={11}
+                        className="opacity-35 group-hover:opacity-100 transition"
                         style={{ color: item.color }}
                       />
                     </div>
-                    <div className="font-display text-[13.5px] font-bold text-[var(--text-primary)]">
+                    <div className="text-[12.5px] font-semibold text-[var(--text-primary)] leading-tight">
                       {item.title}
                     </div>
-                    <p className="text-[11.5px] text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+                    <p className="text-[11px] text-[var(--text-muted)] line-clamp-2 leading-snug">
                       {item.prompt}
                     </p>
                   </button>
@@ -425,136 +619,131 @@ export const AiTutorView: React.FC = () => {
           ) : (
             messages.map((msg) => {
               const isUser = msg.role === 'user';
+              const isLiveStreaming = streamingMsgId === msg.id;
+
               return (
                 <div
                   key={msg.id}
-                  className={`flex gap-2.5 sm:gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}
+                  className={`flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
                 >
                   {!isUser && (
                     <div
-                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 text-white shadow-sm"
+                      className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-white shadow-xs"
                       style={{
-                        background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 60%, #0D9488 100%)',
+                        background: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 60%, #0D9488 100%)',
                       }}
                     >
-                      <Bot size={16} />
+                      {isLiveStreaming && !msg.text ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <Bot size={14} />
+                      )}
                     </div>
                   )}
 
                   <div
-                    className={`max-w-[88%] sm:max-w-[78%] space-y-1.5 ${
-                      isUser ? 'items-end flex flex-col' : ''
+                    className={`max-w-[90%] sm:max-w-[82%] space-y-1 ${
+                      isUser ? 'flex flex-col items-end' : 'flex-1 min-w-0 max-w-[90%] sm:max-w-[84%]'
                     }`}
                   >
-                    <div
-                      className={`rounded-2xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words shadow-xs ${
-                        isUser
-                          ? 'text-white rounded-br-md'
-                          : 'bg-[var(--surface-subtle)]/75 border border-[var(--border-hairline)] text-[var(--text-primary)] rounded-bl-md'
-                      }`}
-                      style={
-                        isUser
-                          ? {
-                              background: `linear-gradient(135deg, ${activeSubMeta.color} 0%, #4F46E5 100%)`,
-                            }
-                          : undefined
-                      }
-                    >
-                      {msg.text}
-                    </div>
+                    {isUser ? (
+                      <div
+                        className="rounded-2xl rounded-br-sm px-3.5 py-2 text-[13.5px] leading-relaxed text-white whitespace-pre-wrap break-words shadow-xs"
+                        style={{
+                          background: `linear-gradient(135deg, ${activeSubMeta.color} 0%, #3730A3 100%)`,
+                        }}
+                      >
+                        {msg.text}
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl rounded-tl-sm px-3.5 py-2.5 bg-[var(--surface-card)] border border-[var(--border-hairline)] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                        {msg.text ? (
+                          <FormattedAiText text={msg.text} streaming={isLiveStreaming} />
+                        ) : (
+                          <div className="inline-flex items-center gap-2 text-[12px] text-[var(--text-muted)] py-0.5">
+                            <span>Thinking</span>
+                            <span className="inline-flex gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce" />
+                              <span
+                                className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce"
+                                style={{ animationDelay: '0.1s' }}
+                              />
+                              <span
+                                className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce"
+                                style={{ animationDelay: '0.2s' }}
+                              />
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                    <div className="flex items-center gap-2 px-1 text-[10.5px] text-[var(--text-muted)]">
-                      <span className="tabular-nums">{formatMessageTime(msg.createdAt)}</span>
-                      {!isUser && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => void handleCopy(msg.id, msg.text)}
-                            className="inline-flex items-center gap-1 font-semibold hover:text-[var(--text-primary)] transition"
-                          >
-                            {copiedId === msg.id ? (
-                              <Check size={11.5} className="text-emerald-600" />
-                            ) : (
-                              <Copy size={11.5} />
-                            )}
-                            {copiedId === msg.id ? 'Copied' : 'Copy'}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={Boolean(savedNoteIds[msg.id])}
-                            onClick={() => void handleSaveReplyToNotes(msg)}
-                            className="inline-flex items-center gap-1 font-semibold hover:text-violet-600 dark:hover:text-violet-400 transition disabled:text-emerald-600"
-                          >
-                            {savedNoteIds[msg.id] ? (
-                              <Check size={11.5} />
-                            ) : (
-                              <BookPlus size={11.5} />
-                            )}
-                            {savedNoteIds[msg.id] ? 'Saved' : 'Save Note'}
-                          </button>
-                        </>
-                      )}
-                    </div>
+                    {/* Subtle metadata & actions */}
+                    {(!isLiveStreaming || isUser) && (
+                      <div className="flex items-center gap-2.5 px-1 text-[10.5px] text-[var(--text-muted)]">
+                        <span className="tabular-nums">{formatMessageTime(msg.createdAt)}</span>
+                        {!isUser && msg.text && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(msg.id, msg.text)}
+                              className="inline-flex items-center gap-1 font-medium hover:text-[var(--text-primary)] transition"
+                            >
+                              {copiedId === msg.id ? (
+                                <Check size={11} className="text-emerald-600" />
+                              ) : (
+                                <Copy size={11} />
+                              )}
+                              {copiedId === msg.id ? 'Copied' : 'Copy'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={Boolean(savedNoteIds[msg.id])}
+                              onClick={() => void handleSaveReplyToNotes(msg)}
+                              className="inline-flex items-center gap-1 font-medium hover:text-indigo-600 dark:hover:text-indigo-400 transition disabled:text-emerald-600"
+                            >
+                              {savedNoteIds[msg.id] ? (
+                                <Check size={11} />
+                              ) : (
+                                <BookPlus size={11} />
+                              )}
+                              {savedNoteIds[msg.id] ? 'Saved' : 'Save Note'}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
             })
           )}
 
-          {sending && (
-            <div className="flex items-start gap-2.5">
-              <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
-                style={{
-                  background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 60%, #0D9488 100%)',
-                }}
-              >
-                <Loader2 size={15} className="animate-spin" />
-              </div>
-              <div className="rounded-2xl rounded-bl-md px-4 py-3 bg-[var(--surface-subtle)]/75 border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-muted)] inline-flex items-center gap-2">
-                <span>Soch raha hoon...</span>
-                <span className="inline-flex gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-bounce" />
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce"
-                    style={{ animationDelay: '0.12s' }}
-                  />
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce"
-                    style={{ animationDelay: '0.24s' }}
-                  />
-                </span>
-              </div>
-            </div>
-          )}
-
           {error && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-700 dark:text-rose-300">
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-700 dark:text-rose-300">
               <div className="flex items-center gap-2 min-w-0">
-                <AlertTriangle size={15} className="shrink-0" />
+                <AlertTriangle size={14} className="shrink-0" />
                 <span className="break-words">{error}</span>
               </div>
               {lastFailedText && (
                 <button
                   type="button"
                   onClick={() => void sendMessage(lastFailedText)}
-                  className="ss-btn-secondary h-7.5 px-2.5 text-[11px] inline-flex items-center gap-1 shrink-0"
+                  className="ss-btn-secondary h-7 px-2.5 text-[11px] inline-flex items-center gap-1 shrink-0"
                 >
-                  <RefreshCw size={12} /> Retry
+                  <RefreshCw size={11.5} /> Retry
                 </button>
               )}
             </div>
           )}
-
-          <div ref={endRef} />
         </div>
 
-        {/* Sticky Composer Bar */}
+        {/* Compact Pinned Composer */}
         <form
           onSubmit={handleSubmit}
-          className="p-3 sm:p-4 border-t border-[var(--border-hairline)] bg-[var(--surface-card)]/95 backdrop-blur-md space-y-2 shrink-0"
+          className="shrink-0 px-2.5 sm:px-4 py-2 sm:py-2.5 border-t border-[var(--border-hairline)] bg-[var(--surface-card)]"
         >
-          <div className="flex items-end gap-2 rounded-2xl border-[1.5px] border-slate-300/90 dark:border-slate-600 focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/20 bg-[var(--surface-canvas)]/70 p-2 pl-3.5 transition-all">
+          <div className="flex items-end gap-2 rounded-xl border border-slate-300/90 dark:border-slate-700 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/15 bg-[var(--surface-canvas)]/70 p-1.5 pl-3 transition">
             <textarea
               ref={textareaRef}
               rows={1}
@@ -562,29 +751,34 @@ export const AiTutorView: React.FC = () => {
               onChange={(e) => {
                 setInput(e.target.value);
                 e.target.style.height = 'auto';
-                e.target.style.height = `${Math.min(130, e.target.scrollHeight)}px`;
+                e.target.style.height = `${Math.min(116, e.target.scrollHeight)}px`;
               }}
               onKeyDown={handleKeyDown}
-              placeholder={`Ask ${selectedSubject === 'All Subjects' ? 'any JEE/NEET doubt' : selectedSubject} in Hinglish or English...`}
-              className="flex-1 min-w-0 bg-transparent text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none resize-none max-h-[130px] leading-relaxed py-1"
+              placeholder={`Message ${selectedSubject === 'All Subjects' ? 'AI Tutor' : selectedSubject}…`}
+              className="flex-1 min-w-0 bg-transparent text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none resize-none max-h-[116px] leading-snug py-1.5"
             />
-            <button
-              type="submit"
-              disabled={sending || !input.trim()}
-              aria-label="Send message"
-              className="w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 shadow-md transition active:scale-95 disabled:opacity-45"
-              style={{
-                background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 60%, #0D9488 100%)',
-              }}
-            >
-              {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-            </button>
-          </div>
-          <div className="flex items-center justify-between gap-2 px-1 text-[10.5px] text-[var(--text-muted)]">
-            <span className="inline-flex items-center gap-1">
-              <BookOpen size={11} /> Replies can be saved directly to Notes
-            </span>
-            <span className="hidden sm:inline">Enter to send · Shift+Enter new line</span>
+            {sending ? (
+              <button
+                type="button"
+                onClick={stopGeneration}
+                aria-label="Stop generating"
+                className="w-9 h-9 rounded-lg bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shrink-0 shadow-xs transition active:scale-95"
+              >
+                <Square size={13} className="fill-current" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim()}
+                aria-label="Send message"
+                className="w-9 h-9 rounded-lg text-white flex items-center justify-center shrink-0 shadow-xs transition active:scale-95 disabled:opacity-40"
+                style={{
+                  background: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 60%, #0D9488 100%)',
+                }}
+              >
+                <Send size={15} />
+              </button>
+            )}
           </div>
         </form>
       </div>

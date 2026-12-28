@@ -576,8 +576,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
         {/* Main Content Viewport */}
         <main
-          className={`flex-1 w-full max-w-none mx-auto px-2 sm:px-3 lg:px-4 pt-2.5 min-w-0 ss-page-enter ${
-            isNativeApp && !activeLectureId ? 'pb-[72px] lg:pb-6' : 'pb-6'
+          className={`flex-1 w-full max-w-none mx-auto px-2 sm:px-3 lg:px-4 min-w-0 ss-page-enter ${
+            activeSection === 'ai_tutor'
+              ? `flex flex-col pt-2 ${isNativeApp && !activeLectureId ? 'pb-[66px] lg:pb-2.5' : 'pb-2'}`
+              : `pt-2.5 ${isNativeApp && !activeLectureId ? 'pb-[72px] lg:pb-6' : 'pb-6'}`
           }`}
           key={activeSection}
         >

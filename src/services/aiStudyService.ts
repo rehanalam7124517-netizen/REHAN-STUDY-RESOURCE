@@ -113,3 +113,98 @@ export interface AiChatResponse {
 export function requestAiChat(payload: AiChatRequest): Promise<AiChatResponse> {
   return postJson<AiChatResponse>('/api/ai/chat', payload);
 }
+
+export async function streamAiChat(
+  payload: AiChatRequest,
+  options: {
+    onDelta: (chunk: string) => void;
+    signal?: AbortSignal;
+  }
+): Promise<string> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('You appear to be offline. Reconnect to use AI Tutor.');
+  }
+
+  let res: Response;
+  try {
+    res = await fetch('/api/ai/chat/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: options.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    throw new Error('Could not reach the AI server. Check your connection and try again.');
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+
+  if (!res.ok) {
+    if (contentType.includes('application/json')) {
+      try {
+        const data = (await res.json()) as Record<string, unknown>;
+        if (typeof data.error === 'string' && data.error.trim()) {
+          throw new Error(data.error.trim());
+        }
+      } catch (e) {
+        if (e instanceof Error && e.message) throw e;
+      }
+    }
+    throw new Error(`AI request failed (${res.status}).`);
+  }
+
+  // Fallback if environment buffered or returned plain JSON
+  if (!res.body || !contentType.includes('text/event-stream')) {
+    const data = (await res.json()) as { reply?: string; error?: string };
+    if (data.error) throw new Error(data.error);
+    const full = data.reply || '';
+    if (full) options.onDelta(full);
+    return full;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let accumulated = '';
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line.startsWith('data:')) continue;
+        const jsonStr = line.slice(5).trim();
+        if (!jsonStr) continue;
+
+        let event: { text?: string; error?: string; done?: boolean };
+        try {
+          event = JSON.parse(jsonStr) as { text?: string; error?: string; done?: boolean };
+        } catch {
+          continue;
+        }
+
+        if (event.error) {
+          throw new Error(event.error);
+        }
+        if (event.text) {
+          accumulated += event.text;
+          options.onDelta(event.text);
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return accumulated;
+}
+

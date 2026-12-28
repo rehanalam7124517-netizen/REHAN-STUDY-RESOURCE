@@ -291,7 +291,7 @@ async function startServer() {
           'You are an encouraging, razor-sharp JEE/NEET tutor. Keep explanations concise, accurate, friendly, and easy to revise on a phone. Never use markdown code fences inside JSON strings. Use plain Unicode math symbols (², ³, √, Δ, π, →, ≤, ≥, ≠) instead of raw LaTeX dollar signs.',
         input: prompt,
         store: false,
-        generation_config: { thinking_level: 'low' },
+        generation_config: { thinking_level: 'minimal' },
         response_format: {
           type: 'text',
           mime_type: 'application/json',
@@ -505,7 +505,140 @@ async function startServer() {
     }
   });
 
-  // Multi-turn AI Study Tutor chat endpoint
+  // Helper to sanitize chat payload consistently for streaming and standard routes
+  function parseChatPayload(req: Request): {
+    error?: string;
+    messages: Array<{ role: 'user' | 'model'; text: string }>;
+    systemInstruction: string;
+  } {
+    const rawMessages: unknown[] = Array.isArray(req.body?.messages) ? req.body.messages : [];
+    const messages = rawMessages
+      .filter(
+        (m: unknown): m is { role: 'user' | 'model'; text: string } =>
+          Boolean(m) &&
+          typeof m === 'object' &&
+          ((m as { role?: string }).role === 'user' || (m as { role?: string }).role === 'model') &&
+          typeof (m as { text?: string }).text === 'string' &&
+          (m as { text: string }).text.trim().length > 0
+      )
+      .slice(-10)
+      .map((m: { role: 'user' | 'model'; text: string }) => ({
+        role: m.role,
+        text: m.text.trim().slice(0, 2200),
+      }));
+
+    if (messages.length === 0 || messages[messages.length - 1].role !== 'user') {
+      return {
+        error: 'Send a non-empty message to discuss with AI Tutor.',
+        messages: [],
+        systemInstruction: '',
+      };
+    }
+
+    const subject = cleanText(req.body?.subject, 50) || 'All Subjects';
+    const examYearRaw = Number(req.body?.examYear);
+    const examYear = Number.isFinite(examYearRaw) ? Math.max(2025, Math.min(2035, examYearRaw)) : 2028;
+    const studentContext = cleanText(req.body?.studentContext, 450);
+
+    const systemInstruction = [
+      `You are StudySync AI Tutor — a crisp, accurate JEE/NEET mentor (target: JEE ${examYear}).`,
+      `Focus subject: ${subject}.`,
+      studentContext ? `Context: ${studentContext}` : '',
+      'Mirror the student language naturally (English, Hindi, or Hinglish).',
+      'Be fast, direct, and structured for mobile reading: short headings (###), bullet steps, bold key formulas, and plain Unicode math symbols (², ³, √, Δ, π, →, ≤, ≥, ≠, ∫, ∑) instead of raw LaTeX dollar signs. Skip fluff and long intros.',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    return { messages, systemInstruction };
+  }
+
+  function buildChatInputBlocks(messages: Array<{ role: 'user' | 'model'; text: string }>) {
+    return messages.length === 1
+      ? messages[0].text
+      : messages.map((m) =>
+          m.role === 'user'
+            ? { type: 'user_input' as const, content: [{ type: 'text' as const, text: m.text }] }
+            : { type: 'model_output' as const, content: [{ type: 'text' as const, text: m.text }] }
+        );
+  }
+
+  // Fast streaming SSE endpoint for AI Tutor (instant first-token display)
+  app.post('/api/ai/chat/stream', async (req: Request, res: Response) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(ip)) {
+      res.status(429).json({ error: 'Too many messages. Wait a minute and try again.' });
+      return;
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({
+        error: 'Gemini API key is not configured. Check Settings > Secrets to enable AI Tutor.',
+      });
+      return;
+    }
+
+    const parsed = parseChatPayload(req);
+    if (parsed.error) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    let closed = false;
+    req.on('close', () => {
+      closed = true;
+    });
+
+    const sendEvent = (payload: Record<string, unknown>) => {
+      if (closed || res.writableEnded) return;
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    try {
+      const stream = await ai.interactions.create({
+        model: MODEL,
+        system_instruction: parsed.systemInstruction,
+        input: buildChatInputBlocks(parsed.messages),
+        store: false,
+        stream: true,
+        generation_config: { thinking_level: 'minimal' },
+      });
+
+      let emittedChars = 0;
+      for await (const event of stream) {
+        if (closed) break;
+        if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+          emittedChars += event.delta.text.length;
+          sendEvent({ text: event.delta.text });
+        }
+      }
+
+      if (!closed) {
+        if (emittedChars === 0) {
+          sendEvent({ error: 'Received an empty reply from AI Tutor. Please retry.' });
+        } else {
+          sendEvent({ done: true });
+        }
+      }
+    } catch (err) {
+      if (!closed) {
+        const { message } = getApiErrorPayload(err);
+        sendEvent({ error: message });
+      }
+    } finally {
+      if (!res.writableEnded) {
+        res.end();
+      }
+    }
+  });
+
+  // Multi-turn AI Study Tutor chat endpoint (non-streaming fallback)
   app.post('/api/ai/chat', async (req: Request, res: Response) => {
     const ip = req.ip || 'unknown';
     if (!checkRateLimit(ip)) {
@@ -520,58 +653,19 @@ async function startServer() {
       return;
     }
 
-    const rawMessages: unknown[] = Array.isArray(req.body?.messages) ? req.body.messages : [];
-    const messages = rawMessages
-      .filter(
-        (m: unknown): m is { role: 'user' | 'model'; text: string } =>
-          Boolean(m) &&
-          typeof m === 'object' &&
-          ((m as { role?: string }).role === 'user' || (m as { role?: string }).role === 'model') &&
-          typeof (m as { text?: string }).text === 'string' &&
-          (m as { text: string }).text.trim().length > 0
-      )
-      .slice(-14)
-      .map((m: { role: 'user' | 'model'; text: string }) => ({
-        role: m.role,
-        text: m.text.trim().slice(0, 3000),
-      }));
-
-    if (messages.length === 0 || messages[messages.length - 1].role !== 'user') {
-      res.status(400).json({ error: 'Send a non-empty message to discuss with AI Tutor.' });
+    const parsed = parseChatPayload(req);
+    if (parsed.error) {
+      res.status(400).json({ error: parsed.error });
       return;
     }
 
-    const subject = cleanText(req.body?.subject, 50) || 'All Subjects';
-    const examYearRaw = Number(req.body?.examYear);
-    const examYear = Number.isFinite(examYearRaw) ? Math.max(2025, Math.min(2035, examYearRaw)) : 2028;
-    const studentContext = cleanText(req.body?.studentContext, 600);
-
-    const systemInstruction = [
-      `You are StudySync AI Tutor — a warm, sharp, deeply helpful personal JEE/NEET mentor for a student preparing for JEE ${examYear}.`,
-      `Current focus subject: ${subject}.`,
-      studentContext ? `Live workspace context: ${studentContext}` : '',
-      'Language rule: Mirror the student\'s language naturally (English, Hindi, or Hinglish!).',
-      'Formatting rule: Keep responses super clear, well-structured, concise, and easy to read on mobile. Use plain Unicode math symbols (², ³, √, Δ, π, →, ≤, ≥, ≠, ∫, ∑) instead of raw LaTeX dollar signs. Avoid giant walls of text—use short headings, bullet steps, and a quick takeaway.',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
     try {
-      const inputBlocks =
-        messages.length === 1
-          ? messages[0].text
-          : messages.map((m: { role: 'user' | 'model'; text: string }) =>
-              m.role === 'user'
-                ? { type: 'user_input' as const, content: [{ type: 'text' as const, text: m.text }] }
-                : { type: 'model_output' as const, content: [{ type: 'text' as const, text: m.text }] }
-            );
-
       const interaction = await ai.interactions.create({
         model: MODEL,
-        system_instruction: systemInstruction,
-        input: inputBlocks,
+        system_instruction: parsed.systemInstruction,
+        input: buildChatInputBlocks(parsed.messages),
         store: false,
-        generation_config: { thinking_level: 'low' },
+        generation_config: { thinking_level: 'minimal' },
       });
 
       const reply = cleanText(interaction.output_text, 6000);
