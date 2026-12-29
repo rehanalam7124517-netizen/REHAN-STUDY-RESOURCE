@@ -79,6 +79,7 @@ jobs:
           VITE_APP_VERSION_CODE: ${{ steps.version.outputs.code }}
           VITE_APP_VERSION_NAME: ${{ steps.version.outputs.name }}
           VITE_APP_COMMIT_SHA: ${{ steps.version.outputs.sha }}
+          VITE_AI_API_BASE: ${{ vars.VITE_AI_API_BASE }}
 
       - name: Add Capacitor Android platform & configure google-services.json
         env:

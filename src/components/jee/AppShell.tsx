@@ -463,7 +463,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Main Column (no z-index stacking trap so fixed z-[120] fullscreen players & modals stay above APK bottom dock) */}
       <div className="relative flex-1 w-full max-w-full flex flex-col min-w-0 overflow-x-clip">
         {/* Clean Balanced Sleek Top Bar */}
-        <header className="sticky top-0 z-20 w-full border-b border-[var(--border-hairline)] ss-glass safe-top">
+        <header className="sticky top-0 z-20 w-full border-b border-[var(--border-hairline)] ss-glass-strong safe-top">
           <div className="ss-top-ribbon h-[3px]" aria-hidden="true" />
           <div className="w-full max-w-none mx-auto px-2.5 sm:px-3.5 lg:px-5 h-[46px] sm:h-[48px] lg:h-[52px] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">

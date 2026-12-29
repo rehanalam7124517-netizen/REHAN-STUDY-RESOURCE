@@ -2,6 +2,7 @@ import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
+import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const isFirebaseConfigured = Boolean(
@@ -15,6 +16,7 @@ let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
 let firestoreInstance: Firestore | null = null;
 let storageInstance: FirebaseStorage | null = null;
+let aiInstance: AI | null = null;
 
 if (isFirebaseConfigured) {
   try {
@@ -24,6 +26,7 @@ if (isFirebaseConfigured) {
     if (firebaseConfig.storageBucket) {
       storageInstance = getStorage(appInstance);
     }
+    aiInstance = getAI(appInstance, { backend: new GoogleAIBackend() });
   } catch (error) {
     console.warn('Firebase initialization error:', error);
   }
@@ -33,6 +36,7 @@ export const app = appInstance;
 export const auth = authInstance;
 export const db = firestoreInstance;
 export const storage = storageInstance;
+export const ai = aiInstance;
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 export { firebaseConfig };

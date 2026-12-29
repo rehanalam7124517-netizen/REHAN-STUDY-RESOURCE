@@ -8,7 +8,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
-const MODEL = 'gemini-helium';
+// Fast free-tier model: ~0.37s first streaming token (vs >90s on gemini-helium)
+const MODEL = 'gemini-3.5-flash-lite';
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -124,8 +125,20 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '512kb' }));
 
+  // Allow cross-origin calls to /api/* (for Capacitor APK / static frontend pointing at this server)
+  app.use('/api', (req: Request, res: Response, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ ok: true, aiConfigured: Boolean(process.env.GEMINI_API_KEY) });
+    res.json({ ok: true, model: MODEL, aiConfigured: Boolean(process.env.GEMINI_API_KEY) });
   });
 
   // Reliable server-side YouTube metadata + exact duration lookup (strict 11-char ID allowlist)
@@ -591,8 +604,10 @@ async function startServer() {
     res.flushHeaders?.();
 
     let closed = false;
-    req.on('close', () => {
-      closed = true;
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        closed = true;
+      }
     });
 
     const sendEvent = (payload: Record<string, unknown>) => {
