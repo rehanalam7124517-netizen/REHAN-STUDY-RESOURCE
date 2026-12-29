@@ -151,13 +151,30 @@ function prepareChatSessionPayload(payload: AiChatRequest): {
   }
 
   const latestMessage = sanitized[sanitized.length - 1].text;
-  let prior = sanitized.slice(0, -1);
+  const rawPrior = sanitized.slice(0, -1);
 
-  // Firebase AI Logic startChat history must begin with a user turn
-  const firstUserIdx = prior.findIndex((m) => m.role === 'user');
-  prior = firstUserIdx === -1 ? [] : prior.slice(firstUserIdx);
+  // Merge consecutive same-role messages and enforce strict user -> model alternation
+  const normalizedPrior: Array<{ role: 'user' | 'model'; text: string }> = [];
+  for (const msg of rawPrior) {
+    // History must start with a user turn
+    if (normalizedPrior.length === 0 && msg.role !== 'user') continue;
+    const prev = normalizedPrior[normalizedPrior.length - 1];
+    if (prev && prev.role === msg.role) {
+      prev.text = `${prev.text}\n\n${msg.text}`.slice(0, 2200);
+    } else {
+      normalizedPrior.push({ role: msg.role, text: msg.text });
+    }
+  }
 
-  const history: Content[] = prior.map((m) => ({
+  // Because we send latestMessage with role 'user' next, history MUST end with a 'model' turn
+  while (
+    normalizedPrior.length > 0 &&
+    normalizedPrior[normalizedPrior.length - 1].role !== 'model'
+  ) {
+    normalizedPrior.pop();
+  }
+
+  const history: Content[] = normalizedPrior.map((m) => ({
     role: m.role,
     parts: [{ text: m.text }],
   }));

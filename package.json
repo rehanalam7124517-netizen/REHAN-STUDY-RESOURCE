@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor-firebase/app-check": "7",
     "@capacitor-firebase/authentication": "7",
     "@capacitor/core": "7",
     "@fontsource/bricolage-grotesque": "^5.3.2",

@@ -3,6 +3,14 @@ import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer, type Firestore } from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  CustomProvider,
+  type AppCheck,
+} from 'firebase/app-check';
+import { FirebaseAppCheck } from '@capacitor-firebase/app-check';
+import { Capacitor } from '@capacitor/core';
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const isFirebaseConfigured = Boolean(
@@ -12,7 +20,17 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.firestoreDatabaseId
 );
 
+export type AppCheckProviderType = 'play-integrity' | 'recaptcha-enterprise' | 'unconfigured';
+
+const resolvedRecaptchaSiteKey = String(
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY) ||
+    firebaseConfig.recaptchaSiteKey ||
+    ''
+).trim();
+
 let appInstance: FirebaseApp | null = null;
+let appCheckInstance: AppCheck | null = null;
+let activeAppCheckProvider: AppCheckProviderType = 'unconfigured';
 let authInstance: Auth | null = null;
 let firestoreInstance: Firestore | null = null;
 let storageInstance: FirebaseStorage | null = null;
@@ -21,6 +39,51 @@ let aiInstance: AI | null = null;
 if (isFirebaseConfigured) {
   try {
     appInstance = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+
+    // Initialize Firebase App Check BEFORE Auth, Firestore, Storage, and AI Logic
+    if (typeof window !== 'undefined') {
+      try {
+        const isNativeAndroid =
+          Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+
+        if (isNativeAndroid) {
+          const nativeInitPromise = FirebaseAppCheck.initialize({
+            debugToken: false,
+            isTokenAutoRefreshEnabled: true,
+          }).catch((err) => {
+            console.warn('Native Play Integrity App Check init warning:', err);
+          });
+
+          appCheckInstance = initializeAppCheck(appInstance, {
+            provider: new CustomProvider({
+              getToken: async () => {
+                await nativeInitPromise;
+                const result = await FirebaseAppCheck.getToken({ forceRefresh: false });
+                return {
+                  token: result.token,
+                  expireTimeMillis: result.expireTimeMillis ?? Date.now() + 3_600_000,
+                };
+              },
+            }),
+            isTokenAutoRefreshEnabled: true,
+          });
+          activeAppCheckProvider = 'play-integrity';
+        } else if (resolvedRecaptchaSiteKey) {
+          appCheckInstance = initializeAppCheck(appInstance, {
+            provider: new ReCaptchaEnterpriseProvider(resolvedRecaptchaSiteKey),
+            isTokenAutoRefreshEnabled: true,
+          });
+          activeAppCheckProvider = 'recaptcha-enterprise';
+        } else {
+          console.warn(
+            'Firebase App Check web site key not configured yet. Set recaptchaSiteKey in firebase-applet-config.json or VITE_RECAPTCHA_ENTERPRISE_SITE_KEY.'
+          );
+        }
+      } catch (appCheckError) {
+        console.warn('Firebase App Check initialization warning:', appCheckError);
+      }
+    }
+
     authInstance = getAuth(appInstance);
     firestoreInstance = getFirestore(appInstance, firebaseConfig.firestoreDatabaseId);
     if (firebaseConfig.storageBucket) {
@@ -33,6 +96,8 @@ if (isFirebaseConfigured) {
 }
 
 export const app = appInstance;
+export const appCheck = appCheckInstance;
+export const appCheckProviderType: AppCheckProviderType = activeAppCheckProvider;
 export const auth = authInstance;
 export const db = firestoreInstance;
 export const storage = storageInstance;
